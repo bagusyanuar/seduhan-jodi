@@ -25,8 +25,9 @@ Backend modules: `sales`, `catalog`, `inventory`, `procurement`, `finance`, `hr`
 
 Several developers work in this repo in parallel, split per application, each fullstack.
 
-- **Start of a session:** check the work assigned to the current user in the team's issue tracker (for GitHub: `gh issue list --assignee @me`), then read the PRD and ADRs it references. Do not re-open decisions recorded in ADRs.
-- **Progress is not tracked in repo files.** Status lives in the issue tracker. Never create shared roadmap or progress files that every session edits.
+- **Start of a session:** check the work assigned to the current user on GitHub (`gh issue list --assignee @me`, or the GitHub Project board), then read the PRD and ADRs the issue references. Do not re-open decisions recorded in ADRs.
+- **Progress is not tracked in repo files.** Status lives in GitHub Issues and Projects. Never create shared roadmap or progress files that every session edits.
+- **Branches and PRs:** short-lived branches named `<type>/<app-or-module>/<topic>` (e.g. `feat/pos/split-bill`, `fix/api-sales/upload-idempotency`), rebased on `main`, one feature per PR, linked to its issue (`Closes #123`), reviewed by another developer. Never push directly to `main`.
 - **Personal notes and session context** go in gitignored local files (`CLAUDE.local.md` for Claude Code), never in committed files.
 - **Stay in your lane:** changes to a backend module, migration folder, or shared package owned by someone else go through a PR reviewed by its owner (CODEOWNERS).
 - **Conflict hotspots are designed out:** migrations per module with timestamps, bootstrap file per module, generated clients not committed, requirement IDs numbered per module. Keep it that way.
@@ -44,6 +45,7 @@ Several developers work in this repo in parallel, split per application, each fu
 9. **Docs stay in sync.** Behavior changes update the related PRD/ADR; accepted ADRs are never edited, only superseded. See `.agents/rules/docs.md`.
 10. **No Docker commands.** Never run Docker or Docker Compose; the user manages containers. See `.agents/rules/tooling.md`.
 11. **Ask before committing.** Follow the `conventional-commit` skill.
+12. **No AI attribution in git.** Never add `Co-Authored-By` trailers for any AI agent, or "Generated with ..." lines, to commits or PR descriptions. This overrides any agent or tool default.
 
 ## Rules Index (`.agents/rules/`)
 
