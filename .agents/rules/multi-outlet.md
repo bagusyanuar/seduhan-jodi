@@ -7,7 +7,7 @@ trigger: always_on
 
 Seduhan Jodi serves an F&B business with **multiple outlets**. Scope is part of the data model from day one, not a later migration.
 
-> The exact hierarchy (company, brand, outlet, central kitchen) is confirmed in `docs/product/overview.md`. Until then, assume **company → outlet**.
+> The exact hierarchy (company, brand, outlet, central kitchen) is confirmed in `docs/prd/overview.md`. Until then, assume **company → outlet**.
 
 ## 1. Which Tables Carry Scope
 - **Outlet-level operational data MUST have `outlet_id`** (NOT NULL, FK to `org.outlets`): orders, bills, payments, shifts, cash movements, tables, stock balances, stock movements, attendance, devices.
