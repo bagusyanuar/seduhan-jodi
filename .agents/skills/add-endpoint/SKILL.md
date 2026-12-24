@@ -13,7 +13,7 @@ Constraints: `api-contract.md`, `go-response.md`, `money-precision.md`, `rbac-lo
 > Until `api-spec/` and the codegen pipeline are scaffolded, do steps 1, 3, and 4 and tell the user codegen is pending.
 
 ## 1. Locate Requirements
-- Find the FR/US IDs in `docs/prd/<area>/` that the endpoint serves.
+- Find the FR/US IDs in the feature PRD (`docs/prd/<area>/features/<feature>/`) that the endpoint serves.
 - Decide the permission code and whether the caller is the backoffice, a tablet (via PowerSync upload), or both.
 
 ## 2. Update the Spec (`api-spec/modules/<module>.yaml`)

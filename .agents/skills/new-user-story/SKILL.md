@@ -2,7 +2,7 @@
 name: new-user-story
 description: >-
   Write user stories with Given/When/Then acceptance criteria into
-  docs/prd/<area>/user-stories.md, numbered and linked to FR/BR IDs in the PRD.
+  docs/prd/<area>/features/<feature>/user-stories.md, numbered per feature and linked to FR/BR IDs in the feature PRD.
   Use when breaking a PRD or feature into implementable stories.
 ---
 
@@ -11,13 +11,13 @@ description: >-
 Rules: `docs.md`. Template: `docs/templates/user-story-template.md`. Write in **Indonesian**; Given/When/Then keywords as **Diberikan / Ketika / Maka / Dan**.
 
 ## 1. Source
-- Stories derive from FR/BR IDs in `docs/prd/<area>/prd.md`. If the PRD lacks the requirement, propose adding it to the PRD first.
+- Stories derive from FR/BR IDs in the feature PRD `docs/prd/<area>/features/<feature>/prd.md` (and area-level rules in `docs/prd/<area>/prd.md`). If the PRD lacks the requirement, propose adding it to the PRD first.
 - Personas from `docs/prd/personas.md`.
 
 ## 2. Create or Append
-1. File: `docs/prd/<area>/user-stories.md` (create from the template if missing).
-2. Group stories under an **Epic** heading.
-3. ID: `US-<CODE>-NNN`, continuing from the highest existing number.
+1. File: `docs/prd/<area>/features/<feature>/user-stories.md` (create from the template if missing).
+2. Group stories under **Epic** headings (sub-parts of the feature) when the feature is large.
+3. ID: `US-<AREA>-<FEATURE>-NNN` (e.g. `US-POS-PAY-007`), continuing from the highest existing number in that feature.
 4. Each story:
    - "Sebagai [persona], saya ingin [aksi], agar [manfaat]"
    - Linked FR/BR IDs, priority (MoSCoW), phase, status `Draft`
