@@ -4,21 +4,21 @@ Template standar untuk dokumen di `docs/`. Salin template ke lokasi tujuan, gant
 
 | Template | Dipakai untuk | Lokasi hasil |
 |---|---|---|
-| [`prd-template.md`](./prd-template.md) | Product Requirement Document per modul atau fitur besar | `product/modules/<modul>/prd.md` |
+| [`prd-template.md`](./prd-template.md) | Product Requirement Document per area produk atau fitur besar | `prd/<area>/prd.md` |
 | [`adr-template.md`](./adr-template.md) | Architecture Decision Record: satu keputusan teknis penting | `architecture/adr/NNNN-judul-keputusan.md` |
-| [`user-story-template.md`](./user-story-template.md) | Kumpulan user story beserta acceptance criteria | `product/modules/<modul>/user-stories.md` |
+| [`user-story-template.md`](./user-story-template.md) | Kumpulan user story beserta acceptance criteria | `prd/<area>/user-stories.md` |
 
 ## Cara Pakai
 
 ```bash
-# PRD modul baru
-cp docs/templates/prd-template.md docs/product/modules/pos/prd.md
+# PRD area baru
+cp docs/templates/prd-template.md docs/prd/pos/prd.md
 
 # ADR baru (pakai nomor urut berikutnya)
-cp docs/templates/adr-template.md docs/architecture/adr/0005-judul-keputusan.md
+cp docs/templates/adr-template.md docs/architecture/adr/NNNN-judul-keputusan.md
 
-# User story modul
-cp docs/templates/user-story-template.md docs/product/modules/pos/user-stories.md
+# User story area
+cp docs/templates/user-story-template.md docs/prd/pos/user-stories.md
 ```
 
 - Hapus teks petunjuk (blok `> ...` dan komentar `<!-- -->`) setelah bagiannya diisi.
@@ -36,7 +36,7 @@ Setiap requirement diberi ID unik supaya bisa dirujuk dari user story, PR, test,
 | `US` | User Story | `US-INV-021` |
 | `ADR` | Architecture Decision Record | `ADR-0004` |
 
-Kode modul:
+Kode modul (pemetaan kode ke folder area ada di [`docs/prd/README.md`](../prd/README.md)):
 
 | Kode | Modul |
 |---|---|

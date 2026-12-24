@@ -40,7 +40,7 @@
 
 ## 4. Pengguna dan Persona
 
-> Rujuk ke `product/personas.md`. Sebutkan persona yang relevan dan kebutuhan utamanya di modul ini.
+> Rujuk ke `prd/personas.md`. Sebutkan persona yang relevan dan kebutuhan utamanya di modul ini.
 
 | Persona | Kebutuhan utama di modul ini |
 |---|---|

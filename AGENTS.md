@@ -74,7 +74,7 @@ Backoffice: `feature-architecture`, `api-integration`, `superforms`, `tanstack-s
 UI/UX: `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`
 Flutter: `flutter-scaffold-feature`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-feature-testing`, `flutter-build-check`, `bento-grid-ui` (ESS)
 
-Planned: `go-pkg-utils` (once `pkg/` exists), hardware printing skill (after printer model is chosen), `fnb-pricing`, F&B domain vocabulary rule (after `docs/product/glossary.md`), brand style (after client identity).
+Planned: `go-pkg-utils` (once `pkg/` exists), hardware printing skill (after printer model is chosen), `fnb-pricing`, F&B domain vocabulary rule (after `docs/prd/glossary.md`), brand style (after client identity).
 
 ## Docs Index
 
