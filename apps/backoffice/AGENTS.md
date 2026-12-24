@@ -1,0 +1,27 @@
+# Backoffice (`apps/backoffice`)
+
+SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod) for office staff: Office, Finance, Warehouse, and HRIS administration. Root instructions: [`../../AGENTS.md`](../../AGENTS.md). Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md).
+
+> **Not scaffolded yet.** This file exists so agents pick up backoffice conventions as soon as code lands. Check that files exist before referencing them.
+
+## Essentials
+- **SPA only** (`adapter-static`, `ssr = false`). Never create `+page.server.ts`, `hooks.server.ts`, or form actions. `+page.ts`/`+layout.ts` only guard and redirect.
+- **pnpm only**, run through the workspace: `pnpm --filter @seduhan/backoffice <script>` or `pnpm turbo run <task> --filter=@seduhan/backoffice`.
+- **API types and response schemas are generated** in `@seduhan/api-client` from `api-spec/`. No hand-written DTOs.
+- **UI primitives** come from `@seduhan/ui` (`packages/ui`). Extend it instead of building one-off primitives here.
+- **Active outlet** is global state; outlet-level requests and query keys include it.
+- Svelte 5 runes only, no `any`, Indonesian UI copy.
+
+## Rules that apply here
+`svelte-architecture`, `svelte-best-practices`, `svelte-type-safety`, `svelte-naming`, `svelte-testing`, `svelte-tailwind`, `design-system`, `backoffice-layout`, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`).
+
+## Skills
+`feature-architecture` (new feature), `api-integration` (wiring endpoints), `superforms` (forms), `tanstack-svelte` (tables), `svelte-runes`, `cva-tailwind` (component variants), `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`.
+
+## Commands (once scaffolded)
+```sh
+pnpm --filter @seduhan/backoffice run dev
+pnpm --filter @seduhan/backoffice run check      # svelte-check, zero errors
+pnpm --filter @seduhan/backoffice run lint
+pnpm --filter @seduhan/backoffice exec vitest run --project server
+```

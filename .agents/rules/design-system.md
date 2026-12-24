@@ -1,0 +1,44 @@
+---
+description: Visual design principles (anti AI slop) for the backoffice and shared UI. Roles over palette, restraint, dark mode, focus states, no dashed borders or decorative monospace.
+trigger: glob
+globs: "apps/backoffice/**,packages/ui/**,packages/design-tokens/**"
+paths:
+  - "apps/backoffice/**"
+  - "packages/ui/**"
+  - "packages/design-tokens/**"
+---
+
+# Design System (Anti AI Slop)
+
+Tokens and class rules: `svelte-tailwind.md`. The backoffice is a dense, data-heavy ERP used all day by office staff: clarity and calm beat decoration.
+
+> Brand identity (logo, primary color) is pending from the client. These principles apply now; the brand palette plugs into the `brand-*` roles later. The same token source feeds Flutter (ADR-0003).
+
+## 1. No Generic Defaults
+- Not every card is `bg-white p-4 shadow-md text-gray-800`. Use roles, density tokens, and `packages/ui` primitives.
+- **One brand accent**, used sparingly for primary actions and active state. Neutrals carry the rest.
+- **Semantic hues are fixed:** success, warning, danger, info. Never decorative.
+- **Charts** use the fixed `chart-1` … `chart-6` ramp, never per-chart hand-picked colors, and never borrow a chart hue for a button.
+- **No dashed or dotted borders** (`border-dashed`, `border-dotted`), including empty states and upload zones. Use a solid hairline (`border-line`) with a subtle surface.
+- **No decorative `font-mono`** on badges, pills, labels, or titles.
+- **Restrained copy:** no em-dash-heavy, repetitive LLM-style phrasing in UI text, placeholders, or comments. UI copy is Indonesian, short and direct.
+
+## 2. Depth & Surfaces
+- Two levels: canvas and card. Nesting is allowed once, downward in weight.
+- Depth comes from the hairline border, not lift. Pronounced shadows only for floating surfaces.
+- Glassmorphism and gradients are not part of this style.
+
+## 3. Interaction
+- Every interactive element has hover, active, disabled, and **`focus-visible`** states. Never remove the outline without a visible replacement (`focus-visible:ring-2 ring-focus-ring ring-offset-2`).
+- Disabled controls stay mounted and visually receded.
+- Every data-bound view handles error, loading, empty, and populated states (`interaction-states` skill).
+
+## 4. Dark Mode
+- First-class: roles carry both values, so components support dark mode by construction. A hand-written light/dark pair is a bug.
+
+## 5. ERP-Specific
+- Tables are the main surface: comfortable row density, sticky headers for long lists, right-aligned `tabular-nums` for money and quantities, clear status badges.
+- Money is always formatted as IDR at display time; never show raw minor units.
+- Destructive or financial actions (void, delete, post journal, close period) require confirmation that states the consequence.
+
+_If a screen looks like a generic 2018 Bootstrap dashboard, rethink it._

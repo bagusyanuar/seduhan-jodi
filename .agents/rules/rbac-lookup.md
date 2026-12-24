@@ -1,0 +1,48 @@
+---
+description: RBAC with per-outlet roles and permission codes; admin endpoints decoupled from minimal /lookup endpoints; Fiber route order.
+trigger: glob
+globs: "**/*.go"
+paths:
+  - "**/*.go"
+---
+
+# RBAC & Lookup Endpoints
+
+Implementation recipe: `rbac-lookup` skill.
+
+## 1. Roles (F&B)
+Roles are assigned **per outlet** unless marked company-wide. Final matrix: PRD of each module.
+
+| Role | Scope | Typical access |
+|---|---|---|
+| `DEVELOPER` | System | Technical bypass; hidden from every lookup |
+| `OWNER` | Company | Everything, cross-outlet reports |
+| `ADMIN` | Company | Master data, users, roles, configuration |
+| `FINANCE` | Company | Journals, AP/AR, tax, financial reports, cost data |
+| `HR` | Company | Employees, attendance, leave, payroll |
+| `OUTLET_MANAGER` | Outlet | Outlet operations, reports, stock approvals |
+| `SUPERVISOR` | Outlet | Void, refund, discount approval, bill takeover, shift close |
+| `CASHIER` | Outlet | Orders, payments, own shift |
+| `WAITER` | Outlet | Table orders only, no payments |
+| `KITCHEN` | Outlet | KDS: order item status |
+| `WAREHOUSE` | Outlet / central | Goods receipt, transfers, stock opname |
+
+## 2. Permissions
+- Endpoints check **permission codes** `<module>.<action>` (`catalog.update`, `sales.void`), never role names.
+- New permission codes are seeded in the module's migration and removed in its `.down.sql`.
+
+## 3. Lookup Endpoints
+Operational screens need dropdown data without admin access.
+- Path: `GET /api/v1/<resources>/lookup`, authenticated, no admin permission.
+- **Payload allowlist:** `id`, display label (`name`), and required operational fields (`code`, `sku`, `uom`). **Forbidden:** password/PIN hashes, contact PII, cost prices, HPP, margins, audit metadata.
+- Active records only by default; exclude `DEVELOPER` users.
+- Scoped to the caller's outlet (`multi-outlet.md`). Paginated with `search`.
+
+## 4. Fiber Route Order
+Register static routes **before** parameterized ones, or `/:id` captures `lookup`:
+
+```go
+group.Get("", h.List)
+group.Get("/lookup", h.GetLookup)
+group.Get("/:id", h.GetByID)
+```

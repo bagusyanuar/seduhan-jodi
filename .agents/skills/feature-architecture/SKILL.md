@@ -1,0 +1,161 @@
+---
+name: feature-architecture
+description: >-
+  Build a backoffice feature with Clean Architecture + DDD layering in apps/backoffice/src/features:
+  entity, repository interface, form schema, mapper over generated API types, repository impl and mock,
+  container, use-cases, store, TanStack Query hooks, route wiring. Use when creating a feature, wiring an
+  endpoint into the backoffice, or deciding which layer a file belongs in.
+---
+
+# Feature Architecture (Backoffice)
+
+Rules: `svelte-architecture.md`, `svelte-type-safety.md`, `svelte-naming.md`. API wiring details: `api-integration` skill. Forms: `superforms` skill. Paths are relative to `apps/backoffice/`.
+
+```
+src/features/<feature>/
+  domain/            pure; knows nothing about the outside world
+  infrastructure/    generated client, mappers; knows the backend
+  application/       container, use-cases, store; orchestrates
+  presentation/      pages, components, hooks, guards; renders
+```
+
+## Which Layer Does This File Go In
+
+| The thing you are writing | Layer | Filename |
+|---|---|---|
+| Shape the UI works with | `domain` | `<feature>.entity.ts` |
+| What the backend can do (contract) | `domain` | `<feature>.repository.ts` |
+| Zod rules for a **form** | `domain` | `<feature>.schema.ts` |
+| Generated DTO ↔ entity conversion | `infrastructure` | `<feature>.mapper.ts` |
+| Real API calls (generated client) | `infrastructure` | `<feature>.repository.impl.ts` |
+| Fake data for frontend-first work | `infrastructure` | `<feature>.repository.mock.ts` |
+| Mock vs real choice | `application` | `<feature>.container.ts` |
+| Operations the UI invokes | `application` | `<feature>.use-cases.ts` |
+| Feature-wide reactive state | `application` | `<feature>.store.svelte.ts` |
+| Route-level page | `presentation/pages` | `<Feature>Page.svelte` |
+| Reused markup in the feature | `presentation/components` | `PascalCase.svelte` |
+| Table column defs + its cells | `presentation/components/<subject>-table/` | `<subject>-table.columns.ts` |
+| Query keys | `presentation/hooks` | `<feature>.query-keys.ts` |
+| Page/form state | `presentation/hooks` | `use-<name>.svelte.ts` |
+| Feature-specific redirect | `presentation/guards` | `<feature>.guard.ts` |
+
+**No `<feature>.dto.ts` or `<feature>.validator.ts`:** DTO types and response schemas are imported from `@seduhan/api-client` (generated from `api-spec/`).
+
+## Build Order (inside out)
+
+### 1. Entity (`domain/<feature>.entity.ts`)
+The shape the UI wants, not the wire shape. Money is `number` (integer minor units), quantities are decimal strings, dates are `Date`.
+
+```ts
+export interface MenuItem {
+  id: string;
+  name: string;
+  categoryName: string;
+  basePrice: number; // IDR minor units
+  isActive: boolean;
+  updatedAt: Date;
+}
+
+export interface MenuItemInput {
+  name: string;
+  categoryId: string;
+  basePrice: number;
+  isActive: boolean;
+}
+```
+
+### 2. Repository contract (`domain/<feature>.repository.ts`)
+Every method returns `Result<T>`; never throws.
+
+```ts
+export interface MenuItemRepository {
+  list(params: MenuItemListParams): Promise<Result<PaginatedResult<MenuItem>>>;
+  create(input: MenuItemInput): Promise<Result<MenuItem>>;
+  update(id: string, input: MenuItemInput): Promise<Result<MenuItem>>;
+}
+export type MenuItemListParams = ListParams<'name' | 'created_at'>;
+```
+
+Outlet scope is not a parameter here when it comes from the active-outlet store; the API client adds it.
+
+### 3. Form schema (`domain/<feature>.schema.ts`)
+Pinned with `satisfies`; Indonesian messages. See `svelte-type-safety.md`.
+
+### 4. Mapper (`infrastructure/<feature>.mapper.ts`)
+Pure, both directions, with a `.mapper.spec.ts` in the `server` test project.
+
+```ts
+import type { MenuItemDto, MenuItemRequestDto } from '@seduhan/api-client';
+
+export function mapMenuItemDtoToEntity(dto: MenuItemDto): MenuItem {
+  return {
+    id: dto.id,
+    name: dto.name,
+    categoryName: dto.category_name,
+    basePrice: dto.base_price,
+    isActive: dto.is_active,
+    updatedAt: new Date(dto.updated_at)
+  };
+}
+
+export function mapMenuItemInputToDto(input: MenuItemInput): MenuItemRequestDto {
+  return {
+    name: input.name,
+    category_id: input.categoryId,
+    base_price: input.basePrice,
+    is_active: input.isActive
+  };
+}
+```
+
+### 5. Repository impl (`infrastructure/<feature>.repository.impl.ts`)
+Call → validate with the generated schema → map, inside `safeApiCall`. Details in `api-integration`.
+
+### 6. Mock (`infrastructure/<feature>.repository.mock.ts`)
+Same behavioral contract as the real one (fails where it fails, filters/sorts/paginates the same way), with `delay()` so loading states show.
+
+### 7. `MOCK_FLAGS` + container
+Add the feature to `src/lib/shared/infrastructure/di/mock-config.ts`, resolve it only in `application/<feature>.container.ts`.
+
+### 8. Use-cases (`application/<feature>.use-cases.ts`)
+Factory taking the repository, plus a pre-wired singleton. Pass-through is fine; it is the seam for later orchestration and for tests without `vi.mock`.
+
+### 9. Store (only when feature-wide)
+Only for state the whole feature or app shares (the `org` feature's session and active outlet are examples). Export the class and the singleton. Session-like state is tri-state; one-time hydration is single-flight.
+
+### 10. Query keys and queries (`presentation/hooks/`)
+Keys include the active outlet for outlet-level data:
+
+```ts
+export const menuItemKeys = {
+  all: ['menu-item'] as const,
+  lists: () => [...menuItemKeys.all, 'list'] as const,
+  list: (outletId: string, params: MenuItemListParams) => [...menuItemKeys.lists(), outletId, params] as const
+};
+```
+
+`createQuery` calls the use-case and throws on `Result.error`. A page's list state (query, table, dialogs) lives in `use-<feature>-page.svelte.ts`; the page component only composes. Values the template binds to are exposed as `get`/`set` pairs.
+
+### 11. Route
+`src/routes/(app)/<path>/+page.svelte` only renders the feature page via the `$features` alias. The `(app)` group's `+layout.ts` already guards authentication. Add the nav entry with its required permission.
+
+## Never Create
+- Server-only SvelteKit files (`+page.server.ts`, `hooks.server.ts`, form actions).
+- Fetching in `+page.ts` / `+layout.ts`.
+- Hand-written DTOs or response schemas for endpoints in the spec.
+- `useMock` flags outside `MOCK_FLAGS`.
+- Secrets in `VITE_*`.
+
+## Verify
+```sh
+pnpm --filter @seduhan/backoffice run check
+pnpm --filter @seduhan/backoffice exec vitest run --project server
+```
+
+- [ ] Repository methods return `Result`; responses pass through `parseApiResponse*` with generated schemas
+- [ ] Mapper covers both directions, has a spec, keeps money/quantities precise
+- [ ] Use-case spec against a fake repository (success and error)
+- [ ] Mock fails where the real one fails; `MOCK_FLAGS` entry added
+- [ ] Outlet-level query keys include the active outlet
+- [ ] Nav entry and actions gated by permission
+- [ ] No `any`; route page only composes

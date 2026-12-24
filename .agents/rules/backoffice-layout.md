@@ -1,0 +1,49 @@
+---
+description: Backoffice app shell (sidebar, sticky header with outlet switcher), ERP navigation, content grid, cards, component reuse order, semantic HTML.
+trigger: glob
+globs: "apps/backoffice/**"
+paths:
+  - "apps/backoffice/**"
+---
+
+# Backoffice Layout & Page Slicing
+
+## 1. App Shell
+- **Sidebar:** labelled, fixed left. Group labels, icon + text per item, collapsible groups, optional collapse to an icon rail (user-invoked, not the default).
+- **Sticky header:** page title and breadcrumb, **active outlet switcher** (only outlets the user can access; switching resets outlet-scoped queries), global search (`Cmd+K` command palette), notifications, profile.
+- **Main content:** owns the page padding (`p-6 lg:p-8`); full width, no `max-w-*` on dashboard pages.
+- Mobile: sidebar becomes a sheet; grids collapse to one column.
+
+## 2. Navigation (initial, refine per PRD)
+
+| Group | Section | Examples |
+|---|---|---|
+| Operasional | Dashboard | KPI per outlet |
+| | Penjualan | Transaksi, shift kasir, void/refund log |
+| | Inventory | Stok, kartu stok, transfer, stock opname |
+| | Pembelian | Supplier, PO, penerimaan barang |
+| Keuangan | Keuangan | Jurnal, hutang/piutang, rekonsiliasi pembayaran, pajak |
+| SDM | HR | Karyawan, absensi, jadwal shift, cuti, payroll |
+| | Laporan | Penjualan, stok & HPP, keuangan, HR |
+| Sistem | Pengaturan (hub) | Master menu & resep, outlet & perangkat, user & role, konfigurasi |
+
+- Master data and configuration live under `/settings/*`, reached through the settings hub page, not top-level sidebar items. Every `/settings/*` page has a breadcrumb back to the hub.
+- Menu items and hub cards are filtered by permission for the active outlet.
+
+## 3. Content Grid
+- KPI row at the top when a page summarizes data (`grid-cols-2 lg:grid-cols-4`).
+- Symmetric (`lg:grid-cols-2`) or proportioned 2/3 + 1/3 (`lg:grid-cols-3` with `lg:col-span-2`) splits. Gutters `gap-6`. No arbitrary bento tile sizes.
+- Every distinct block sits in a `Card`, except a standalone `Table`, which brings its own bordered surface (do not double-wrap). Toolbar above, pagination below.
+
+## 4. Component Reuse Order
+Before writing markup:
+1. `packages/ui` primitives (button, card, dialog, combobox, data-table, date picker, text field, toast, typography, …).
+2. The feature's `presentation/components/`.
+3. Only then new markup. A bare `<table>` or `<input>` where a primitive exists is a violation.
+
+Extract on the **second** duplicate within a feature. A primitive needed by two features moves to `packages/ui`.
+
+## 5. Semantic HTML
+- One `<main>` per page, `<nav>` for sidebar/breadcrumbs/tabs, `<header>` for the sticky header and section headers, `<aside>` for side panels, `<footer>` for pagination and form action rows, `<section>` (with an accessible name) per content block, `<article>` only for self-contained items.
+- One `<h1>` per page; headings never skip levels.
+- Components keep their internal `<div>`s; sectioning is about how the page groups blocks.

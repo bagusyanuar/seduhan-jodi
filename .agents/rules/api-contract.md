@@ -1,0 +1,32 @@
+---
+description: Spec-first API contract. OpenAPI in api-spec/ is the source of truth; generated code is never edited by hand.
+trigger: glob
+globs: api-spec/**
+paths:
+  - "api-spec/**"
+---
+
+# API Contract Rules
+
+The OpenAPI spec in `api-spec/` is the single contract between the Go API, the Svelte backoffice, and the Flutter apps. Use the `add-endpoint` skill for the full workflow.
+
+## 1. Spec First
+- Change the spec **before** writing handler or client code.
+- After any spec change, run codegen (`pnpm turbo run generate`) so the Go server types, TypeScript client, and Dart client stay identical.
+- **Never hand-edit generated files.** Fix the spec or the generator config instead.
+- **Generated code is not committed.** `packages/api-client`, `packages/dart/api_client`, and generated Go server types are gitignored and produced by `pnpm turbo run generate`, which `dev`, `build`, `test`, and `analyze` depend on. This avoids regeneration conflicts between parallel branches.
+
+## 2. Conventions
+- OpenAPI 3.x, one file per backend module (`api-spec/modules/<module>.yaml`) plus shared components (`api-spec/common.yaml`).
+- Base path `/api/v1`. Resource paths are plural kebab-case: `/menu-items`, `/stock-movements`.
+- JSON fields are `snake_case`.
+- Responses use the standard envelope (`success`, `message`, `data`, `meta`, `error`). See `go-response.md`.
+- Money fields: `integer` (int64 minor units). Quantities: decimal `string`. See `money-precision.md`.
+- IDs: `string` with `format: uuid`.
+- Document the required permission code in each operation's `description` (e.g. `Permission: catalog.update`).
+- `/lookup` endpoints are documented with their minimal projection.
+
+## 3. Versioning
+- Additive changes (new endpoint, new optional field) are non-breaking.
+- Removing or renaming fields, changing types, or making a field required is **breaking**. Tablets may run an older app version for days, so breaking changes need a new version or an expand-and-contract rollout.
+- PowerSync upload endpoints must keep accepting payloads from the previous released POS version.

@@ -1,0 +1,24 @@
+# Architecture Decision Records (ADR)
+
+Catatan keputusan teknis penting di Seduhan Jodi. Setiap ADR membahas **satu** keputusan: konteks, opsi yang dipertimbangkan, keputusan, dan konsekuensinya.
+
+Template: [`../../templates/adr-template.md`](../../templates/adr-template.md)
+
+## Aturan
+
+- File diberi nama `NNNN-judul-keputusan.md` dengan nomor urut yang tidak pernah dipakai ulang.
+- ADR berstatus `Accepted` **tidak diedit isinya**. Jika keputusan berubah, buat ADR baru, lalu ubah status ADR lama menjadi `Superseded oleh ADR-XXXX`. Perbaikan typo atau link diperbolehkan.
+- Setiap ADR baru ditambahkan ke daftar di bawah.
+
+## Daftar ADR
+
+| No | Judul | Status | Tanggal |
+|---|---|---|---|
+| [0001](./0001-monorepo-pnpm-turborepo.md) | Monorepo dengan pnpm workspace dan Turborepo | Accepted | 2026-12-24 |
+| [0002](./0002-go-modular-monolith.md) | Backend Go sebagai modular monolith | Accepted | 2026-12-24 |
+| [0003](./0003-flutter-for-tablet-apps.md) | Flutter untuk aplikasi tablet (POS, KDS, ESS) | Accepted | 2026-12-24 |
+| [0004](./0004-powersync-offline-first-pos.md) | PowerSync untuk POS offline-first | Accepted | 2026-12-24 |
+| [0005](./0005-cross-tool-ai-agent-config.md) | Konfigurasi AI agent lintas tool dengan AGENTS.md dan .agents/ | Accepted | 2026-12-24 |
+| [0006](./0006-backoffice-svelte-spa.md) | Backoffice sebagai SvelteKit SPA dengan UI library sendiri dan client API hasil generate | Accepted | 2026-12-24 |
+| [0007](./0007-flutter-app-stack.md) | Stack aplikasi Flutter (Riverpod, Drift + PowerSync, UI kit `S`, package Dart bersama) | Accepted | 2026-12-24 |
+| [0008](./0008-database-and-migration-strategy.md) | Strategi database dan migration (satu PostgreSQL, schema dan migration per modul) | Accepted | 2026-12-24 |

@@ -1,0 +1,47 @@
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Personal agent notes (never commit)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+*.env.json
+!*.env.example.json
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Generated code (produced by `pnpm turbo run generate`, ADR-0006 / api-contract rule)
+packages/api-client/src/generated/
+packages/dart/api_client/lib/
+**/gen/openapi/
+
+# JS / Svelte
+node_modules/
+.svelte-kit/
+build/
+dist/
+.turbo/
+
+# Go
+bin/
+coverage.out
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/ios/Pods/
+**/android/.gradle/
+*.g.dart.tmp
+
+# Knowledge graph output
+graphify-out/
