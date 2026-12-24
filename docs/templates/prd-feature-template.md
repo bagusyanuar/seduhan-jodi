@@ -1,8 +1,10 @@
-# PRD: [Nama Modul / Fitur]
+# PRD Fitur: [Nama Fitur]
 
 | | |
 |---|---|
-| **Kode modul** | `POS` / `CAT` / `INV` / `PRC` / `FIN` / `HR` / `ORG` / `SYS` |
+| **Area** | POS / Warehouse / Finance / HRIS / Office |
+| **Kode ID** | `<AREA>-<FITUR>`, contoh `POS-PAY` (kode fitur terdaftar di peta fitur PRD global area) |
+| **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft / Review / Approved / Deprecated |
 | **Versi** | 0.1 |
 | **Pemilik dokumen** | [Nama] |
@@ -11,6 +13,8 @@
 | **Terakhir diperbarui** | YYYY-MM-DD |
 | **Fase rilis** | Fase 1 / 2 / 3 |
 | **Dokumen terkait** | [User stories](./user-stories.md), ADR-XXXX, [desain UI](link) |
+
+> PRD ini mewarisi aturan lintas fitur dari PRD global area (NFR area, matriks role, perilaku offline, integrasi). Tulis di sini hanya yang spesifik untuk fitur ini, dan rujuk PRD global untuk sisanya.
 
 ## Riwayat Perubahan
 
@@ -22,7 +26,7 @@
 
 ## 1. Latar Belakang dan Masalah
 
-> Kondisi saat ini di sisi client. Masalah apa yang terjadi, siapa yang terdampak, dan seberapa sering atau seberapa besar dampaknya. Tulis dari sudut pandang bisnis, bukan teknis.
+> Kondisi saat ini di sisi client untuk fitur ini. Masalah apa yang terjadi, siapa yang terdampak, dan seberapa sering atau seberapa besar dampaknya. Tulis dari sudut pandang bisnis, bukan teknis.
 
 ## 2. Tujuan dan Ukuran Keberhasilan
 
@@ -40,9 +44,9 @@
 
 ## 4. Pengguna dan Persona
 
-> Rujuk ke `prd/personas.md`. Sebutkan persona yang relevan dan kebutuhan utamanya di modul ini.
+> Rujuk ke `prd/personas.md`. Sebutkan persona yang memakai fitur ini dan kebutuhan utamanya.
 
-| Persona | Kebutuhan utama di modul ini |
+| Persona | Kebutuhan utama di fitur ini |
 |---|---|
 | Kasir | ... |
 
@@ -72,8 +76,8 @@ flowchart LR
 
 | ID | Requirement | Prioritas | Catatan |
 |---|---|---|---|
-| FR-XXX-001 | Sistem harus ... | Must | |
-| FR-XXX-002 | | | |
+| FR-<AREA>-<FITUR>-001 | Sistem harus ... | Must | |
+| FR-<AREA>-<FITUR>-002 | | | |
 
 ## 8. Business Rules
 
@@ -81,20 +85,20 @@ flowchart LR
 
 | ID | Aturan | Contoh |
 |---|---|---|
-| BR-XXX-001 | ... | ... |
+| BR-<AREA>-<FITUR>-001 | ... | ... |
 
 ## 9. Non-Functional Requirements
 
-> Hapus kategori yang tidak relevan, atau tulis "Tidak berlaku".
+> Hanya NFR yang spesifik untuk fitur ini. NFR yang berlaku di seluruh area ditulis di PRD global area. Hapus kategori yang tidak relevan, atau tulis "Tidak berlaku".
 
 | ID | Kategori | Requirement |
 |---|---|---|
-| NFR-XXX-001 | Performa | Contoh: menambah item ke order < 200 ms di tablet target |
-| NFR-XXX-002 | Offline | Contoh: tetap bisa bertransaksi tanpa internet selama minimal 24 jam |
-| NFR-XXX-003 | Keamanan | Contoh: void dan refund wajib PIN supervisor |
-| NFR-XXX-004 | Audit | Contoh: semua perubahan harga tercatat (siapa, kapan, nilai lama dan baru) |
-| NFR-XXX-005 | Ketersediaan | |
-| NFR-XXX-006 | Skalabilitas | Contoh: mendukung hingga N outlet dan N transaksi per hari |
+| NFR-<AREA>-<FITUR>-001 | Performa | Contoh: menambah item ke order < 200 ms di tablet target |
+| NFR-<AREA>-<FITUR>-002 | Offline | Contoh: tetap bisa bertransaksi tanpa internet selama minimal 24 jam |
+| NFR-<AREA>-<FITUR>-003 | Keamanan | Contoh: void dan refund wajib PIN supervisor |
+| NFR-<AREA>-<FITUR>-004 | Audit | Contoh: semua perubahan harga tercatat (siapa, kapan, nilai lama dan baru) |
+| NFR-<AREA>-<FITUR>-005 | Ketersediaan | |
+| NFR-<AREA>-<FITUR>-006 | Skalabilitas | Contoh: mendukung hingga N outlet dan N transaksi per hari |
 
 ## 10. Role dan Permission
 

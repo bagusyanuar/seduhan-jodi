@@ -4,21 +4,26 @@ Template standar untuk dokumen di `docs/`. Salin template ke lokasi tujuan, gant
 
 | Template | Dipakai untuk | Lokasi hasil |
 |---|---|---|
-| [`prd-template.md`](./prd-template.md) | Product Requirement Document per area produk atau fitur besar | `prd/<area>/prd.md` |
+| [`prd-area-template.md`](./prd-area-template.md) | PRD global satu area: peta fitur dan aturan lintas fitur | `prd/<area>/prd.md` |
+| [`prd-feature-template.md`](./prd-feature-template.md) | PRD detail satu fitur | `prd/<area>/features/<fitur>/prd.md` |
 | [`adr-template.md`](./adr-template.md) | Architecture Decision Record: satu keputusan teknis penting | `architecture/adr/NNNN-judul-keputusan.md` |
-| [`user-story-template.md`](./user-story-template.md) | Kumpulan user story beserta acceptance criteria | `prd/<area>/user-stories.md` |
+| [`user-story-template.md`](./user-story-template.md) | Kumpulan user story beserta acceptance criteria | `prd/<area>/features/<fitur>/user-stories.md` |
 
 ## Cara Pakai
 
 ```bash
-# PRD area baru
-cp docs/templates/prd-template.md docs/prd/pos/prd.md
+# PRD global area baru
+cp docs/templates/prd-area-template.md docs/prd/pos/prd.md
+
+# PRD fitur baru (daftarkan kode fiturnya di peta fitur PRD global dulu)
+mkdir -p docs/prd/pos/features/payment
+cp docs/templates/prd-feature-template.md docs/prd/pos/features/payment/prd.md
 
 # ADR baru (pakai nomor urut berikutnya)
 cp docs/templates/adr-template.md docs/architecture/adr/NNNN-judul-keputusan.md
 
-# User story area
-cp docs/templates/user-story-template.md docs/prd/pos/user-stories.md
+# User story fitur
+cp docs/templates/user-story-template.md docs/prd/pos/features/payment/user-stories.md
 ```
 
 - Hapus teks petunjuk (blok `> ...` dan komentar `<!-- -->`) setelah bagiannya diisi.
@@ -26,32 +31,35 @@ cp docs/templates/user-story-template.md docs/prd/pos/user-stories.md
 
 ## Konvensi ID
 
-Setiap requirement diberi ID unik supaya bisa dirujuk dari user story, PR, test, dan tiket.
+Setiap requirement diberi ID unik supaya bisa dirujuk dari user story, PR, test, dan issue.
 
-| Prefix | Arti | Contoh |
-|---|---|---|
-| `FR` | Functional Requirement | `FR-POS-012` |
-| `NFR` | Non-Functional Requirement | `NFR-POS-003` |
-| `BR` | Business Rule | `BR-FIN-007` |
-| `US` | User Story | `US-INV-021` |
-| `ADR` | Architecture Decision Record | `ADR-0004` |
+| Level | Format | Contoh | Ditulis di |
+|---|---|---|---|
+| Fitur | `<JENIS>-<AREA>-<FITUR>-NNN` | `FR-POS-PAY-004`, `BR-WH-RCP-002`, `US-HR-ATT-007` | `prd/<area>/features/<fitur>/` |
+| Area (lintas fitur) | `<JENIS>-<AREA>-NNN` | `NFR-POS-003`, `BR-FIN-001` | `prd/<area>/prd.md` |
+| Lintas area | `<JENIS>-SYS-NNN` | `NFR-SYS-002` | dokumen di root `prd/` |
+| Keputusan teknis | `ADR-NNNN` | `ADR-0004` | `architecture/adr/` |
 
-Kode modul (pemetaan kode ke folder area ada di [`docs/prd/README.md`](../prd/README.md)):
+Jenis: `FR` (functional requirement), `NFR` (non-functional requirement), `BR` (business rule), `US` (user story).
 
-| Kode | Modul |
+Kode area:
+
+| Kode | Area |
 |---|---|
-| `POS` | Point of Sale: order, meja, pembayaran, shift kasir |
-| `CAT` | Catalog: menu, harga, modifier, promo |
-| `INV` | Inventory / Warehouse: stok, resep, transfer, opname |
-| `PRC` | Procurement: supplier, purchase order, penerimaan barang |
-| `FIN` | Finance: COA, jurnal, AP/AR, laporan keuangan, pajak |
-| `HR` | HRIS: karyawan, absensi, shift, cuti, payroll |
-| `ORG` | Organisasi: company, outlet, user, role, permission |
-| `SYS` | Lintas sistem: sync, audit log, notifikasi, integrasi |
+| `POS` | POS: pemesanan, meja, pembayaran, shift, dapur, menu dan harga |
+| `WH` | Warehouse: stok, resep dan bahan baku, transfer, opname, pembelian |
+| `FIN` | Finance: COA, jurnal, hutang/piutang, pajak, laporan keuangan |
+| `HR` | HRIS: karyawan, absensi, jadwal, cuti, payroll, ESS |
+| `OFC` | Office: company, outlet, perangkat, user, role, pengaturan |
+| `SYS` | Lintas area: sync, audit, notifikasi, integrasi |
+
+**Kode fitur** terdiri dari 3 huruf (misalnya `ORD`, `TBL`, `PAY`, `SHF`, `CAT` untuk area POS, atau `PRC`, `RCP`, `OPN` untuk Warehouse) dan didaftarkan di peta fitur PRD global area masing-masing.
 
 Aturan ID:
 
-- Nomor urut per modul dan tidak pernah dipakai ulang. Requirement yang dihapus ditandai `~~coret~~` beserta alasannya, bukan dihapus.
+- Nomor urut berjalan per fitur (atau per area untuk ID level area), sehingga dua orang yang menulis fitur berbeda tidak pernah bentrok.
+- Kode area dan kode fitur tidak pernah diganti atau dipakai ulang.
+- Nomor tidak pernah dipakai ulang. Requirement yang dihapus ditandai `~~coret~~` beserta alasannya, bukan dihapus.
 - Satu ID untuk satu hal yang bisa diuji.
 
 ## Status Dokumen
