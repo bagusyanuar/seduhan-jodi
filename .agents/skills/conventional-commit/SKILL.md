@@ -40,7 +40,7 @@ description: >-
 **Body (changelog) is mandatory**, separated from the summary by a blank line:
 - 1–5 bullets, one per meaningful change, imperative mood.
 - Say **what changed and why**, not which files were touched; the diff already lists files.
-- Reference requirement IDs or issues when relevant (`Implements FR-POS-012`, `Refs #42`).
+- Reference requirement IDs or issues when relevant (`Implements FR-POS-PAY-004`, `Refs #42`).
 - A trivial single-line change (typo, formatting) may have one bullet, never zero.
 
 ```text
@@ -50,7 +50,7 @@ feat(api/sales): add idempotent order upload endpoint
 - Accept client-generated order IDs from POS uploads
 - Return the stored result on replay instead of creating a duplicate
 - Revalidate prices and taxes server-side before accepting totals
-- Implements FR-POS-012
+- Implements FR-POS-ORD-012
 
 # Bad: no body, or a body that only lists files
 feat(api/sales): add upload

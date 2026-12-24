@@ -12,7 +12,7 @@ description: >-
 Rules this recipe applies (read them, do not restate them in code comments): `go-architecture.md`, `go-data-modeling.md`, `multi-outlet.md`, `money-precision.md`, `go-events-outbox.md`, `rbac-lookup.md`, `go-response.md`, `go-validation.md`, `go-error-handling.md`.
 
 ## 0. Before Writing Code
-1. Find the PRD for the module (`docs/prd/<area>/prd.md`) and the FR/BR IDs the feature implements. If none exist, ask whether to proceed without them.
+1. Find the feature PRD (`docs/prd/<area>/features/<feature>/prd.md`, area rules in `docs/prd/<area>/prd.md`) and the FR/BR IDs the feature implements. If none exist, ask whether to proceed without them.
 2. Decide the entity's scope: **outlet-level** (`outlet_id`) or **company-level** (`company_id`). If unclear, ask.
 3. Decide whether the entity is **created on tablets** (synced via PowerSync). If yes, it accepts client-generated IDs and needs an idempotent upload path (`offline-sync.md`).
 4. If the endpoint is new or changes the contract, follow the `add-endpoint` skill (spec first).

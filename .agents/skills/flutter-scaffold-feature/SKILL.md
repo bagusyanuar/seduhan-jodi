@@ -14,7 +14,7 @@ Rules: `flutter-architecture.md`, `flutter-code-standards.md`, `flutter-ui-ux.md
 ## 0. Decide First
 1. App (`pos`, `kds`, `ess`) and `<feature>` in `snake_case` (`catalog`, `active_order`, `open_bills`, `payment`, `shift`, `kitchen_queue`, `attendance`).
 2. **Data source kind:** POS/KDS operations are **local** (Drift over PowerSync). Remote only for login, device registration, QRIS, reports, and ESS. Unsure: ask.
-3. Find the PRD and FR/US IDs (`docs/prd/<area>/`).
+3. Find the feature PRD and FR/US IDs (`docs/prd/<area>/features/<feature>/`).
 4. Something reusable by another app (widget, printing, DB table)? It goes into `packages/dart/*`.
 
 ## 1. `domain/` (pure Dart)
