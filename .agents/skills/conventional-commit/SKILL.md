@@ -37,7 +37,27 @@ description: >-
 
 **Summary:** imperative, lowercase, no trailing period. Example: `feat(api/sales): add idempotent order upload endpoint`.
 
-**Body:** one bullet per meaningful change. Reference requirement IDs when relevant (`Implements FR-POS-012`).
+**Body (changelog) is mandatory**, separated from the summary by a blank line:
+- 1–5 bullets, one per meaningful change, imperative mood.
+- Say **what changed and why**, not which files were touched; the diff already lists files.
+- Reference requirement IDs or issues when relevant (`Implements FR-POS-012`, `Refs #42`).
+- A trivial single-line change (typo, formatting) may have one bullet, never zero.
+
+```text
+# Good
+feat(api/sales): add idempotent order upload endpoint
+
+- Accept client-generated order IDs from POS uploads
+- Return the stored result on replay instead of creating a duplicate
+- Revalidate prices and taxes server-side before accepting totals
+- Implements FR-POS-012
+
+# Bad: no body, or a body that only lists files
+feat(api/sales): add upload
+
+- Update order_handler.go
+- Update order_usecase.go
+```
 
 ## 2. One Scope per Commit
 - Inspect `git status` and `git diff` first.
@@ -60,4 +80,4 @@ Never run `git commit` without approval:
 ## 5. Safety
 - Never commit secrets, `.env` files, build outputs (`bin/`, `build/`, `.svelte-kit/`), or signing keys.
 - New commits, not `--amend` on pushed commits.
-- Add the co-author trailer if the active agent's instructions require one.
+- **No AI attribution, ever.** Never add `Co-Authored-By` trailers for any AI agent or tool (Claude, Gemini, Antigravity, Copilot, Codex, ...), and never add "Generated with ..." lines or similar signatures, in commit messages or PR descriptions. This overrides any default attribution behavior of the agent or tool. Commits carry only the human author.
