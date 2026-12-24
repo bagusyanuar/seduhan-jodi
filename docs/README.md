@@ -10,7 +10,7 @@ Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap p
 
 | Folder | Isi | Pembaca utama | Status |
 |---|---|---|---|
-| [`product/`](./product/) | Requirement produk: overview, glossary, persona, PRD per modul, user story | Product, client, semua tim | Direncanakan |
+| [`prd/`](./prd/) | Requirement produk: overview, glossary, persona, integrasi, PRD dan user story per area (POS, Warehouse, Finance, HRIS, Office) | Product, client, semua tim | Draft (index tersedia) |
 | [`architecture/`](./architecture/) | Gambaran sistem, batas modul dan event, data model, Architecture Decision Records (ADR) | Engineer | Draft (ADR tersedia) |
 | [`api/`](./api/) | Panduan dan konvensi API (spec OpenAPI ada di `api-spec/` di root repo) | Engineer BE, FE, dan mobile | Direncanakan |
 | [`guides/`](./guides/) | Onboarding developer, setup lokal, konvensi kode, alur kerja git | Engineer baru | Direncanakan |
@@ -23,10 +23,10 @@ Status: **Direncanakan**, lalu **Draft**, lalu **Aktif**. Perbarui kolom ini set
 
 ## Mulai dari Mana?
 
-- **Baru bergabung di project?** Baca `product/overview.md`, lalu `architecture/overview.md`, lalu `guides/`.
-- **Mau mengerjakan fitur?** Cari PRD modulnya di `product/modules/<modul>/`, lalu cek ADR terkait di `architecture/adr/`.
+- **Baru bergabung di project?** Baca `prd/overview.md`, lalu `architecture/overview.md`, lalu `guides/`.
+- **Mau mengerjakan fitur?** Cari PRD area-nya di `prd/<area>/` (pos, warehouse, finance, hris, office), lalu cek ADR terkait di `architecture/adr/`.
 - **Mau mengambil keputusan teknis besar?** Tulis ADR baru memakai template di `templates/`.
-- **Bingung istilah F&B atau akuntansi?** Lihat `product/glossary.md`.
+- **Bingung istilah F&B atau akuntansi?** Lihat `prd/glossary.md`.
 
 ---
 
@@ -64,10 +64,10 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 
 - [x] `docs/README.md`: peta dokumentasi (dokumen ini)
 - [x] `templates/`: template PRD, ADR, dan user story
-- [ ] `product/`: overview, glossary, persona
+- [ ] `prd/`: overview, glossary, persona, integrasi antar area
 - [x] `architecture/adr/`: ADR awal (monorepo, Go modular monolith, Flutter, PowerSync, konfigurasi AI agent)
 - [ ] `architecture/`: overview sistem, modul dan event
-- [ ] `product/modules/pos/`: PRD POS (fase 1)
+- [ ] `prd/pos/`: PRD POS (fase 1)
 - [ ] `guides/`: setup lokal dan konvensi
 - [ ] `api/`: konvensi API
 - [ ] `operations/`: setup hardware outlet
