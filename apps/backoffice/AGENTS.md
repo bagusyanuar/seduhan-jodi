@@ -1,6 +1,6 @@
 # Backoffice (`apps/backoffice`)
 
-SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod) for office staff: Office, Finance, Warehouse, and HRIS administration. Root instructions: [`../../AGENTS.md`](../../AGENTS.md). Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md).
+SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod) for the **Seduhan Jodi system**: Office, POS administration (menu, shifts, sales reports), outlet stock and purchasing, Finance, and HRIS administration. The final app name is still pending (ADR-0010). Yuli's system has its own app, [`apps/warehouse`](../warehouse/AGENTS.md). Root instructions: [`../../AGENTS.md`](../../AGENTS.md). Decisions: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md), [ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md).
 
 > **Not scaffolded yet.** This file exists so agents pick up backoffice conventions as soon as code lands. Check that files exist before referencing them.
 

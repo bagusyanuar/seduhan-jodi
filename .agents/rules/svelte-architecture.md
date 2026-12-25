@@ -1,15 +1,18 @@
 ---
 description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, generated API client and Zod schemas, mappers, mock repositories, client-side guards, outlet scope.
 trigger: glob
-globs: "apps/backoffice/**,packages/ui/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/backoffice-core/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/backoffice/**"
+  - "apps/warehouse/**"
+  - "packages/backoffice-core/**"
+  - "packages/domain/**"
   - "packages/ui/**"
 ---
 
 # Backoffice Architecture (SvelteKit SPA)
 
-Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md). Recipe: `feature-architecture` skill. Paths below are relative to `apps/backoffice/` unless they start with `packages/`.
+Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md), with one web app per system ([ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md)): `apps/warehouse` (Yuli) and `apps/backoffice` (Seduhan Jodi, final name pending). Recipe: `feature-architecture` skill. Paths below are relative to the app root (`apps/<app>/`) unless they start with `packages/`.
 
 ## 1. SPA, Not SSR
 `adapter-static` with `fallback: 'index.html'` and `ssr = false` in the root `+layout.ts`. The Go API is the only server.
@@ -43,7 +46,7 @@ src/routes/        file-based routing; pages only compose feature pages
 ```
 
 - **Dependency direction:** `presentation → application → domain`, `infrastructure → domain`. `application` never imports `presentation`. `src/lib/shared/` never imports `src/features/`.
-- Features map to backend modules where possible (`sales`, `catalog`, `inventory`, `procurement`, `finance`, `hr`, `org`), split further by screen group when a module grows large.
+- Features map to backend modules where possible (`sales`, `catalog`, `inventory`, `procurement`, `distribution`, `finance`, `hr`, `org`), split further by screen group when a module grows large.
 - Zod appears in exactly two places per feature: form rules in `domain/<feature>.schema.ts` and generated response schemas from `packages/api-client`.
 
 ## 4. Mocks
@@ -60,3 +63,10 @@ src/routes/        file-based routing; pages only compose feature pages
 ## 6. UI Components
 - Primitives come from `packages/ui` (`@seduhan/ui`). Check it before writing markup; extend it rather than building one-off primitives in the app.
 - `packages/ui` is presentation only: no API calls, no feature imports, no app state.
+
+## 7. Multiple Web Apps (ADR-0010)
+- Each app owns its routes, shell, menu, theme, and pages. **Never branch on the company or app name** in shared code; if two apps need different screens, each app has its own page.
+- Shared code lives only in packages: `@seduhan/ui` (presentational), `@seduhan/api-client` (generated), `packages/backoffice-core` (session, company/outlet context, API helpers, guards, `MOCK_FLAGS` plumbing), and `packages/domain/<module>` (headless: entity, mapper, repository, use-cases, form schema; no `.svelte` files).
+- Dependency direction: `apps → packages`. Apps never import each other; packages never import apps.
+- Write a feature inside the app that needs it first. Move its non-UI layers to `packages/domain/<module>` when a second app needs the same logic, not earlier.
+- `apps/warehouse` has no outlets (single warehouse), so it has no outlet switcher and no outlet in query keys; company scope still comes from the session.

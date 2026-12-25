@@ -3,23 +3,26 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
-| **Dokumen terkait** | [Overview produk](./overview.md), [Glossary](./glossary.md), [Persona](./personas.md), [ADR-0002](../architecture/adr/0002-go-modular-monolith.md), [ADR-0004](../architecture/adr/0004-powersync-offline-first-pos.md), [ADR-0009](../architecture/adr/0009-multi-company-and-distribution-module.md) |
+| **Dokumen terkait** | [Overview produk](./overview.md), [Glossary](./glossary.md), [Persona](./personas.md), [ADR-0002](../architecture/adr/0002-go-modular-monolith.md), [ADR-0004](../architecture/adr/0004-powersync-offline-first-pos.md), [ADR-0010](../architecture/adr/0010-separate-systems-per-management.md) |
 
 ## Riwayat Perubahan
 
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal |
+| 0.2 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): alur dalam tiap sistem, alur Seduhan Jodi ke Yuli menjadi manual di fase awal dan lewat API/webhook di fase 2, laporan gabungan owner ke fase 2 |
 
 ---
 
 ## 1. Tujuan dan Cara Pakai
 
-Dokumen ini menjelaskan **apa yang otomatis terjadi di area lain** ketika sesuatu terjadi di satu area, termasuk antara company Seduhan Jodi dan Yuli. PRD area membahas areanya sendiri. Dokumen ini membahas bagian di antaranya.
+Dokumen ini menjelaskan **apa yang otomatis terjadi di area lain** ketika sesuatu terjadi di satu area. PRD area membahas areanya sendiri. Dokumen ini membahas bagian di antaranya.
+
+Yuli dan Seduhan Jodi adalah **dua sistem terpisah** dengan database sendiri (ADR-0010). Alur di bagian 4 sampai 7 terjadi **di dalam** satu sistem. Hubungan antar sistem dibahas di bagian 6.2: manual di fase awal, otomatis lewat API atau webhook di fase 2.
 
 - **PRD area** merujuk alur di sini untuk bagian integrasinya, tanpa menulis ulang.
 - **Katalog event teknis** (`docs/architecture/modules-and-events.md`, direncanakan) diturunkan dari dokumen ini. Nama event di sini masih usulan.
@@ -32,26 +35,26 @@ Dokumen ini menjelaskan **apa yang otomatis terjadi di area lain** ketika sesuat
 
 ```mermaid
 flowchart LR
-    subgraph SJ[Company: Seduhan Jodi]
-        POS[POS] -- penjualan --> WHS[Warehouse SJ<br/>stok outlet]
-        POS -- penjualan, kas --> FINS[Finance SJ]
-        WHS -- penerimaan barang, opname, waste --> FINS
-    end
-    subgraph YL[Company: Yuli]
+    subgraph YL[Sistem Yuli]
         DST[Distribution] -- pengiriman --> WHY[Warehouse Yuli<br/>stok gudang]
         DST -- invoice, pembayaran customer --> FINY[Finance Yuli]
         WHY -- penerimaan barang, opname --> FINY
+        OFCY[Office Yuli] -. master data .-> DST
     end
-    HR[HRIS<br/>satu untuk kedua company] -- payroll SJ --> FINS
-    HR -- payroll Yuli --> FINY
-    WHS -- PO ke Yuli --> DST
-    DST -- pengiriman ke outlet SJ --> WHS
-    FINS --> OWN[Laporan gabungan owner]
-    FINY --> OWN
-    OFC[Office: company, outlet, user, role, perangkat] -. master data .-> POS
-    OFC -.-> WHS
-    OFC -.-> HR
+    subgraph SJ[Sistem Seduhan Jodi]
+        POS[POS] -- penjualan --> WHS[Warehouse SJ<br/>stok outlet]
+        POS -- penjualan, kas --> FINS[Finance SJ]
+        WHS -- penerimaan barang, opname, waste --> FINS
+        HR[HRIS] -- payroll --> FINS
+        OFCS[Office SJ] -. master data .-> POS
+    end
+    WHS -. fase 2: PO lewat API/webhook .-> DST
+    DST -. fase 2: pengiriman lewat API/webhook .-> WHS
+    FINY -. fase 2 .-> OWN[Laporan gabungan owner]
+    FINS -. fase 2 .-> OWN
 ```
+
+Garis putus-putus belum ada di fase awal.
 
 ### Matriks ringkas
 
@@ -60,8 +63,8 @@ Baris memicu, kolom terdampak. Nomor merujuk alur di bagian 4 sampai 7.
 | Pemicu \ Terdampak | Warehouse | Distribution | Finance | HRIS |
 |---|---|---|---|---|
 | **POS** | 4.1, 4.2, 4.3 | | 4.1, 4.3, 4.4, 4.5 | |
-| **Warehouse** | 5.4 | 6.1 | 5.1, 5.2, 5.3, 5.4 | |
-| **Distribution** | 6.1, 6.2 | | 6.1, 6.2 | |
+| **Warehouse** | 5.4 | 6.2 (fase 2) | 5.1, 5.2, 5.3, 5.4 | |
+| **Distribution** | 6.1, 6.2 (fase 2) | | 6.1 | |
 | **HRIS** | | | 7.1 | |
 | **Office** | master data (bagian 8) | master data | master data | master data |
 
@@ -73,13 +76,13 @@ Baris memicu, kolom terdampak. Nomor merujuk alur di bagian 4 sampai 7.
 |---|---|
 | BR-SYS-001 | **Setiap data punya satu pemilik.** Stok hanya diubah Warehouse, jurnal hanya dibuat Finance, piutang customer Yuli hanya di Distribution. Area lain memicu perubahan lewat event, tidak mengubah data area lain secara langsung (ADR-0002). |
 | BR-SYS-002 | **Efek lintas area tidak instan.** Stok dan jurnal diperbarui beberapa saat setelah kejadian. Layar yang menampilkan hasilnya menunjukkan bila masih ada proses yang tertunda. |
-| BR-SYS-003 | **Efek lintas company selalu berupa draft.** Kejadian di satu company tidak pernah langsung mengubah stok atau pembukuan company lain. Hasilnya draft yang dikonfirmasi orang di company tujuan (ADR-0009). |
+| BR-SYS-003 | **Efek lintas sistem selalu berupa draft.** Setelah integrasi fase 2, kejadian di satu sistem tidak pernah langsung mengubah stok atau pembukuan sistem lain. Hasilnya draft yang dikonfirmasi orang di sistem tujuan (ADR-0010). |
 | BR-SYS-004 | **Tanggal mengikuti kejadian bisnis, bukan waktu sync.** Penjualan yang terjadi offline dan baru terkirim keesokan hari tetap tercatat di stok dan jurnal pada hari bisnis saat penjualan terjadi. |
 | BR-SYS-005 | **Koreksi memakai transaksi pembalik.** Transaksi yang sudah berdampak ke stok atau jurnal tidak diedit atau dihapus. Koreksi dibuat sebagai transaksi baru yang membalik atau menyesuaikan. |
 | BR-SYS-006 | **Kegagalan tidak hilang diam-diam.** Proses lintas area yang gagal (barang tanpa resep, barang belum di-mapping, akun belum diatur) masuk daftar tugas pemilik area terkait dan bisa diproses ulang. Kejadian aslinya tetap tersimpan. |
 | BR-SYS-007 | **Penjualan POS tidak pernah ditolak karena stok.** POS bisa berjalan offline dan stok dihitung di server, sehingga stok outlet bisa menjadi minus. Stok minus ditandai di laporan untuk ditindaklanjuti (opname atau penerimaan yang belum dicatat). |
 | BR-SYS-008 | **Satu kejadian diproses tepat sekali hasilnya.** Kejadian yang terkirim ulang (misalnya upload ulang dari tablet) tidak menggandakan stok, jurnal, atau dokumen. |
-| BR-SYS-009 | **Data antar company tidak tercampur.** Integrasi antar company hanya terjadi untuk supplier atau customer yang ditandai sebagai company terkait, dan hanya membawa data yang dibutuhkan dokumen tujuan (barang, jumlah, harga, tanggal). |
+| BR-SYS-009 | **Data antar sistem tidak tercampur.** Yuli dan Seduhan Jodi tidak berbagi database. Integrasi fase 2 hanya berlaku untuk supplier atau customer yang ditandai partner terhubung, dan hanya membawa data yang dibutuhkan dokumen tujuan (barang, jumlah, harga, tanggal, referensi dokumen). |
 
 ---
 
@@ -200,7 +203,7 @@ sequenceDiagram
 
 ### 5.2 Pembelian Yuli ke supplier
 
-Sama seperti 5.1, dengan lokasi tujuan gudang Yuli, dibuat purchasing Yuli, dan approval sesuai aturan Yuli. Hasilnya masuk stok dan pembukuan **company Yuli**.
+Sama seperti 5.1, dengan lokasi tujuan gudang Yuli, dibuat purchasing Yuli, dan approval sesuai aturan Yuli. Hasilnya masuk stok dan pembukuan **sistem Yuli**.
 
 ### 5.3 Stock opname, penyesuaian, dan waste
 
@@ -215,68 +218,36 @@ Sama seperti 5.1, dengan lokasi tujuan gudang Yuli, dibuat purchasing Yuli, dan 
 
 ### 5.4 Transfer stok antar outlet Seduhan Jodi
 
-**Pemicu:** outlet mengirim barang ke outlet lain dalam company yang sama.
+**Pemicu:** outlet mengirim barang ke outlet lain dalam sistem Seduhan Jodi.
 
 | Area | Hasil |
 |---|---|
 | Warehouse | Stok keluar dari outlet asal saat dikirim, masuk ke outlet tujuan saat diterima. Selisih terima dicatat |
-| Finance | Tidak mengubah total persediaan company. Perlu tidaknya jurnal antar outlet untuk laporan per outlet: pertanyaan I5 |
+| Finance | Tidak mengubah total persediaan Seduhan Jodi. Perlu tidaknya jurnal antar outlet untuk laporan per outlet: pertanyaan I5 |
 
-Transfer stok hanya berlaku dalam satu company. Barang dari Yuli ke Seduhan Jodi selalu lewat alur 6.1.
+Transfer stok hanya berlaku dalam satu sistem. Barang dari Yuli ke Seduhan Jodi selalu lewat alur 6.2 (jual-beli).
 
 ---
 
-## 6. Alur Distribution dan Antar Company
+## 6. Alur Distribution dan Antar Sistem
 
-### 6.1 Pembelian outlet Seduhan Jodi ke Yuli
+### 6.1 Penjualan Yuli ke customer
 
-**Pemicu:** PO outlet Seduhan Jodi ke supplier Yuli disetujui manajemen Seduhan Jodi.
+**Pemicu:** admin penjualan Yuli membuat sales order untuk customer, baik cafe lain maupun Seduhan Jodi.
 
 ```mermaid
 sequenceDiagram
-    participant O as Outlet SJ
-    participant P as Procurement SJ
     participant D as Distribution Yuli
     participant WY as Warehouse Yuli
     participant FY as Finance Yuli
-    participant FS as Finance SJ
-    O->>P: PO ke Yuli disetujui
-    P-->>D: Event: PO disetujui (supplier = company terkait)
-    D->>D: Draft sales order dari customer Seduhan Jodi, alamat kirim outlet, harga khusus SJ
-    D->>D: Admin penjualan Yuli konfirmasi sales order
+    D->>D: Sales order dikonfirmasi (harga dari daftar harga customer)
     D->>WY: Barang disiapkan dan dikirim (surat jalan)
-    WY->>WY: Stok gudang Yuli berkurang
-    D->>FY: Invoice penjualan, piutang ke Seduhan Jodi
-    D-->>P: Event: barang dikirim
-    P->>P: Draft penerimaan barang di outlet (barang diterjemahkan lewat mapping)
-    O->>P: Staf outlet cek fisik dan konfirmasi
-    P->>P: Stok outlet bertambah
-    P-->>FS: Hutang ke Yuli (dari invoice Yuli)
-    FS->>FS: Pembayaran ke Yuli
-    FS-->>FY: Event: pembayaran dicatat
-    FY->>FY: Draft penerimaan pembayaran, dikonfirmasi finance Yuli
+    WY->>WY: Stok gudang berkurang
+    D->>FY: Invoice penjualan
+    FY->>FY: Pendapatan, HPP, piutang customer
+    D->>FY: Pembayaran customer dicatat
+    FY->>FY: Piutang berkurang, kas atau bank bertambah
 ```
-
-| Company | Area | Hasil |
-|---|---|---|
-| Seduhan Jodi | Warehouse | PO, lalu penerimaan barang di lokasi outlet, stok bertambah |
-| Seduhan Jodi | Finance | Persediaan, hutang ke Yuli, pembayaran |
-| Yuli | Distribution | Sales order, pengiriman, invoice penjualan, piutang ke Seduhan Jodi |
-| Yuli | Warehouse | Stok gudang berkurang saat pengiriman |
-| Yuli | Finance | Pendapatan, HPP, piutang, penerimaan pembayaran |
-
-**Event usulan:** `procurement.purchase_order_approved`, `distribution.sales_order_confirmed`, `distribution.shipment_dispatched`, `distribution.sales_invoice_issued`, `finance.supplier_payment_recorded`.
-
-**Kondisi khusus**
-- Setiap langkah yang menyeberang company menghasilkan draft (BR-SYS-003).
-- Yuli mengubah jumlah atau harga saat konfirmasi (misalnya stok kurang): outlet melihat perubahan itu sebelum menerima barang.
-- Barang Yuli belum di-mapping ke barang Seduhan Jodi: draft penerimaan ditandai dan masuk daftar tugas kantor Seduhan Jodi (BR-SYS-006).
-- Jumlah diterima berbeda dengan yang dikirim: selisih dicatat di kedua sisi. Penyelesaiannya (retur, potong invoice, atau kirim ulang) mengikuti glossary G18.
-- PO yang dibatalkan setelah sales order dikonfirmasi: Yuli menerima pemberitahuan pembatalan sebagai draft.
-
-### 6.2 Penjualan Yuli ke cafe lain
-
-**Pemicu:** admin penjualan Yuli membuat sales order untuk customer di luar grup.
 
 | Area | Hasil |
 |---|---|
@@ -284,7 +255,51 @@ sequenceDiagram
 | Warehouse Yuli | Stok gudang berkurang saat pengiriman |
 | Finance Yuli | Pendapatan, HPP, piutang, penerimaan pembayaran |
 
-Prosesnya sama dengan 6.1 di sisi Yuli, tanpa langkah otomatis ke company lain.
+**Event usulan:** `distribution.sales_order_confirmed`, `distribution.shipment_dispatched`, `distribution.sales_invoice_issued`, `distribution.customer_payment_recorded`.
+
+**Kondisi khusus**
+- Stok gudang tidak cukup saat konfirmasi: sales order dikirim sebagian atau ditunda, sesuai aturan di PRD Distribution.
+- Customer melewati batas kredit: butuh approval (glossary, batas kredit).
+- Barang rusak atau kurang saat diterima customer: mengikuti glossary G18.
+
+### 6.2 Pembelian outlet Seduhan Jodi ke Yuli
+
+**Fase awal (tanpa integrasi):** kedua sistem mencatat transaksinya masing-masing.
+
+| Langkah | Sistem Seduhan Jodi | Sistem Yuli |
+|---|---|---|
+| 1. Pesan | Outlet membuat PO ke supplier Yuli, disetujui manajemen Seduhan Jodi (alur 5.1) | |
+| 2. Terima pesanan | | Admin penjualan membuat sales order untuk customer Seduhan Jodi, alamat kirim outlet, harga khusus. Nomor PO Seduhan Jodi dicatat sebagai referensi eksternal |
+| 3. Kirim | | Alur 6.1: pengiriman, stok gudang berkurang, invoice, piutang |
+| 4. Terima barang | Outlet mencatat penerimaan barang dari PO, dengan nomor surat jalan atau invoice Yuli sebagai referensi eksternal. Stok outlet bertambah, hutang ke Yuli | |
+| 5. Bayar | Finance Seduhan Jodi membayar invoice Yuli | Finance Yuli mencatat pembayaran customer |
+
+**Fase 2 (integrasi lewat API atau webhook):**
+
+```mermaid
+sequenceDiagram
+    participant P as Sistem Seduhan Jodi
+    participant Y as Sistem Yuli
+    P->>P: PO outlet ke Yuli disetujui (outbox)
+    P->>Y: Kirim PO (API/webhook, idempotency key)
+    Y->>Y: Draft sales order, dikonfirmasi admin penjualan Yuli
+    Y->>Y: Pengiriman dan invoice (alur 6.1, outbox)
+    Y->>P: Kirim data pengiriman dan invoice (API/webhook)
+    P->>P: Draft penerimaan barang (barang diterjemahkan lewat mapping), dikonfirmasi staf outlet
+    P->>P: Pembayaran ke Yuli (outbox)
+    P->>Y: Kirim data pembayaran (API/webhook)
+    Y->>Y: Draft penerimaan pembayaran, dikonfirmasi finance Yuli
+```
+
+**Kondisi khusus di fase 2**
+- Setiap langkah yang menyeberang sistem menghasilkan draft (BR-SYS-003).
+- Sistem tujuan sedang tidak bisa dihubungi: kiriman diulang otomatis dari outbox sampai berhasil, tanpa menggandakan dokumen (BR-SYS-008).
+- Yuli mengubah jumlah atau harga saat konfirmasi: outlet melihat perubahan itu sebelum menerima barang.
+- Barang Yuli belum di-mapping ke barang Seduhan Jodi: draft penerimaan ditandai dan masuk daftar tugas kantor Seduhan Jodi (BR-SYS-006).
+- Jumlah diterima berbeda dengan yang dikirim: selisih dicatat di kedua sistem. Penyelesaiannya mengikuti glossary G18.
+- PO dibatalkan setelah sales order dikonfirmasi: Yuli menerima pemberitahuan pembatalan sebagai draft.
+
+Desain teknis integrasi ditulis sebagai ADR tersendiri saat fase 2 dimulai.
 
 ---
 
@@ -292,24 +307,24 @@ Prosesnya sama dengan 6.1 di sisi Yuli, tanpa langkah otomatis ke company lain.
 
 ### 7.1 Payroll
 
-**Pemicu:** HR memfinalkan payroll satu company untuk satu periode, setelah disetujui owner.
+**Pemicu:** HR memfinalkan payroll satu bisnis untuk satu periode, setelah disetujui owner.
 
 ```mermaid
 flowchart LR
-    A[Absensi, lembur, cuti] --> P[Payroll per company]
+    A[Absensi, lembur, cuti] --> P[Payroll per bisnis]
     P --> S[Slip gaji di ESS]
-    P --> J[Jurnal beban gaji di Finance company itu]
+    P --> J[Jurnal beban gaji di Finance bisnis itu]
     P --> B[Kewajiban BPJS dan PPh 21]
 ```
 
 | Area | Hasil |
 |---|---|
 | HRIS | Slip gaji per karyawan, tampil di ESS |
-| Finance (company karyawan) | Jurnal beban gaji dan tunjangan, potongan, hutang gaji, kewajiban BPJS dan PPh 21. Lalu pembayaran gaji |
+| Finance (bisnis karyawan) | Jurnal beban gaji dan tunjangan, potongan, hutang gaji, kewajiban BPJS dan PPh 21. Lalu pembayaran gaji |
 
 **Event usulan:** `hr.payroll_finalized`.
 
-- Payroll dan jurnalnya selalu per company. Karyawan Seduhan Jodi masuk pembukuan Seduhan Jodi, karyawan Yuli masuk pembukuan Yuli.
+- Payroll dan jurnalnya selalu per bisnis. Karyawan Seduhan Jodi masuk pembukuan Seduhan Jodi, karyawan Yuli masuk pembukuan Yuli. Lokasi HRIS untuk karyawan Yuli diputuskan nanti (overview, pertanyaan 14); jika HRIS-nya di sistem Seduhan Jodi, jurnal payroll Yuli dikirim ke sistem Yuli sebagai bagian integrasi.
 - Pembagian beban gaji per outlet untuk laporan laba rugi outlet: pertanyaan I6.
 - Kasbon: pencairan dicatat sebagai piutang karyawan, lalu dipotong di payroll berikutnya.
 
@@ -317,30 +332,30 @@ flowchart LR
 
 ## 8. Data Master Lintas Area
 
-Data master dikelola satu area dan dipakai area lain. Area pemakai hanya membaca.
+Data master dikelola satu area dan dipakai area lain **di dalam sistem yang sama**. Area pemakai hanya membaca. Setiap sistem punya data master sendiri.
 
 | Data master | Pemilik | Dipakai oleh | Catatan |
 |---|---|---|---|
 | Company, outlet, lokasi, perangkat | Office | Semua | Outlet otomatis menjadi lokasi stok |
-| User, role, penugasan role | Office | Semua | Role per company dan per outlet |
+| User, role, penugasan role | Office | Semua | Per sistem. Role per outlet di sistem Seduhan Jodi |
 | Karyawan | HRIS | Office (user), POS (PIN staff) | Karyawan yang perlu login dibuatkan user di Office (pertanyaan I7) |
-| Menu, varian, modifier, harga jual | POS (fitur `CAT`) | Finance (akun pendapatan) | Per company Seduhan Jodi |
-| Barang, satuan, resep | Warehouse | POS (menu merujuk resep), Distribution (barang Yuli) | Barang per company |
-| Supplier dan mapping barang supplier | Warehouse (procurement) | Finance (hutang) | Seduhan Jodi: dikelola kantor untuk semua outlet |
-| Customer dan daftar harga Yuli | Distribution | Finance Yuli (piutang) | Seduhan Jodi tercatat sebagai customer terkait |
-| COA dan pemetaan akun | Finance | Semua alur yang membuat jurnal | Satu COA per company. Alur yang akunnya belum dipetakan masuk daftar tugas finance (BR-SYS-006) |
+| Menu, varian, modifier, harga jual | POS (fitur `CAT`) | Finance (akun pendapatan) | Hanya sistem Seduhan Jodi |
+| Barang, satuan, resep | Warehouse | POS (menu merujuk resep), Distribution (barang Yuli) | Barang per sistem. Resep hanya di Seduhan Jodi |
+| Supplier dan mapping barang supplier | Warehouse (procurement) | Finance (hutang) | Seduhan Jodi: dikelola kantor untuk semua outlet. Yuli ditandai partner terhubung |
+| Customer dan daftar harga Yuli | Distribution | Finance Yuli (piutang) | Seduhan Jodi tercatat sebagai customer yang ditandai partner terhubung, dengan harga khusus |
+| COA dan pemetaan akun | Finance | Semua alur yang membuat jurnal | Satu COA per sistem. Alur yang akunnya belum dipetakan masuk daftar tugas finance (BR-SYS-006) |
 
 ---
 
-## 9. Laporan Gabungan Owner
+## 9. Laporan untuk Owner
 
-| Laporan | Sumber | Catatan |
+| Laporan | Sumber | Fase |
 |---|---|---|
-| Laporan per outlet | Seduhan Jodi | Penjualan, HPP, food cost, waste, selisih kas |
-| Laporan per company | Seduhan Jodi atau Yuli | Laba rugi, neraca, hutang, piutang |
-| Laporan gabungan owner | Kedua company | Transaksi Yuli ke Seduhan Jodi dieliminasi: penjualan Yuli ke Seduhan Jodi dan pembelian Seduhan Jodi dari Yuli, serta piutang dan hutang di antara keduanya |
+| Laporan per outlet | Sistem Seduhan Jodi: penjualan, HPP, food cost, waste, selisih kas | Awal |
+| Laporan per bisnis | Masing-masing sistem: laba rugi, neraca, hutang, piutang | Awal |
+| Laporan gabungan owner | Ringkasan yang ditarik dari kedua sistem. Transaksi Yuli ke Seduhan Jodi dikeluarkan supaya tidak terhitung dua kali | Fase 2 |
 
-Aturan eliminasi rinci ditetapkan di PRD Finance. Laporan gabungan hanya bisa dibuka role yang punya akses ke kedua company (BR-SYS-009).
+Di fase awal, owner membuka laporan di masing-masing sistem dengan akunnya sendiri. Aturan laporan gabungan ditetapkan saat fase 2 dirancang.
 
 ---
 

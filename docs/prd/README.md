@@ -2,9 +2,9 @@
 
 Requirement produk Seduhan Jodi, dibagi per **area produk** sesuai cara client melihat sistemnya: POS, Warehouse, Distribution, Finance, HRIS, dan Office.
 
-Sistem melayani dua company milik owner yang sama (ADR-0009): **Seduhan Jodi** (cafe, banyak outlet) dan **Yuli** (distributor B2B yang juga memasok cafe lain).
+Owner menjalankan dua bisnis dengan **dua sistem terpisah** dari satu kode (ADR-0010): **sistem Yuli** (distributor B2B yang juga memasok cafe lain, dikerjakan lebih dulu) dan **sistem Seduhan Jodi** (cafe, banyak outlet). PRD tetap dibagi per area. Area yang dipakai kedua sistem (Warehouse, Finance, Office) menulis perbedaan per sistem di PRD area-nya, dan setiap fitur di peta fitur mencantumkan sistem yang memakainya.
 
-Satu area bisa mencakup beberapa aplikasi teknis. Contohnya, HRIS mencakup layar admin di backoffice **dan** aplikasi ESS di ponsel karyawan. PRD sebuah area mencakup semua permukaan (surface) untuk area itu.
+Satu area bisa mencakup beberapa aplikasi teknis. Contohnya, HRIS mencakup layar admin di backoffice Seduhan Jodi **dan** aplikasi ESS di ponsel karyawan. PRD sebuah area mencakup semua permukaan (surface) untuk area itu.
 
 Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.md) (PRD global area), [`../templates/prd-feature-template.md`](../templates/prd-feature-template.md) (PRD fitur), dan [`../templates/user-story-template.md`](../templates/user-story-template.md). Gunakan skill `new-prd` dan `new-user-story`.
 
@@ -17,23 +17,25 @@ Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.m
 | [`overview.md`](./overview.md) | Gambaran produk, scope, stakeholder, struktur organisasi client (Seduhan Jodi, Yuli, outlet), fase rilis | Draft |
 | [`glossary.md`](./glossary.md) | Istilah F&B, gudang, akuntansi, dan HR yang dipakai di semua area | Draft |
 | [`personas.md`](./personas.md) | Persona pengguna lintas area (kasir, waiter, supervisor, dapur, outlet manager, staf gudang dan admin penjualan Yuli, purchasing, finance, HR, owner) | Draft |
-| [`integrations.md`](./integrations.md) | Alur antar area: penjualan → stok → jurnal, penerimaan barang → hutang, payroll → jurnal, dan alur antar company Seduhan Jodi dan Yuli | Draft |
+| [`integrations.md`](./integrations.md) | Alur antar area: penjualan → stok → jurnal, penerimaan barang → hutang, payroll → jurnal, dan hubungan sistem Seduhan Jodi dengan sistem Yuli (manual di fase awal, integrasi di fase 2) | Draft |
 
 ## Area Produk
 
-| Area | Folder | Kode area | Permukaan (app) | Modul backend | Status |
-|---|---|---|---|---|---|
-| POS | [`pos/`](./pos/) | `POS` | `pos` (tablet), `kds`, laporan penjualan di `backoffice` | `sales`, `catalog` | Direncanakan |
-| Warehouse | [`warehouse/`](./warehouse/) | `WH` | `backoffice` | `inventory`, `procurement` | Direncanakan |
-| Distribution | [`distribution/`](./distribution/) | `DST` | `backoffice` (company Yuli) | `distribution` | Direncanakan |
-| Finance | [`finance/`](./finance/) | `FIN` | `backoffice` | `finance` | Direncanakan |
-| HRIS | [`hris/`](./hris/) | `HR` | `backoffice` (admin), `ess` (ponsel karyawan) | `hr` | Direncanakan |
-| Office | [`office/`](./office/) | `OFC` | `backoffice` (outlet, perangkat, user, role, pengaturan) | `org` | Direncanakan |
-| Lintas area | dokumen di root `prd/` | `SYS` | semua | sync, audit, notifikasi, integrasi | - |
+| Area | Folder | Kode area | Sistem | Permukaan (app) | Modul backend | Status |
+|---|---|---|---|---|---|---|
+| POS | [`pos/`](./pos/) | `POS` | Seduhan Jodi | `pos` (tablet), `kds`, laporan dan menu di backoffice Seduhan Jodi | `sales`, `catalog` | Direncanakan |
+| Warehouse | [`warehouse/`](./warehouse/) | `WH` | Keduanya | `warehouse` (Yuli), backoffice Seduhan Jodi | `inventory`, `procurement` | Direncanakan |
+| Distribution | [`distribution/`](./distribution/) | `DST` | Yuli | `warehouse` | `distribution` | Direncanakan |
+| Finance | [`finance/`](./finance/) | `FIN` | Keduanya | `warehouse` (Yuli), backoffice Seduhan Jodi | `finance` | Direncanakan |
+| HRIS | [`hris/`](./hris/) | `HR` | Seduhan Jodi (Yuli diputuskan nanti) | backoffice Seduhan Jodi (admin), `ess` (ponsel karyawan) | `hr` | Direncanakan |
+| Office | [`office/`](./office/) | `OFC` | Keduanya | `warehouse` (Yuli), backoffice Seduhan Jodi | `org` | Direncanakan |
+| Lintas area | dokumen di root `prd/` | `SYS` | Keduanya | semua | sync, audit, notifikasi, integrasi | - |
 
 **Pembagian catalog:** menu, kategori, harga, modifier, dan promo masuk **POS** (fitur `CAT`). Resep, bahan baku, dan konversi satuan masuk **Warehouse** (fitur `RCP`). Keduanya berhubungan lewat resep: menu POS merujuk resep yang dikelola Warehouse.
 
-**Pembagian Warehouse dan Distribution:** Warehouse mencakup stok, resep, dan pembelian ke supplier, dipakai **kedua** company (outlet Seduhan Jodi dan gudang Yuli). Distribution mencakup penjualan B2B Yuli ke customer-nya, termasuk ke Seduhan Jodi.
+**Pembagian Warehouse dan Distribution:** Warehouse mencakup stok, resep, dan pembelian ke supplier, dipakai **kedua** sistem (gudang Yuli dan outlet Seduhan Jodi). Distribution mencakup penjualan B2B Yuli ke customer-nya, termasuk ke Seduhan Jodi, dan hanya ada di sistem Yuli.
+
+**Nama aplikasi vs area:** aplikasi web sistem Yuli bernama `warehouse`, tapi area Warehouse (stok dan pembelian) juga muncul di backoffice Seduhan Jodi.
 
 Status: **Direncanakan**, **Draft**, **Review**, **Approved**. Status rinci ada di header setiap PRD.
 

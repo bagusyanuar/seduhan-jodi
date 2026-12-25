@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -14,8 +14,9 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal |
-| 0.3 | 2026-12-25 | Tech lead project | Pembelian Seduhan Jodi dilakukan outlet manager dengan approval manajemen Seduhan Jodi, purchasing khusus Yuli, satu tim HR untuk kedua company |
 | 0.2 | 2026-12-25 | Tech lead project | Dua company (ADR-0009): staf gudang menjadi staf gudang Yuli, persona baru admin penjualan Yuli, purchasing dan finance per company |
+| 0.3 | 2026-12-25 | Tech lead project | Pembelian Seduhan Jodi dilakukan outlet manager dengan approval manajemen Seduhan Jodi, purchasing khusus Yuli, satu tim HR untuk kedua company |
+| 0.4 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): kolom sistem dan aplikasi per persona, owner punya akun di kedua sistem, lokasi HRIS untuk Yuli diputuskan nanti |
 
 ---
 
@@ -28,7 +29,7 @@ Dokumen ini menjelaskan **siapa saja pengguna sistem**: tugasnya, kondisi kerjan
 - **Desain UI:** ukuran target sentuh, jumlah langkah, dan kepadatan informasi menyesuaikan kondisi kerja persona.
 - **Role dan permission:** daftar persona menjadi bahan awal daftar role di area Office. Persona **bukan** role: satu orang bisa menjalankan beberapa persona, dan role final ditetapkan di PRD Office.
 
-Sistem melayani dua company milik owner yang sama: Seduhan Jodi dan Yuli (ADR-0009). Kecuali owner, setiap persona bekerja di satu company dan hanya melihat data company itu.
+Owner menjalankan dua bisnis dengan **sistem terpisah** (ADR-0010): sistem Yuli (aplikasi web `warehouse`) dan sistem Seduhan Jodi (POS, KDS, ESS, dan backoffice Seduhan Jodi). Kecuali owner, setiap persona bekerja di satu sistem. Owner punya akun di masing-masing sistem.
 
 Istilah mengikuti [glossary](./glossary.md). Bagian yang ditandai **Konfirmasi** perlu jawaban owner (lihat [bagian 7](#7-pertanyaan-terbuka)).
 
@@ -36,21 +37,21 @@ Istilah mengikuti [glossary](./glossary.md). Bagian yang ditandai **Konfirmasi**
 
 ## 2. Ringkasan Persona
 
-| Kode | Persona | Company | Lokasi kerja | Aplikasi utama | Area |
+| Kode | Persona | Sistem | Lokasi kerja | Aplikasi utama | Area |
 |---|---|---|---|---|---|
 | `KSR` | Kasir | Seduhan Jodi | Outlet | POS | POS |
 | `WTR` | Waiter | Seduhan Jodi | Outlet | POS | POS |
 | `DPR` | Dapur dan bar | Seduhan Jodi | Outlet | KDS, printer dapur | POS |
 | `SPV` | Supervisor | Seduhan Jodi | Outlet | POS | POS |
-| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, Backoffice | POS, Warehouse, HRIS |
-| `GDG` | Staf gudang Yuli | Yuli | Gudang Yuli | Backoffice | Warehouse, Distribution |
-| `SLS` | Admin penjualan Yuli | Yuli | Kantor Yuli | Backoffice | Distribution |
-| `PUR` | Purchasing Yuli | Yuli | Kantor Yuli | Backoffice | Warehouse, Finance |
-| `FNC` | Finance | Per company | Kantor | Backoffice | Finance |
-| `HRD` | HR | Kedua company | Kantor | Backoffice | HRIS |
-| `OWN` | Owner | Kedua company | Mana saja | Backoffice (laptop dan ponsel) | Semua |
-| `ADM` | Admin sistem | Per company | Kantor | Backoffice | Office |
-| `KRY` | Karyawan | Per company | Semua unit | ESS | HRIS |
+| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, backoffice Seduhan Jodi | POS, Warehouse, HRIS |
+| `GDG` | Staf gudang Yuli | Yuli | Gudang Yuli | `warehouse` | Warehouse, Distribution |
+| `SLS` | Admin penjualan Yuli | Yuli | Kantor Yuli | `warehouse` | Distribution |
+| `PUR` | Purchasing Yuli | Yuli | Kantor Yuli | `warehouse` | Warehouse, Finance |
+| `FNC` | Finance | Per sistem | Kantor | `warehouse` atau backoffice Seduhan Jodi | Finance |
+| `HRD` | HR | Diputuskan nanti | Kantor | Diputuskan nanti | HRIS |
+| `OWN` | Owner | Keduanya (akun terpisah) | Mana saja | `warehouse` dan backoffice Seduhan Jodi (laptop dan ponsel) | Semua |
+| `ADM` | Admin sistem | Per sistem | Kantor | `warehouse` atau backoffice Seduhan Jodi | Office |
+| `KRY` | Karyawan | Seduhan Jodi (Yuli diputuskan nanti) | Semua unit | ESS | HRIS |
 
 Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari kode area (`POS`, `WH`, `DST`, `FIN`, `HR`, `OFC`, `SYS`). Kode tidak pernah dipakai ulang.
 
@@ -219,12 +220,12 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 
 **Tugas utama**
 - Mengelola data customer dan daftar harga.
-- Menerima pesanan dari cafe lain dan membuat sales order. Mengonfirmasi sales order yang masuk otomatis dari PO Seduhan Jodi.
+- Menerima pesanan dari cafe lain dan Seduhan Jodi, lalu membuat sales order. Setelah integrasi fase 2, sales order dari PO Seduhan Jodi masuk otomatis sebagai draft untuk dikonfirmasi.
 - Menerbitkan invoice penjualan dan memantau piutang customer.
 - Menangani retur penjualan B2B.
 
 **Kebutuhan**
-- Pesanan dari Seduhan Jodi langsung muncul tanpa input ulang.
+- Pesanan dari Seduhan Jodi langsung muncul tanpa input ulang (fase 2).
 - Status setiap sales order terlihat: dikonfirmasi, disiapkan, dikirim, ditagih, lunas.
 - Daftar piutang jatuh tempo per customer.
 
@@ -274,13 +275,13 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 - Penelusuran dari laporan ke jurnal ke transaksi sumbernya.
 - Angka yang konsisten antara POS, Warehouse, dan Finance tanpa input ulang.
 
-**Wewenang:** role company untuk area Finance di company-nya. Tutup buku. Tidak melihat pembukuan company lain.
+**Wewenang:** role company untuk area Finance di sistemnya. Tutup buku. Pembukuan bisnis lain ada di sistem lain.
 
 ### 4.5 HR (`HRD`)
 
 | | |
 |---|---|
-| **Peran** | Mengelola data karyawan, absensi, cuti, dan payroll. Satu HRIS untuk kedua company |
+| **Peran** | Mengelola data karyawan, absensi, cuti, dan payroll. Satu tim HR untuk kedua bisnis. Lokasi HRIS untuk karyawan Yuli diputuskan nanti |
 | **Perangkat** | Backoffice di laptop |
 | **Frekuensi** | Harian (absensi, pengajuan), bulanan (payroll) |
 
@@ -294,7 +295,7 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 - Rekap absensi per periode dengan pengecualian yang menonjol (terlambat, tidak absen).
 - Payroll yang bisa dicek sebelum difinalkan.
 
-**Wewenang:** role company untuk area HRIS di kedua company (satu tim HR untuk keduanya), diberikan per company. Payroll dijalankan per company. Data gaji hanya bisa dilihat HR dan owner.
+**Wewenang:** role company untuk area HRIS. Payroll dijalankan per bisnis, dan jurnalnya masuk ke pembukuan bisnis itu. Data gaji hanya bisa dilihat HR dan owner.
 
 ### 4.6 Owner (`OWN`)
 
@@ -309,14 +310,14 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 - Memantau penjualan, food cost, dan kinerja semua outlet Seduhan Jodi.
 - Memantau penjualan, piutang, dan stok Yuli.
 - Menyetujui hal bernilai besar (PO besar, payroll, perubahan harga) sesuai aturan yang ditetapkan.
-- Membaca laporan keuangan per company dan laporan gabungan owner.
+- Membaca laporan keuangan di masing-masing sistem. Laporan gabungan owner menyusul di fase 2.
 
 **Kebutuhan**
 - Dashboard ringkas yang nyaman di ponsel.
 - Perbandingan antar outlet dan antar periode.
 - Notifikasi untuk kejadian penting (selisih kas besar, void berlebihan).
 
-**Wewenang:** role dengan akses penuh di kedua company, diberikan terpisah per company.
+**Wewenang:** akses penuh, dengan akun terpisah di setiap sistem.
 
 > **Konfirmasi:** approval apa saja yang harus lewat owner? Apakah owner perlu notifikasi real-time?
 
@@ -373,21 +374,21 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 
 ### 6.1 Persona dan aplikasi
 
-| Persona | POS | KDS | Backoffice | ESS |
-|---|---|---|---|---|
-| Kasir | Utama | | | Ya |
-| Waiter | Utama | | | Ya |
-| Dapur dan bar | | Utama | | Ya |
-| Supervisor | Utama | | | Ya |
-| Outlet manager | Ya | | Utama | Ya |
-| Staf gudang Yuli | | | Utama | Ya |
-| Admin penjualan Yuli | | | Utama | Ya |
-| Purchasing Yuli | | | Utama | Ya |
-| Finance | | | Utama | Ya |
-| HR | | | Utama | Ya |
-| Owner | | | Utama | Konfirmasi |
-| Admin sistem | | | Utama | Konfirmasi |
-| Karyawan | | | | Utama |
+| Persona | POS | KDS | Backoffice Seduhan Jodi | `warehouse` (Yuli) | ESS |
+|---|---|---|---|---|---|
+| Kasir | Utama | | | | Ya |
+| Waiter | Utama | | | | Ya |
+| Dapur dan bar | | Utama | | | Ya |
+| Supervisor | Utama | | | | Ya |
+| Outlet manager | Ya | | Utama | | Ya |
+| Staf gudang Yuli | | | | Utama | Diputuskan nanti |
+| Admin penjualan Yuli | | | | Utama | Diputuskan nanti |
+| Purchasing Yuli | | | | Utama | Diputuskan nanti |
+| Finance | | | Utama (finance SJ) | Utama (finance Yuli) | Ya |
+| HR | | | Diputuskan nanti | Diputuskan nanti | Ya |
+| Owner | | | Utama | Utama | Konfirmasi |
+| Admin sistem | | | Utama (admin SJ) | Utama (admin Yuli) | Konfirmasi |
+| Karyawan | | | | | Utama |
 
 ### 6.2 Usulan approval
 

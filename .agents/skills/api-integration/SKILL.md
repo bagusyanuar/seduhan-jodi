@@ -56,7 +56,7 @@ export class MenuItemRepositoryImpl implements MenuItemRepository {
 Before changing a repository or use-case signature, find other consumers:
 
 ```sh
-grep -rn "menuItemUseCases\." apps/backoffice/src --include="*.ts" --include="*.svelte"
+grep -rn "menuItemUseCases\." apps/*/src packages/domain --include="*.ts" --include="*.svelte"
 ```
 
 ## 6. Mock Parity

@@ -1,9 +1,12 @@
 ---
 description: Svelte/TS file, folder, type, and constant naming with layer dot-suffixes.
 trigger: glob
-globs: "apps/backoffice/**,packages/ui/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/backoffice-core/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/backoffice/**"
+  - "apps/warehouse/**"
+  - "packages/backoffice-core/**"
+  - "packages/domain/**"
   - "packages/ui/**"
 ---
 

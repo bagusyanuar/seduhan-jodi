@@ -1,16 +1,18 @@
 ---
 description: Backoffice app shell (sidebar, sticky header with outlet switcher), ERP navigation, content grid, cards, component reuse order, semantic HTML.
 trigger: glob
-globs: "apps/backoffice/**"
+globs: "apps/backoffice/**,apps/warehouse/**"
 paths:
   - "apps/backoffice/**"
+  - "apps/warehouse/**"
 ---
 
 # Backoffice Layout & Page Slicing
 
 ## 1. App Shell
 - **Sidebar:** labelled, fixed left. Group labels, icon + text per item, collapsible groups, optional collapse to an icon rail (user-invoked, not the default).
-- **Sticky header:** page title and breadcrumb, **active outlet switcher** (only outlets the user can access; switching resets outlet-scoped queries), global search (`Cmd+K` command palette), notifications, profile.
+- **Sticky header:** page title and breadcrumb, **active outlet switcher** (only outlets the user can access; switching resets outlet-scoped queries; not present in `apps/warehouse`, which has no outlets), global search (`Cmd+K` command palette), notifications, profile.
+- Each web app (ADR-0010) has its own shell and navigation. The table below is the Seduhan Jodi app's starting point; `apps/warehouse` defines its own (stock, purchasing, sales orders, shipments, invoices, finance) in its PRD.
 - **Main content:** owns the page padding (`p-6 lg:p-8`); full width, no `max-w-*` on dashboard pages.
 - Mobile: sidebar becomes a sheet; grids collapse to one column.
 
