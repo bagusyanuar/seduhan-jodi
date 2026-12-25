@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.10 |
+| **Versi** | 0.11 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -23,6 +23,7 @@
 | 0.8 | 2026-12-25 | Tech lead project | G9 terjawab untuk sistem warehouse; istilah stok direservasi dan stok tersedia |
 | 0.9 | 2026-12-25 | Tech lead project | Istilah uang muka pembelian, pencocokan tiga arah, jadwal pembayaran, nota retur, selisih harga beli |
 | 0.10 | 2026-12-25 | Tech lead project | G17 dan G18 terjawab (PRD Distribution); piutang dan pembayaran customer pindah ke Finance; istilah konfirmasi diterima |
+| 0.11 | 2026-12-25 | Tech lead project | G13 terjawab untuk sistem warehouse (PRD Finance warehouse) |
 
 ---
 
@@ -376,7 +377,7 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G10 | Apakah company PKP (kena PPN)? Berapa tarif PB1/PBJT di daerah tiap outlet? | PB1/PBJT, PPN | FIN | Terbuka | |
 | G11 | Apakah ada service charge? Berlaku untuk tipe order apa? Apakah dibagikan ke karyawan? | Service charge, pembagian service charge | POS, HR | Terbuka | |
 | G12 | Harga menu termasuk pajak atau belum? Bagaimana aturan pembulatannya? | Harga termasuk pajak, pembulatan | POS, FIN | Terbuka | |
-| G13 | Apakah perlu laporan arus kas, rekonsiliasi bank dan ojol, serta pencatatan aset tetap di fase awal? | Arus kas, rekonsiliasi, aset tetap | FIN | Terbuka | |
+| G13 | Apakah perlu laporan arus kas, rekonsiliasi bank dan ojol, serta pencatatan aset tetap di fase awal? | Arus kas, rekonsiliasi, aset tetap | FIN | Sebagian | Sistem warehouse: arus kas sederhana fase 1, rekonsiliasi bank Should di fase 1, aset tetap fase 2 (2026-12-25, PRD Finance warehouse). Rekonsiliasi ojol dan sistem cafe: belum |
 | G14 | Status kerja karyawan apa saja yang ada, dan apakah karyawan bisa bekerja di lebih dari satu outlet? | Status kerja, penempatan | HR | Terbuka | |
 | G15 | Komponen gaji apa saja yang dipakai (tunjangan, uang makan, lembur, potongan terlambat, BPJS, PPh 21, THR, kasbon)? | Komponen gaji, lembur, BPJS, PPh 21, THR, kasbon | HR | Terbuka | |
 | G16 | Aturan absensi: radius geofence, toleransi terlambat, dan jenis izin apa saja? | Geofence, terlambat, izin | HR | Terbuka | |
