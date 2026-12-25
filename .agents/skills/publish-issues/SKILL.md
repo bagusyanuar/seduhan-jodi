@@ -9,7 +9,7 @@ description: >-
 
 # Publish Issues
 
-Last step of the `feature-breakdown` skill. Script: `scripts/publish-issues.sh` (bash, `jq`, `gh`). Labels: `.github/labels.yml`. Example plan: `example-plan.json` in this folder.
+Last step of the `feature-breakdown` skill. Script: `scripts/publish-issues.sh` (bash, `jq`, `gh` with the `project` scope). Labels: `.github/labels.yml`. Board: `.github/project.json` (GitHub Project "Seduhan Jodi ERP"). Example plan: `example-plan.json` in this folder.
 
 Publishing is outward-facing: **never run `--apply` or `--create-labels` without the user's explicit approval in this conversation.**
 
@@ -19,6 +19,8 @@ Write the approved plan to `.plans/<feature-id>.json` (gitignored). Format:
 ```jsonc
 {
   "milestone": "Fase 1",                          // must exist on GitHub (or create with --create-labels)
+  "iteration": "Sprint 1",                        // optional default board iteration for all items
+  "project": true,                                // optional; false = do not add issues to the board
   "labels": ["system:warehouse", "area:inventory"], // added to the epic and every task
   "epic": {
     "title": "[Epic] WRH-INV-ITM Barang dan satuan",
@@ -37,6 +39,9 @@ Write the approved plan to `.plans/<feature-id>.json` (gitignored). Format:
       "technical": "...",
       "dependency_notes": "...",                   // optional: open questions, owner reviews
       "blocked_by": ["design"],                    // task keys, not issue numbers
+      "size": "M",                                 // board Size: S | M
+      "priority": "Must",                          // optional; default from a priority:* label
+      "iteration": "Sprint 2",                     // optional; overrides the plan default
       "number": null                               // written back by the script
     }
   ]
@@ -53,6 +58,8 @@ Layer rules (`feature-breakdown` section 6):
 | `fullstack` | `[FS]` | `type:task`, `layer:backend`, `layer:web` |
 | `design` | `[DESIGN]` | `type:design` |
 | `chore` / `docs` | none | `type:chore` / `type:docs` |
+
+Board fields are derived automatically: **Status** = `Ready` for tasks with no `blocked_by`, otherwise `Backlog` (the epic starts in `Backlog`); **System** and **Area** from the `system:*` and `area:*` labels; **Layer** from `layer`; **Size**, **Priority**, and **Iteration** from the plan. Values must exist on the board; the dry run rejects unknown ones.
 
 The script renders each issue body in the shape of the issue forms (`.github/ISSUE_TEMPLATE/`), including the Epic link, Layer, `Blocked by #N` lines, and the Definition of Done checklist.
 
@@ -76,7 +83,7 @@ After the user approves the dry-run list:
 ```bash
 scripts/publish-issues.sh .plans/<feature-id>.json --apply
 ```
-It creates the epic, then tasks wave by wave, attaches each task as a sub-issue of the epic, and records native `blocked by` dependencies. Issue numbers are written back into the plan file, so a re-run after an interruption skips what exists and only completes missing links.
+It creates the epic, then tasks wave by wave, adds each issue to the board with its fields (only when the issue is not on the board yet, so statuses moved later are never reset), attaches each task as a sub-issue of the epic, and records native `blocked by` dependencies. Issue numbers are written back into the plan file, so a re-run after an interruption skips what exists and only completes missing links.
 
 Report the epic URL and the waves to the user.
 
