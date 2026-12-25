@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Superseded oleh ADR-0010 |
 | **Tanggal** | 2026-12-25 |
 | **Pengambil keputusan** | Tech lead project |
 | **Dikonsultasikan ke** | Owner (konfirmasi struktur bisnis) |

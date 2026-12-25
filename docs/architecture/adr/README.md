@@ -22,4 +22,5 @@ Template: [`../../templates/adr-template.md`](../../templates/adr-template.md)
 | [0006](./0006-backoffice-svelte-spa.md) | Backoffice sebagai SvelteKit SPA dengan UI library sendiri dan client API hasil generate | Accepted | 2026-12-24 |
 | [0007](./0007-flutter-app-stack.md) | Stack aplikasi Flutter (Riverpod, Drift + PowerSync, UI kit `S`, package Dart bersama) | Accepted | 2026-12-24 |
 | [0008](./0008-database-and-migration-strategy.md) | Strategi database dan migration (satu PostgreSQL, schema dan migration per modul) | Accepted | 2026-12-24 |
-| [0009](./0009-multi-company-and-distribution-module.md) | Multi-company dalam satu database, dengan modul distribution untuk bisnis distributor | Accepted | 2026-12-25 |
+| [0009](./0009-multi-company-and-distribution-module.md) | Multi-company dalam satu database, dengan modul distribution untuk bisnis distributor | Superseded oleh ADR-0010 | 2026-12-25 |
+| [0010](./0010-separate-systems-per-management.md) | Sistem terpisah per manajemen (Seduhan Jodi dan Yuli) dalam satu monorepo, integrasi menyusul | Accepted | 2026-12-25 |
