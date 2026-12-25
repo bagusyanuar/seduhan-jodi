@@ -1,0 +1,80 @@
+name: Task
+description: One small vertical slice of a feature, delivered in one PR
+title: "[BE|FE|INT|FS|DESIGN] <FEATURE-ID>: <what this task delivers>"
+labels: ["type:task"]
+body:
+  - type: input
+    id: epic
+    attributes:
+      label: Epic
+      description: Parent epic issue (also attach this task as its sub-issue)
+      placeholder: "#123"
+  - type: dropdown
+    id: layer
+    attributes:
+      label: Layer
+      description: "Match the title prefix and the layer:* label. Frontend tasks build against the mock repository; Integration switches to the real API."
+      options:
+        - Backend [BE]
+        - Frontend web [FE]
+        - Frontend Flutter [FE]
+        - Integration [INT]
+        - Fullstack, small task [FS]
+        - Design [DESIGN]
+        - Docs or chore
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this task exists, with PRD requirement and user story IDs
+      placeholder: Implements FR-WRH-INV-PRC-002, FR-WRH-INV-PRC-003; stories US-WRH-INV-PRC-001
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: User story IDs, or Given/When/Then scenarios including a failure or permission case
+    validations:
+      required: true
+  - type: textarea
+    id: technical
+    attributes:
+      label: Technical notes
+      description: Endpoints (api-spec), tables and migrations, events published or consumed, permissions, screens
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: "One 'Blocked by #N' line per blocking issue (also linked as a native GitHub dependency), plus open question IDs and owner reviews needed (CODEOWNERS). Write 'None' if the task can start now. Do not start until every blocker is merged to main."
+      placeholder: |
+        Blocked by #12 (inventory.items table and lookup)
+        Blocked by #15 (PO API spec)
+    validations:
+      required: true
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done
+      options:
+        - label: API spec updated first and codegen run (no generated code committed)
+        - label: Migrations have up and down, scope columns and indexes per rules
+        - label: Permissions seeded and checked; data scoped by company/outlet/location
+        - label: Events go through the outbox and are listed in docs/architecture/modules-and-events.md
+        - label: Audit recorded for sensitive actions
+        - label: Tests added (usecase, handler, and UI states as relevant) and passing
+        - label: PRD, user stories, or module spec updated if behavior changed
+        - label: PR links this issue with "Closes #N"

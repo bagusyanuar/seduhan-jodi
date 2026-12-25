@@ -1,0 +1,54 @@
+name: Epic
+description: One feature from a PRD, parent of its task sub-issues
+title: "[Epic] <FEATURE-ID> <name>"
+labels: ["type:epic"]
+body:
+  - type: input
+    id: feature
+    attributes:
+      label: Feature
+      description: Feature ID and name from the PRD feature map
+      placeholder: WRH-INV-PRC Purchase order
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences on what the feature delivers
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: PRD, user stories, module spec, ADRs
+      value: |
+        - PRD: docs/prd/<system>/<area>/features/<feature>/prd.md
+        - User stories: docs/prd/<system>/<area>/features/<feature>/user-stories.md
+        - Module spec: docs/architecture/modules/<module>.md
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Technical design
+      description: Summary of endpoints, tables, events, permissions, and screens (filled by the design task)
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Plan
+      description: Ordered tasks are attached as sub-issues; note the order and key dependencies here
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: Open questions and blocked parts
+      description: Open question IDs from the PRD and which tasks they block
+  - type: checkboxes
+    id: done
+    attributes:
+      label: Epic done when
+      options:
+        - label: All sub-issues are closed
+        - label: The PRD acceptance criteria hold in a running system
+        - label: PRD, user stories, and the event catalog match what was built

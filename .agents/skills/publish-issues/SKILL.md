@@ -1,0 +1,91 @@
+---
+name: publish-issues
+description: >-
+  Publish an approved feature plan to GitHub with scripts/publish-issues.sh: write the plan as JSON,
+  validate and dry-run, get the user's approval, then create the epic, task sub-issues, labels, and native
+  "blocked by" dependencies in wave order without duplicates. Use when an approved plan from
+  feature-breakdown is ready to become GitHub issues.
+---
+
+# Publish Issues
+
+Last step of the `feature-breakdown` skill. Script: `scripts/publish-issues.sh` (bash, `jq`, `gh`). Labels: `.github/labels.yml`. Example plan: `example-plan.json` in this folder.
+
+Publishing is outward-facing: **never run `--apply` or `--create-labels` without the user's explicit approval in this conversation.**
+
+## 1. Write the Plan File
+Write the approved plan to `.plans/<feature-id>.json` (gitignored). Format:
+
+```jsonc
+{
+  "milestone": "Fase 1",                          // must exist on GitHub (or create with --create-labels)
+  "labels": ["system:warehouse", "area:inventory"], // added to the epic and every task
+  "epic": {
+    "title": "[Epic] WRH-INV-ITM Barang dan satuan",
+    "labels": ["priority:must"],
+    "feature": "...", "goal": "...", "references": "...", "design": "...", "plan": "...", "open_questions": "...",
+    "number": null                                 // written back by the script
+  },
+  "tasks": [
+    {
+      "key": "uom-be",                             // local key, used by blocked_by
+      "title": "[BE] WRH-INV-ITM: master satuan",  // prefix must match the layer
+      "layer": "backend",                          // backend | web | flutter | integration | fullstack | design | chore | docs
+      "labels": [],                                // optional extra labels; type and layer labels are added automatically
+      "context": "...", "scope": "...", "out_of_scope": "...",
+      "acceptance": "...",                         // required except chore and docs
+      "technical": "...",
+      "dependency_notes": "...",                   // optional: open questions, owner reviews
+      "blocked_by": ["design"],                    // task keys, not issue numbers
+      "number": null                               // written back by the script
+    }
+  ]
+}
+```
+
+Layer rules (`feature-breakdown` section 6):
+
+| `layer` | Title prefix | Labels added |
+|---|---|---|
+| `backend` | `[BE]` | `type:task`, `layer:backend` |
+| `web` / `flutter` | `[FE]` | `type:task`, `layer:web` / `layer:flutter` |
+| `integration` | `[INT]` | `type:task`, `layer:integration` |
+| `fullstack` | `[FS]` | `type:task`, `layer:backend`, `layer:web` |
+| `design` | `[DESIGN]` | `type:design` |
+| `chore` / `docs` | none | `type:chore` / `type:docs` |
+
+The script renders each issue body in the shape of the issue forms (`.github/ISSUE_TEMPLATE/`), including the Epic link, Layer, `Blocked by #N` lines, and the Definition of Done checklist.
+
+## 2. Validate and Dry Run (no changes)
+```bash
+scripts/publish-issues.sh .plans/<feature-id>.json
+```
+It checks: required fields, unique keys, known layers, title prefixes, `blocked_by` keys, acceptance criteria, labels against `.github/labels.yml`, and dependency cycles. It then prints the epic and the tasks grouped in **waves** (tasks in one wave can run in parallel), with labels, plus labels or the milestone missing on GitHub.
+
+Fix the plan until the dry run is clean. Show the dry-run output to the user.
+
+## 3. Missing Labels or Milestone (approval needed)
+If the dry run reports them and the user approves:
+```bash
+scripts/publish-issues.sh .plans/<feature-id>.json --create-labels
+```
+Creates only the missing labels (colors and descriptions from `.github/labels.yml`) and the milestone.
+
+## 4. Publish (approval needed)
+After the user approves the dry-run list:
+```bash
+scripts/publish-issues.sh .plans/<feature-id>.json --apply
+```
+It creates the epic, then tasks wave by wave, attaches each task as a sub-issue of the epic, and records native `blocked by` dependencies. Issue numbers are written back into the plan file, so a re-run after an interruption skips what exists and only completes missing links.
+
+Report the epic URL and the waves to the user.
+
+## 5. Changing a Published Plan
+- New task: add it to the plan file with `number: null` and re-run `--apply`; existing issues are untouched.
+- Edits to titles or bodies of existing issues: edit them on GitHub (`gh issue edit`); the script does not update existing issues.
+- Removed task: close the issue on GitHub with a comment; remove it from the plan file.
+
+## 6. Safety
+- `--apply` and `--create-labels` only after explicit approval; the default run changes nothing.
+- No AI attribution and no client-sensitive data (prices, contracts, personal data) in titles or bodies.
+- Plan files stay in `.plans/` and are never committed.

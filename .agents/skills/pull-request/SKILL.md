@@ -11,6 +11,7 @@ description: >-
 Team rules: `AGENTS.md` ("Working in a Team"). Commits first follow the `conventional-commit` skill. Body template for PRs opened in the browser: `.github/pull_request_template.md`.
 
 ## 1. Before Opening
+- If the branch's issue has open blockers (`feature-breakdown` skill, section 5), open the PR only as a draft marked "do not merge before #N".
 - Branch from an up-to-date `main`, named `<type>/<app-or-module>/<topic>` (e.g. `feat/pos/split-bill`, `docs/inventory/stock-prd`). Never commit to `main`.
 - One feature per PR. Commits are already made and approved through `conventional-commit`.
 - Rebase on `main` if it moved: `git fetch && git rebase origin/main`. Never force-push a branch someone else works on.
@@ -51,6 +52,8 @@ Merge **only** when the user's own message asks to merge a specific PR number. O
    - `mergeable` is `MERGEABLE` (no conflicts).
    - Every status check passed (or there are none).
    - If the PR touches an area owned by someone else (CODEOWNERS, ADR-0011), `reviewDecision` is `APPROVED`.
+   - **No open blockers**: for each issue the PR closes (`gh pr view <N> --json closingIssuesReferences`), `gh api repos/{owner}/{repo}/issues/<issue>/dependencies/blocked_by` returns only closed issues, and no `Blocked by #M` line in the issue body points to an open issue. Otherwise stop: merging first would put code on `main` before what it depends on.
+   - The branch is up to date with `main` (rebase if `main` moved), so the merged result is what was reviewed and tested.
    - If any check fails, stop and report what failed. Never work around it.
 2. **Merge** with a merge commit and delete the branch:
    ```bash
