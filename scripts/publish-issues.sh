@@ -8,7 +8,9 @@
 #   Options: --repo owner/name (default: current repo)
 #
 # The plan format is described in .agents/skills/publish-issues/SKILL.md. Issue numbers are written back
-# into the plan file, so re-running --apply never creates duplicates.
+# into the plan file, so re-running --apply never creates duplicates. Issues are added to the GitHub
+# Project board in .github/project.json (fields Status, Size, Priority, System, Area, Layer, Iteration)
+# unless the plan sets "project": false.
 # Requires: bash 3.2+, jq, gh (authenticated). Compatible with macOS bash 3.2 (no associative arrays).
 
 set -euo pipefail
@@ -38,6 +40,8 @@ command -v gh >/dev/null || die "gh is required"
 jq empty "$PLAN" 2>/dev/null || die "plan is not valid JSON: $PLAN"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=lib/project.sh
+. "$ROOT/scripts/lib/project.sh"
 LABELS_FILE="$ROOT/.github/labels.yml"
 [ -f "$LABELS_FILE" ] || die "label set not found: $LABELS_FILE"
 
@@ -122,6 +126,63 @@ epic_labels() {
   jq -r '(["type:epic"] + (.labels // []) + (.epic.labels // [])) | unique | join(",")' "$PLAN"
 }
 
+# Board field values for a task key ("" = epic), as JSON {Status, Size, Priority, System, Area, Layer, Iteration}.
+board_values() {
+  jq -c --arg k "$1" '
+    def cap: (.[0:1] | ascii_upcase) + .[1:];
+    def area_name: if . == "pos" then "POS" elif . == "hris" then "HRIS" else cap end;
+    . as $p
+    | (if $k == "" then $p.epic else ($p.tasks[] | select(.key == $k)) end) as $t
+    | (($p.labels // []) + ($t.labels // []) + (if $k == "" then [] else ($p.epic.labels // []) end)) as $labels
+    | ([$labels[] | select(startswith("system:")) | ltrimstr("system:") | cap] | first) as $system
+    | ([$labels[] | select(startswith("area:")) | ltrimstr("area:") | area_name] | first) as $area
+    | ([$labels[] | select(startswith("priority:")) | ltrimstr("priority:") | cap] | first) as $prio
+    | {
+        Status: (if $k == "" then "Backlog" elif (($t.blocked_by // []) | length) == 0 then "Ready" else "Backlog" end),
+        Size: ($t.size // ""),
+        Priority: ($t.priority // $prio // ""),
+        System: ($system // ""),
+        Area: ($area // ""),
+        Layer: (if $k == "" then "" else {"backend":"Backend","web":"Web","flutter":"Flutter","integration":"Integration",
+                 "fullstack":"Fullstack","design":"Design","chore":"Docs/Chore","docs":"Docs/Chore"}[$t.layer] end),
+        Iteration: ($t.iteration // $p.iteration // "")
+      }' "$PLAN"
+}
+
+USE_BOARD="$(jq -r 'if .project == false then "no" else "yes" end' "$PLAN")"
+if [ "$USE_BOARD" = "yes" ]; then
+  project_load "$ROOT" || die "cannot read the project board (set \"project\": false in the plan to skip it)"
+  BOARD_ERRORS=""
+  for key in "" $(jq -r '.tasks[].key' "$PLAN"); do
+    vals="$(board_values "$key")"
+    for field in Status Size Priority System Area Layer Iteration; do
+      v="$(echo "$vals" | jq -r --arg f "$field" '.[$f]')"
+      if [ -n "$v" ] && [ -z "$(project_option_id "$field" "$v")" ]; then
+        BOARD_ERRORS="${BOARD_ERRORS}  - ${key:-epic}: board field $field has no option \"$v\"\n"
+      fi
+    done
+  done
+  [ -z "$BOARD_ERRORS" ] || { printf "Plan does not match the board:\n%b" "$BOARD_ERRORS" >&2; exit 1; }
+fi
+
+board_summary() { # $1 = key
+  board_values "$1" | jq -r 'to_entries | map(select(.value != "") | "\(.key)=\(.value)") | join(" ")'
+}
+
+board_add() { # $1 = issue number, $2 = key ("" = epic); sets fields only when the item is new
+  [ "$USE_BOARD" = "yes" ] || return 0
+  local item vals field v
+  item="$(project_item_for_issue "$REPO" "$1")"
+  if [ -n "$item" ]; then return 0; fi
+  item="$(project_add_issue "https://github.com/$REPO/issues/$1")"
+  vals="$(board_values "$2")"
+  for field in Status Size Priority System Area Layer Iteration; do
+    v="$(echo "$vals" | jq -r --arg f "$field" '.[$f]')"
+    project_set "$item" "$field" "$v"
+  done
+  echo "  added #$1 to the board ($(board_summary "$2"))"
+}
+
 # ---------- remote checks (read-only) ----------
 REMOTE_LABELS="$(gh label list --repo "$REPO" --limit 500 --json name --jq '[.[].name]')"
 NEEDED_LABELS="$(jq -c --argjson layers "$LAYER_MAP" '
@@ -155,6 +216,8 @@ fi
 
 # ---------- dry run ----------
 echo "Repo:      $REPO"
+[ "$USE_BOARD" = "yes" ] && echo "Board:     $PROJECT_OWNER/$PROJECT_NUMBER"
+
 echo "Milestone: $MILESTONE $( [ "$MILESTONE_EXISTS" = "0" ] && echo '(MISSING: run --create-labels)' )"
 if [ -n "$MISSING_LABELS" ]; then
   echo "Missing labels on GitHub (run --create-labels): $(echo "$MISSING_LABELS" | paste -sd, -)"
@@ -162,6 +225,7 @@ fi
 echo
 EPIC_NUM="$(jq -r '.epic.number // empty' "$PLAN")"
 echo "Epic: $(jq -r '.epic.title' "$PLAN")  [$(epic_labels)]  ${EPIC_NUM:+(exists #$EPIC_NUM)}"
+[ "$USE_BOARD" = "yes" ] && echo "      board: $(board_summary "")"
 CUR_WAVE=""
 for key in $ORDER; do
   wave="$(echo "$WAVES" | jq -r --arg k "$key" '.waves[$k]')"
@@ -173,6 +237,7 @@ for key in $ORDER; do
     | "  - " + .title + (if .number then "  (exists #" + (.number|tostring) + ")" else "" end)
       + (if ((.blocked_by // []) | length) > 0 then "\n      blocked by: " + (.blocked_by | join(", ")) else "" end)' "$PLAN"
   echo "      labels: $(all_labels_for "$key")"
+  if [ "$USE_BOARD" = "yes" ]; then echo "      board: $(board_summary "$key")"; fi
 done
 echo
 
@@ -218,6 +283,7 @@ if [ -z "$EPIC_NUM" ]; then
   write_number "" "$EPIC_NUM"
   echo "Created epic #$EPIC_NUM"
 fi
+board_add "$EPIC_NUM" ""
 
 for key in $ORDER; do
   num="$(number_of "$key")"
@@ -257,6 +323,8 @@ for key in $ORDER; do
     write_number "$key" "$num"
     echo "Created #$num $title"
   fi
+
+  board_add "$num" "$key"
 
   # Sub-issue link (idempotent).
   if ! gh api --paginate "repos/$REPO/issues/$EPIC_NUM/sub_issues" --jq '.[].number' | grep -qx "$num"; then
