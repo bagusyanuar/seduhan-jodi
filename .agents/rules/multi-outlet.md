@@ -5,14 +5,14 @@ trigger: always_on
 
 # Multi-Company and Multi-Outlet Scoping
 
-The system serves **more than one company** under the same owner (ADR-0009): Seduhan Jodi (cafe, multiple outlets) and Yuli (B2B distributor, warehouse only, no outlets). Scope is part of the data model from day one, not a later migration.
+The system serves **more than one company** under the same owner (ADR-0009): Seduhan Jodi (cafe, multiple outlets) and Yuli (B2B distributor, warehouse only, no outlets). Their data and books are never mixed. Scope is part of the data model from day one, not a later migration.
 
 Hierarchy: **company → outlet** for sales and HR data, **company → location** for stock (a location is an outlet or a warehouse). Details: `docs/prd/overview.md`.
 
 ## 1. Which Tables Carry Scope
 - **Every master and transaction table MUST have `company_id`** (NOT NULL). Data never crosses companies through foreign keys; inter-company links use `linked_company_id` plus events (ADR-0009).
 - **Outlet-level operational data MUST have `outlet_id`** (NOT NULL, FK to `org.outlets`): orders, bills, payments, shifts, cash movements, tables, attendance, devices.
-- **Stock data MUST have `location_id`** (NOT NULL, FK to `inventory.locations`): stock balances, stock movements, stock counts. Rows for an outlet location also store `outlet_id`.
+- **Stock data MUST have `location_id`** (NOT NULL, FK to `inventory.locations`): stock balances, stock movements, stock counts, and the destination of purchase orders and goods receipts (Seduhan Jodi outlets buy for themselves). Rows for an outlet location also store `outlet_id`.
 - **Company-level master data** (items, menu items, recipes, suppliers, customers, chart of accounts, employees) carries `company_id`, with codes unique per company. Outlet-specific overrides (price, availability) live in separate `*_outlet` tables with `outlet_id`.
 - When unsure whether an entity is company- or outlet-level, stop and ask; do not guess.
 

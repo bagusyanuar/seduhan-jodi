@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -14,6 +14,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal |
+| 0.3 | 2026-12-25 | Tech lead project | Pembelian per outlet, harga khusus Yuli, satu HRIS. Istilah permintaan barang dihapus karena tidak dipakai |
 | 0.2 | 2026-12-25 | Tech lead project | Dua company (Seduhan Jodi dan Yuli), istilah Distribution, central kitchen diganti gudang Yuli, format nama event (ADR-0009) |
 
 ---
@@ -76,7 +77,7 @@ Kata-kata berikut paling sering menimbulkan salah paham. Selalu pakai bentuk len
 | **Registrasi perangkat** | Proses mendaftarkan tablet ke satu outlet sebelum bisa dipakai | `device_session` | Aktivasi | Final |
 | **Station** | Bagian dapur yang menerima pesanan tertentu, misalnya bar (minuman) dan kitchen (makanan). Menentukan printer dan layar KDS tujuan | `sales.stations` | Departemen dapur | Usulan |
 
-> Apakah Seduhan Jodi punya gudang atau dapur produksi sendiri belum dikonfirmasi (overview, pertanyaan 11). Jika ada, gudang itu menjadi lokasi bertipe `warehouse` milik Seduhan Jodi.
+> Seduhan Jodi tidak punya gudang sendiri: lokasi stoknya hanya outlet. Lokasi bertipe `warehouse` saat ini hanya gudang Yuli.
 
 ---
 
@@ -195,14 +196,13 @@ flowchart LR
 | **Kartu stok** | Laporan mutasi stok satu barang di satu lokasi dalam satu periode | laporan | | Usulan |
 | **Pemakaian resep** | Pengurangan stok outlet otomatis dari penjualan, sesuai resep menu. Dibuat di server, tidak di tablet | mutasi `sale_consumption` | Backflush | Final |
 | **Produksi** | Mengolah bahan baku menjadi barang setengah jadi. Mengurangi bahan dan menambah hasil. Yuli tidak memproduksi; perlu tidaknya di outlet Seduhan Jodi belum dikonfirmasi | `inventory.productions` | Batch masak | Konfirmasi |
-| **Permintaan barang** | Permintaan outlet ke purchasing Seduhan Jodi untuk dibelikan barang, jika pembelian dilakukan terpusat (overview, pertanyaan 4) | `procurement.purchase_requests` | Requisition, order gudang | Konfirmasi |
 | **Transfer stok** | Pemindahan barang antar lokasi **dalam satu company**, misalnya antar outlet Seduhan Jodi. Stok keluar saat dikirim dan masuk saat diterima | `inventory.stock_transfers` | Mutasi gudang, DO | Usulan |
 | **Dalam perjalanan** | Barang transfer stok yang sudah dikirim tapi belum diterima lokasi tujuan | status `in_transit` | | Usulan |
 | **Selisih terima** | Beda jumlah dikirim dan diterima pada transfer stok | `received_variance` | | Usulan |
 | **Stock opname** | Penghitungan fisik stok di satu lokasi, lalu sistem menyesuaikan stok ke hasil hitung | `inventory.stock_counts` | Stock take, SO | Usulan |
 | **Penyesuaian stok** | Koreksi stok manual di luar opname, dengan alasan dan approval | `adjustment` | Adjust | Usulan |
 | **Waste** | Barang terbuang yang dicatat, misalnya basi, tumpah, kadaluarsa. Mengurangi stok dan menjadi biaya | `waste` | Rusak, spoil | Usulan |
-| **Stok minimum** | Batas stok yang memicu peringatan untuk membeli atau meminta barang | `min_stock` | Reorder point, ROP | Usulan |
+| **Stok minimum** | Batas stok yang memicu peringatan untuk membeli barang | `min_stock` | Reorder point, ROP | Usulan |
 | **Kadaluarsa** | Tanggal batas pakai barang. Menentukan perlu tidaknya pencatatan per batch | `expiry_date` | Expired | Konfirmasi |
 | **Metode valuasi** | Cara menghitung nilai stok dan HPP: rata-rata bergerak (moving average) atau FIFO | | | Konfirmasi |
 
@@ -214,12 +214,14 @@ flowchart LR
 |---|---|---|---|---|
 | **Supplier** | Pihak yang menjual barang ke company. Bagi Seduhan Jodi, Yuli adalah supplier dengan `linked_company_id` | `procurement.suppliers` | Vendor, pemasok | Final |
 | **Mapping barang supplier** | Hubungan barang company dengan barang yang dijual supplier: satuan beli, faktor konversi, harga beli terakhir. Untuk Yuli, juga ID barang di company Yuli (ADR-0009) | `procurement.supplier_items`, `linked_item_id` | Konversi supplier | Final |
-| **Purchase order (PO)** | Dokumen pesanan pembelian ke supplier | `procurement.purchase_orders` | Order pembelian | Usulan |
+| **Purchase order (PO)** | Dokumen pesanan pembelian ke supplier, untuk satu lokasi tujuan: dibuat tiap outlet Seduhan Jodi untuk outletnya, atau oleh Yuli untuk gudangnya | `procurement.purchase_orders`, `location_id` | Order pembelian | Usulan |
 | **Penerimaan barang** | Pencatatan barang yang diterima dari supplier, berdasarkan PO atau tanpa PO. Menambah stok. Untuk kiriman Yuli, dibuat otomatis sebagai draft lalu dikonfirmasi staf penerima | `procurement.goods_receipts` | GR, GRN, barang masuk | Usulan |
 | **Harga beli** | Harga barang dari supplier per satuan beli | `unit_cost` | Harga (tanpa keterangan), modal | Usulan |
 | **Retur pembelian** | Pengembalian barang ke supplier, misalnya karena rusak | `procurement.purchase_returns` | Retur | Usulan |
 | **Tagihan supplier** | Invoice dari supplier yang menjadi hutang di Finance | `procurement.supplier_invoices` | Faktur | Usulan |
-| **Pembelian langsung outlet** | Pembelian yang dilakukan outlet sendiri ke supplier, bukan oleh purchasing kantor | | Beli sendiri | Konfirmasi |
+| **Pembelian outlet** | Cara beli Seduhan Jodi: setiap outlet memesan dan menerima barangnya sendiri, ke Yuli maupun supplier lain. Outlet bebas memilih supplier, PO disetujui manajemen Seduhan Jodi | | Beli sendiri | Final |
+| **Master supplier** | Daftar supplier dan mapping barang supplier satu company. Di Seduhan Jodi dikelola kantor dan dipakai semua outlet | `procurement.suppliers`, `procurement.supplier_items` | Daftar vendor | Usulan |
+| **Supplier baru dari outlet** | Supplier yang belum terdaftar tapi dipakai outlet, misalnya belanja darurat ke pasar. Usulan: outlet boleh mencatatnya supaya pembelian tidak terhambat, lalu kantor memverifikasi dan menggabungkan jika ternyata duplikat | status `pending_review` | | Konfirmasi |
 
 ---
 
@@ -234,7 +236,7 @@ flowchart LR
 | **Invoice penjualan** | Tagihan Yuli ke customer atas barang yang dikirim. Menjadi piutang di Yuli | `distribution.sales_invoices` | Faktur, nota | Usulan |
 | **Piutang customer** | Tagihan Yuli yang belum dibayar customer | `receivable` | AR | Usulan |
 | **Pembayaran customer** | Pembayaran dari customer atas invoice penjualan | `distribution.customer_payments` | Pelunasan (itu istilah POS) | Usulan |
-| **Daftar harga** | Harga jual Yuli per barang, bisa berbeda per customer atau kelompok customer | `distribution.price_lists` | Pricelist | Konfirmasi |
+| **Daftar harga** | Harga jual Yuli per barang, bisa berbeda per customer atau kelompok customer. Seduhan Jodi mendapat perlakuan harga khusus | `distribution.price_lists` | Pricelist | Usulan |
 | **Termin pembayaran** | Jangka waktu bayar invoice, misalnya tunai atau 30 hari | `payment_terms` | TOP | Konfirmasi |
 | **Batas kredit** | Nilai piutang maksimal yang diizinkan untuk satu customer | `credit_limit` | Plafon | Konfirmasi |
 | **Retur penjualan B2B** | Barang yang dikembalikan customer ke Yuli, misalnya karena rusak saat pengiriman | `distribution.sales_returns` | Refund (itu istilah POS) | Konfirmasi |
@@ -290,7 +292,7 @@ flowchart LR
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Karyawan** | Orang yang bekerja di salah satu company, di kantor, outlet, atau gudang Yuli | `hr.employees` | Pegawai, staff, crew | Usulan |
+| **Karyawan** | Orang yang bekerja di salah satu company, di kantor, outlet, atau gudang Yuli. Karyawan kedua company dikelola dalam satu HRIS, tapi tercatat di company-nya | `hr.employees` | Pegawai, staff, crew | Usulan |
 | **User** | Akun login ke sistem. Satu karyawan bisa punya satu user. Tidak semua user harus karyawan | `org.users` | Akun | Usulan |
 | **PIN staff** | PIN pendek untuk berganti kasir dan memberi approval di POS, bekerja offline | `pin_hash` | Password POS | Final |
 | **Jabatan** | Posisi kerja, misalnya barista, kasir, cook, outlet manager | `hr.positions` | Posisi, title | Usulan |
@@ -306,7 +308,7 @@ flowchart LR
 | **Cuti** | Ketidakhadiran yang direncanakan dan mengurangi jatah, misalnya cuti tahunan | `hr.leaves` | Libur | Usulan |
 | **Izin** | Ketidakhadiran dengan alasan tertentu yang tidak selalu mengurangi jatah cuti, termasuk sakit | `leave_type` | | Konfirmasi |
 | **Jatah cuti** | Sisa hak cuti karyawan dalam satu periode | `leave_balance` | Saldo cuti | Usulan |
-| **Payroll** | Proses menghitung gaji semua karyawan dalam satu periode, lalu menghasilkan slip gaji dan jurnal beban gaji | `hr.payroll_runs` | Penggajian | Usulan |
+| **Payroll** | Proses menghitung gaji karyawan satu company dalam satu periode, lalu menghasilkan slip gaji dan jurnal beban gaji di company itu | `hr.payroll_runs` | Penggajian | Usulan |
 | **Komponen gaji** | Pendapatan atau potongan di slip gaji, misalnya gaji pokok, tunjangan, uang makan, potongan terlambat | `hr.salary_components` | | Konfirmasi |
 | **Slip gaji** | Rincian gaji satu karyawan untuk satu periode, bisa dilihat di ESS | `payslip` | Payslip | Usulan |
 | **BPJS** | Iuran jaminan sosial: BPJS Kesehatan dan BPJS Ketenagakerjaan | `bpjs` | | Konfirmasi |
