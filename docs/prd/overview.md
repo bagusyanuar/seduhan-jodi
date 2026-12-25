@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -14,6 +14,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-24 | Tech lead project | Draft awal |
+| 0.3 | 2026-12-25 | Tech lead project | Jawaban owner untuk pertanyaan 4, 11–17: pembelian dan penyimpanan per outlet, pembukuan dipisah, harga khusus Yuli, satu HRIS dan satu tim HR, approval PO oleh manajemen Seduhan Jodi, master supplier di kantor dengan outlet bebas memilih supplier |
 | 0.2 | 2026-12-25 | Tech lead project | Gudang pusat ternyata bisnis distributor terpisah (Yuli). Struktur dua company, area Distribution, alur, asumsi, dan pertanyaan terbuka direvisi (ADR-0009) |
 
 ---
@@ -59,13 +60,14 @@ flowchart TB
 
 | Unit | Peran | Aplikasi yang dipakai |
 |---|---|---|
-| Kantor Seduhan Jodi | Master data, pembelian, keuangan, HR, laporan Seduhan Jodi | Backoffice |
-| Outlet Seduhan Jodi | Melayani pelanggan, mengelola stok outlet, menerima barang dari Yuli dan supplier lain | POS, KDS, Backoffice (Warehouse, laporan outlet) |
+| Kantor Seduhan Jodi | Master data (termasuk daftar supplier dan barang untuk semua outlet), approval PO outlet, keuangan, laporan Seduhan Jodi | Backoffice |
+| Outlet Seduhan Jodi | Melayani pelanggan, membeli barang sendiri ke Yuli dan supplier lain, menerima dan menyimpan stok outlet | POS, KDS, Backoffice (Warehouse, laporan outlet) |
 | Yuli | Membeli dari supplier, menyimpan di gudang, menjual dan mengirim ke customer B2B. Tidak memproduksi, dan saat ini tidak berjualan eceran | Backoffice (Warehouse, Distribution, Finance) |
 | Owner | Memantau kedua bisnis, laporan per company dan gabungan | Backoffice |
+| HR | Satu tim HR dan satu HRIS untuk karyawan kedua company | Backoffice |
 | Karyawan (semua unit) | Absensi, jadwal, cuti, slip gaji | ESS |
 
-Hubungan Yuli dan Seduhan Jodi adalah **jual-beli antar company**, bukan transfer stok internal. Bagi Yuli, Seduhan Jodi adalah customer. Bagi Seduhan Jodi, Yuli adalah supplier. Bedanya dengan pihak luar, pesanan di antara keduanya bisa mengalir otomatis tanpa input ulang.
+Data dan pembukuan kedua company **tidak dicampur**. Hubungan Yuli dan Seduhan Jodi adalah **jual-beli antar company**, bukan transfer stok internal, dan Yuli memberi harga khusus untuk Seduhan Jodi. Bagi Yuli, Seduhan Jodi adalah customer. Bagi Seduhan Jodi, Yuli adalah supplier. Bedanya dengan pihak luar, pesanan di antara keduanya bisa mengalir otomatis tanpa input ulang.
 
 Jumlah outlet saat ini dan target ke depan belum diketahui (lihat pertanyaan terbuka).
 
@@ -110,10 +112,10 @@ flowchart LR
 ```
 
 1. Yuli membeli dari supplier. Tagihannya menjadi hutang di Finance Yuli.
-2. Seduhan Jodi memesan ke Yuli lewat PO. Pesanan otomatis masuk sebagai sales order di Yuli.
+2. Setiap outlet Seduhan Jodi memesan sendiri ke Yuli lewat PO. Pesanan otomatis masuk sebagai sales order di Yuli, dengan harga khusus untuk Seduhan Jodi.
 3. Yuli mengirim barang dan menerbitkan invoice. Outlet Seduhan Jodi menerima barang, lalu stok outlet bertambah dan tercatat hutang ke Yuli.
 4. Yuli juga menjual ke cafe lain dengan proses yang sama.
-5. Seduhan Jodi juga membeli dari supplier lain.
+5. Outlet Seduhan Jodi juga membeli sendiri dari supplier lain.
 6. Setiap penjualan di POS mengurangi stok outlet sesuai resep menu dan menghasilkan jurnal penjualan.
 7. Absensi dan payroll di HRIS menghasilkan jurnal beban gaji di company masing-masing.
 8. Finance menghasilkan laporan per company dan per outlet. Laporan gabungan owner mengeliminasi transaksi antar company.
@@ -155,7 +157,8 @@ Usulan awal sebagai bahan diskusi (belum keputusan): POS dan Office lebih dulu k
 
 - Dua company milik owner yang sama: Seduhan Jodi dan Yuli. Tidak ada kebutuhan multi-brand dalam waktu dekat.
 - Yuli memiliki satu gudang, membeli lalu menjual kembali tanpa produksi, dan saat ini hanya berjualan B2B.
-- Seduhan Jodi tidak punya gudang pusat sendiri. Barang dari Yuli dan supplier lain dikirim langsung ke outlet (lihat pertanyaan 11).
+- Seduhan Jodi tidak punya gudang sendiri. Setiap outlet membeli, menerima, dan menyimpan barangnya sendiri.
+- Pembukuan kedua company terpisah. Satu HRIS untuk karyawan kedua company.
 - Mata uang tunggal: IDR.
 - Bahasa antarmuka: Indonesia.
 
@@ -166,14 +169,17 @@ Usulan awal sebagai bahan diskusi (belum keputusan): POS dan Office lebih dulu k
 | 1 | Berapa jumlah outlet saat ini, dan berapa targetnya dalam 1–3 tahun? | Owner | Terbuka | |
 | 2 | Masalah utama dengan cara kerja saat ini, dan tujuan bisnis yang ingin dicapai? | Owner | Terbuka | |
 | ~~3~~ | ~~Apakah central kitchen juga melayani pelanggan (punya POS), atau murni gudang dan produksi?~~ Tidak berlaku: gudang pusat ternyata bisnis distributor terpisah (Yuli) | Owner | Ditutup | Yuli hanya B2B, tanpa POS dan tanpa produksi |
-| 4 | Apakah outlet boleh membeli langsung ke supplier, atau semua pembelian lewat gudang pusat? | Owner | Sebagian dijawab | Seduhan Jodi membeli dari Yuli dan supplier lain. Belum jelas apakah pembelian dilakukan per outlet atau terpusat di kantor |
+| 4 | Apakah outlet boleh membeli langsung ke supplier, atau semua pembelian lewat gudang pusat? | Owner | Dijawab | Pembelian dilakukan di setiap outlet, ke Yuli maupun supplier lain |
 | 5 | Delivery ojol: order diinput manual di POS, atau perlu integrasi langsung dengan platform? Platform apa saja yang dipakai? | Owner | Terbuka | |
 | 6 | Apakah harga menu berbeda per outlet dan per channel (dine-in, takeaway, ojol)? | Owner | Terbuka | |
 | 7 | Prioritas area, urutan fase rilis, dan target go-live? | Owner | Terbuka | |
 | 8 | Apakah sudah ada identitas brand (logo, warna) untuk aplikasi? | Owner | Terbuka | |
 | 9 | Apakah printer dapur cukup sebagai cadangan KDS saat internet putus (ADR-0007)? | Owner | Terbuka | |
 | 10 | Apakah kebijakan "saat offline, meja hanya dilayani dari tablet yang membukanya" sudah disetujui secara tertulis (ADR-0004)? | Owner | Terbuka | |
-| 11 | Apakah Seduhan Jodi punya gudang atau dapur produksi sendiri, atau semua barang dikirim langsung ke outlet? | Owner | Terbuka | |
-| 12 | Apakah Yuli badan usaha terpisah dengan pembukuan dan pajak sendiri (NPWP berbeda)? | Owner | Terbuka | |
-| 13 | Apakah penjualan Yuli ke Seduhan Jodi memakai harga khusus atau sama dengan cafe lain? | Owner | Terbuka | |
-| 14 | Apakah karyawan Yuli juga memakai HRIS dan payroll di sistem ini? | Owner | Terbuka | |
+| 11 | Apakah Seduhan Jodi punya gudang atau dapur produksi sendiri, atau semua barang dikirim langsung ke outlet? | Owner | Dijawab | Barang dikirim langsung ke outlet dan disimpan di outlet masing-masing |
+| 12 | Apakah Yuli badan usaha terpisah dengan pembukuan dan pajak sendiri (NPWP berbeda)? | Owner | Dijawab | Pembukuan tidak dicampur karena manajemennya berbeda |
+| 13 | Apakah penjualan Yuli ke Seduhan Jodi memakai harga khusus atau sama dengan cafe lain? | Owner | Dijawab | Ada perlakuan harga khusus untuk Seduhan Jodi. Bentuknya (daftar harga khusus, diskon persen, atau lainnya) dibahas di PRD Distribution |
+| 14 | Apakah karyawan Yuli juga memakai HRIS dan payroll di sistem ini? | Owner | Dijawab | Ya, direncanakan dalam satu HRIS |
+| 15 | Siapa yang mengelola data supplier dan mapping barang Seduhan Jodi: kantor untuk semua outlet, atau tiap outlet sendiri? Apakah tiap outlet bebas memilih supplier? | Owner | Dijawab | Cenderung dikelola kantor untuk semua outlet. Outlet bebas memilih supplier. Cara outlet membeli ke supplier yang belum terdaftar ditetapkan di PRD Warehouse |
+| 16 | Apakah tim HR satu untuk kedua company, atau tiap company punya HR sendiri? | Owner | Dijawab | Satu tim HR untuk kedua company |
+| 17 | Apakah PO dari outlet butuh approval (misalnya di atas nilai tertentu), dan oleh siapa? | Owner | Dijawab | Ya, disetujui manajemen Seduhan Jodi. Batas nilai dan siapa tepatnya ditetapkan di PRD Warehouse |
