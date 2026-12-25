@@ -28,6 +28,7 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 | `WRH-OFC-ROL` | [Role dan permission](./office/features/role/prd.md) | Office | Draft |
 | `WRH-OFC-CMP` | Company dan lokasi | Office | Direncanakan |
 | `WRH-INV-ITM` | [Barang dan satuan](./inventory/features/item/prd.md) | Inventory | Draft |
-| `WRH-INV-SUP` sampai `WRH-INV-RTN` | Lihat peta fitur [PRD Inventory](./inventory/prd.md#5-peta-fitur) | Inventory | Direncanakan |
+| `WRH-INV-STK` | [Stok dan kartu stok](./inventory/features/stock/prd.md) | Inventory | Draft |
+| `WRH-INV-SUP`, `PRC`, `RCV`, `OPN`, `ADJ`, `SIN`, `RTN` | Lihat peta fitur [PRD Inventory](./inventory/prd.md#5-peta-fitur) | Inventory | Direncanakan |
 
 Status rinci ada di peta fitur setiap PRD area.

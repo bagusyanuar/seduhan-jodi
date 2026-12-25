@@ -6,16 +6,17 @@
 | **Kode ID** | `CORE-INVENTORY` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-25 |
-| **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur [Barang dan satuan (warehouse)](../../prd/warehouse/inventory/features/item/prd.md) |
+| **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md) dan [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Integrasi](../../prd/integrations.md) |
 
 ## Riwayat Perubahan
 
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal: barang, kategori, satuan, konversi, barcode, pelacakan kadaluarsa, stok minimum. Aturan stok dan mutasi menyusul bersama PRD fitur `STK` |
+| 0.2 | 2026-12-25 | Tech lead project | Bagian stok: mutasi, kebijakan stok minus, reservasi, valuasi rata-rata bergerak, batch dan FEFO, tampilan satuan campuran. Opname dan penyesuaian menyusul bersama `OPN` dan `ADJ` |
 
 ---
 
@@ -30,7 +31,7 @@ Spek ini berisi **perilaku modul `inventory` yang sama di kedua sistem**. Kodeny
 
 Setiap sistem punya **master barang sendiri** di databasenya (ADR-0010). Tidak ada master barang bersama.
 
-Versi ini mencakup bagian barang dan satuan. Bagian stok, mutasi, opname, dan penyesuaian ditambahkan saat PRD fitur `STK`, `OPN`, dan `ADJ` ditulis.
+Versi ini mencakup barang, satuan, dan stok. Aturan opname dan penyesuaian ditambahkan saat PRD fitur `OPN` dan `ADJ` ditulis.
 
 ## 2. Business Rules
 
@@ -85,6 +86,52 @@ Versi ini mencakup bagian barang dan satuan. Bagian stok, mutasi, opname, dan pe
 |---|---|---|
 | BR-CORE-INVENTORY-021 | **Stok minimum** diatur per barang per lokasi, dalam satuan dasar, boleh kosong (tanpa peringatan). Peringatan muncul saat saldo stok di lokasi itu **di bawah** stok minimum. | Stok minimum susu UHT di gudang = 120 `pcs`. Saldo 119 memicu peringatan, saldo 120 tidak. |
 
+### 2.7 Saldo dan mutasi stok
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-022 | Stok disimpan per **barang per lokasi**, dalam satuan dasar. Untuk barang yang dilacak kadaluarsa, stok juga dirinci per **batch** (nomor batch + tanggal kadaluarsa). | Susu UHT di gudang: batch `A12` kadaluarsa 2027-03-01 = 48 `pcs`, batch `B07` kadaluarsa 2027-04-15 = 72 `pcs`, total 120 `pcs`. |
+| BR-CORE-INVENTORY-023 | Setiap perubahan stok adalah **mutasi** dengan jenis, jumlah bertanda (+ masuk, − keluar) dalam satuan dasar, nilai rupiah, dokumen sumber (modul, jenis, ID, nomor), dan waktu. Jenis mutasi: `goods_receipt`, `purchase_return`, `sales_issue`, `sales_return`, `count_adjustment`, `adjustment`, `waste`, `transfer_out`, `transfer_in`, `sale_consumption`. Jenis yang dipakai bergantung sistem. | |
+| BR-CORE-INVENTORY-024 | Mutasi **append-only**: tidak pernah diedit atau dihapus. Koreksi berupa mutasi baru yang membalik atau menyesuaikan (BR-SYS-005). Saldo stok selalu sama dengan jumlah mutasinya. | |
+| BR-CORE-INVENTORY-025 | Satu dokumen sumber menghasilkan mutasinya **tepat sekali**. Event yang terkirim ulang tidak menggandakan mutasi (BR-SYS-008). | |
+| BR-CORE-INVENTORY-026 | Waktu mutasi mengikuti **waktu kejadian bisnis** dari dokumen sumber (BR-SYS-004). Tanggal di dokumen fisik (misalnya surat jalan supplier) disimpan sebagai informasi di dokumen sumber. | |
+
+### 2.8 Stok minus dan reservasi
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-027 | Kebijakan **boleh stok minus** adalah konfigurasi per sistem. Jika tidak boleh, dokumen yang mengurangi stok ditolak saat dibuat bila jumlahnya melebihi stok yang ada. Dokumen modul `inventory` (penyesuaian, waste) diperiksa dan dicatat dalam satu transaksi. Dokumen modul lain diperiksa lewat interface baca modul `inventory` sebelum disimpan. | Sistem warehouse: tidak boleh. Sistem cafe: boleh, karena penjualan POS tidak pernah ditolak (BR-SYS-007). |
+| BR-CORE-INVENTORY-028 | Mutasi dari event modul lain **selalu dicatat**, walaupun membuat stok minus di sistem yang tidak mengizinkannya (misalnya dua pengiriman diproses hampir bersamaan). Saldo minus ditandai di laporan untuk ditindaklanjuti. | |
+| BR-CORE-INVENTORY-029 | **Reservasi**: modul lain bisa mencadangkan stok barang di satu lokasi untuk dokumen tertentu (misalnya pesanan customer yang dikonfirmasi). Reservasi dilepas saat dokumen dipenuhi (barang keluar) atau dibatalkan. Reservasi tidak mengubah stok fisik. | |
+| BR-CORE-INVENTORY-030 | **Stok tersedia = stok fisik − stok direservasi**. Di sistem yang tidak mengizinkan stok minus, modul pemilik dokumen memeriksa stok tersedia lewat interface baca sebelum dokumen disimpan, dan reservasi dari event tetap dicatat seperti BR-CORE-INVENTORY-028. | Stok fisik 120 `pcs`, direservasi 50 `pcs`: tersedia 70 `pcs`. Pesanan baru 80 `pcs` tidak bisa dikonfirmasi penuh. |
+
+### 2.9 Valuasi
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-031 | Metode valuasi adalah konfigurasi per sistem, satu metode untuk semua barang. Metode yang tersedia: **rata-rata bergerak** (moving average). Metode lain ditambahkan jika sistem cafe membutuhkannya. | Sistem warehouse: rata-rata bergerak (G9). |
+| BR-CORE-INVENTORY-032 | Rata-rata bergerak dihitung **per barang per lokasi**. Yang disimpan adalah jumlah stok dan **total nilai stok** (rupiah bulat). Harga rata-rata = total nilai ÷ jumlah, hanya untuk tampilan. | |
+| BR-CORE-INVENTORY-033 | Mutasi masuk dari pembelian menambah total nilai sebesar nilai belinya. Mutasi keluar mengurangi total nilai sebesar `jumlah keluar × total nilai ÷ jumlah stok`, dibulatkan ke rupiah terdekat (half up). Jika mutasi keluar menghabiskan seluruh stok, nilai keluar = seluruh sisa nilai, supaya tidak ada sisa pembulatan. | Stok 0. Masuk 12 `pcs` senilai Rp216.000. Masuk 24 `pcs` senilai Rp444.000: stok 36 `pcs`, nilai Rp660.000 (rata-rata Rp18.333,33). Keluar 10 `pcs`: 10 × 660.000 ÷ 36 = 183.333,33, dibulatkan Rp183.333; sisa 26 `pcs`, Rp476.667. Keluar 26 `pcs`: nilai keluar Rp476.667, sisa 0 `pcs`, Rp0. |
+| BR-CORE-INVENTORY-034 | Mutasi masuk yang bukan pembelian (penyesuaian plus, opname plus, retur penjualan) dinilai dengan harga rata-rata saat itu. Jika stok nol dan belum pernah punya nilai, nilainya Rp0 dan ditandai di laporan. | |
+| BR-CORE-INVENTORY-035 | Saat stok minus, mutasi keluar dinilai dengan harga rata-rata terakhir. Mutasi masuk berikutnya yang membuat stok kembali positif menghitung ulang rata-rata dari saldo setelah masuk. | |
+| BR-CORE-INVENTORY-036 | Valuasi dicatat per barang per lokasi, tidak per batch. Batch hanya untuk jumlah dan kadaluarsa. | |
+
+### 2.10 Batch dan kadaluarsa
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-037 | Batch diidentifikasi oleh barang, lokasi, nomor batch, dan tanggal kadaluarsa. Nomor batch yang sama dengan tanggal berbeda adalah batch berbeda. | |
+| BR-CORE-INVENTORY-038 | Mutasi keluar barang yang dilacak kadaluarsa menyebut batch-nya. Sistem mengisi batch secara **FEFO** (kadaluarsa terdekat lebih dulu) sebagai usulan, dan pengguna boleh memilih batch lain. Pilihan yang menyimpang dari FEFO dicatat. | Keluar 60 `pcs` susu UHT: usulan 48 dari batch `A12` dan 12 dari batch `B07`. |
+| BR-CORE-INVENTORY-039 | Batch yang sudah lewat tanggal kadaluarsa tidak diusulkan oleh FEFO. Boleh tidaknya batch kadaluarsa dikeluarkan untuk penjualan adalah konfigurasi per sistem. | |
+| BR-CORE-INVENTORY-040 | Batas **hampir kadaluarsa** (jumlah hari sebelum tanggal kadaluarsa) adalah konfigurasi per sistem, untuk peringatan dan laporan. | Batas 30 hari: batch kadaluarsa 2027-03-01 masuk peringatan mulai 2027-01-30. |
+
+### 2.11 Peringatan dan tampilan
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-041 | Peringatan stok minimum (BR-CORE-INVENTORY-021) membandingkan **stok tersedia**, bukan stok fisik. | Stok fisik 150, direservasi 40, minimum 120: tersedia 110, peringatan muncul. |
+| BR-CORE-INVENTORY-042 | Jumlah stok bisa ditampilkan dalam **satuan campuran**: dipecah mulai dari satuan aktif dengan faktor bulat terbesar, sisanya dalam satuan dasar. Hanya untuk tampilan; penyimpanan tetap satuan dasar. Satuan berfaktor tidak bulat dilewati. | Susu UHT (`ktn` = 12): 30 `pcs` tampil "2 ktn 6 pcs". Cup (`dus` = 1.000, `pak` = 50): 2.380 `pcs` tampil "2 dus 7 pak 30 pcs". |
+
 ## 3. Non-Functional Requirements
 
 | ID | Kategori | Requirement |
@@ -93,6 +140,9 @@ Versi ini mencakup bagian barang dan satuan. Bagian stok, mutasi, opname, dan pe
 | NFR-CORE-INVENTORY-002 | Audit | Pembuatan dan perubahan barang (nilai sebelum dan sesudah), perubahan satuan dan faktor konversi, perubahan penanda lacak kadaluarsa, serta penonaktifan dan pengaktifan kembali barang, kategori, dan satuan tercatat dengan pelaku dan waktu. |
 | NFR-CORE-INVENTORY-003 | Scope | Semua query barang, kategori, satuan, dan barcode difilter `company_id` dari sesi login. Pengaturan per lokasi juga difilter lokasi yang boleh diakses pengguna (rule `multi-outlet.md`). |
 | NFR-CORE-INVENTORY-004 | Lookup | Lookup barang (`GET /items/lookup`) hanya berisi barang aktif dengan ID, kode, nama, satuan dasar, dan satuannya, dengan pencarian kode, nama, atau barcode dari server (rule `rbac-lookup.md`). |
+| NFR-CORE-INVENTORY-006 | Konsistensi | Perubahan saldo dan mutasinya tersimpan dalam satu transaksi database, dengan penguncian baris saldo supaya dua mutasi bersamaan tidak saling menimpa. |
+| NFR-CORE-INVENTORY-007 | Konsistensi | Event dari modul lain yang menghasilkan mutasi diproses idempoten (tabel `processed_events`, rule `go-events-outbox.md`). Layar stok menunjukkan bila ada event yang belum diproses (BR-SYS-002). |
+| NFR-CORE-INVENTORY-008 | Akses nilai | Nilai stok dan harga rata-rata hanya tampil untuk pengguna dengan permission `inventory.stock_value.view`, di layar, laporan, dan ekspor. |
 | NFR-CORE-INVENTORY-005 | Batas modul | Modul lain merujuk barang dan satuan hanya lewat ID dan lookup atau interface modul `inventory`, tanpa join langsung ke tabelnya (rule `go-architecture.md`). |
 
 ## 4. Data
@@ -105,8 +155,12 @@ Versi ini mencakup bagian barang dan satuan. Bagian stok, mutasi, opname, dan pe
 | Satuan barang (`inventory.item_uoms`) | `id`, `item_id`, `uom_id`, `conversion_factor` (`NUMERIC(14,4)`), `status` | Baris satuan dasar berfaktor 1. Unik per (`item_id`, `uom_id`) |
 | Barcode (`inventory.item_barcodes`) | `id`, `company_id`, `item_id`, `item_uom_id`, `code` | Unik per (`company_id`, `code`) |
 | Pengaturan barang per lokasi (`inventory.item_location_settings`) | `item_id`, `location_id`, `company_id`, `min_stock` (`NUMERIC(14,4)`, satuan dasar) | `location_id` merujuk `org.locations` |
+| Saldo stok (`inventory.stock_balances`) | `company_id`, `location_id`, `item_id`, `on_hand_qty`, `reserved_qty`, `total_value` (`BIGINT`), `updated_at` | Unik per (`location_id`, `item_id`). Indeks diawali `location_id` |
+| Saldo batch (`inventory.stock_batch_balances`) | `company_id`, `location_id`, `item_id`, `batch_no`, `expiry_date`, `on_hand_qty` | Hanya barang yang dilacak kadaluarsa |
+| Mutasi stok (`inventory.stock_movements`) | `id`, `company_id`, `location_id`, `item_id`, `movement_type`, `quantity` (bertanda), `value` (`BIGINT`, bertanda), `balance_qty_after`, `balance_value_after`, `batch_no`, `expiry_date`, `source_module`, `source_type`, `source_id`, `source_number`, `occurred_at`, `created_by` | Append-only. Indeks `(location_id, item_id, occurred_at)` |
+| Reservasi (`inventory.stock_reservations`) | `id`, `company_id`, `location_id`, `item_id`, `quantity`, `source_module`, `source_type`, `source_id`, `status` (`active`, `released`) | Satu baris per baris dokumen sumber |
 
-## 5. Permission Modul `inventory` (bagian barang)
+## 5. Permission Modul `inventory`
 
 | Kode | Label |
 |---|---|
@@ -116,10 +170,24 @@ Versi ini mencakup bagian barang dan satuan. Bagian stok, mutasi, opname, dan pe
 | `inventory.item_category.manage` | Kelola kategori barang |
 | `inventory.uom.manage` | Kelola daftar satuan |
 | `inventory.min_stock.manage` | Atur stok minimum per lokasi |
+| `inventory.stock.view` | Lihat stok, kartu stok, dan batch |
+| `inventory.stock_value.view` | Lihat nilai stok dan harga rata-rata |
 
 ## 6. Event
 
-Belum ada event dari bagian barang di versi ini. Modul lain membaca barang lewat lookup dan interface modul. Event stok ditambahkan bersama fitur stok.
+Nama event masih usulan, katalog lengkap di `docs/architecture/modules-and-events.md` (direncanakan).
+
+| Event | Arah | Keterangan |
+|---|---|---|
+| `procurement.goods_received` | Konsumsi | Mutasi `goods_receipt` (+), dengan nilai beli dan batch |
+| `procurement.purchase_return_dispatched` | Konsumsi | Mutasi `purchase_return` (−) |
+| `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Membuat dan melepas reservasi (sistem warehouse) |
+| `distribution.shipment_dispatched` | Konsumsi | Mutasi `sales_issue` (−) per batch, melepas reservasi terkait |
+| `sales.order_paid` | Konsumsi | Mutasi `sale_consumption` (−) sesuai resep (sistem cafe, detail di PRD cafe) |
+| `inventory.stock_moved` | Terbit | Satu event per dokumen sumber, berisi mutasi dan nilainya, untuk jurnal Finance (HPP, persediaan) |
+| `inventory.stock_below_minimum` | Terbit | Saat stok tersedia turun di bawah minimum, untuk notifikasi |
+
+Modul lain membaca barang, stok tersedia, dan batch lewat interface baca modul `inventory`.
 
 ## 7. Pertanyaan Terbuka
 
@@ -127,3 +195,5 @@ Belum ada event dari bagian barang di versi ini. Modul lain membaca barang lewat
 |---|---|---|---|---|
 | 1 | Apakah penanda lacak kadaluarsa perlu bisa diaktifkan untuk barang yang masih punya stok (stok lama dianggap satu batch tanpa tanggal)? | Kedua pemilik sistem | Terbuka | Usulan: tidak, sesuai BR-CORE-INVENTORY-020 |
 | 2 | Apakah sistem cafe butuh kategori bertingkat? Jika ya, BR-CORE-INVENTORY-006 diubah menjadi opsi konfigurasi. | Developer sistem cafe | Terbuka | |
+| 3 | Apakah sistem cafe membutuhkan FIFO, atau cukup rata-rata bergerak seperti sistem warehouse? | Owner, developer sistem cafe | Terbuka | |
+| 4 | Apakah sistem cafe memakai reservasi stok (misalnya untuk transfer antar outlet)? | Developer sistem cafe | Terbuka | Jika tidak, reservasinya selalu nol |

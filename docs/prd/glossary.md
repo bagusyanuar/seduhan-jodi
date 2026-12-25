@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.7 |
+| **Versi** | 0.8 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -20,6 +20,7 @@
 | 0.5 | 2026-12-25 | Tech lead project | Tabel lokasi pindah ke schema `org` (`org.locations`), karena dikelola area Office dan dirujuk tabel stok |
 | 0.6 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 | 0.7 | 2026-12-25 | Tech lead project | G8 terjawab sebagian (kadaluarsa opsional per barang) |
+| 0.8 | 2026-12-25 | Tech lead project | G9 terjawab untuk sistem warehouse; istilah stok direservasi dan stok tersedia |
 
 ---
 
@@ -210,9 +211,11 @@ flowchart LR
 | **Stock opname** | Penghitungan fisik stok di satu lokasi, lalu sistem menyesuaikan stok ke hasil hitung | `inventory.stock_counts` | Stock take, SO | Usulan |
 | **Penyesuaian stok** | Koreksi stok manual di luar opname, dengan alasan dan approval | `adjustment` | Adjust | Usulan |
 | **Waste** | Barang terbuang yang dicatat, misalnya basi, tumpah, kadaluarsa. Mengurangi stok dan menjadi biaya | `waste` | Rusak, spoil | Usulan |
+| **Stok direservasi** | Jumlah stok yang dicadangkan untuk dokumen yang belum dipenuhi, misalnya pesanan customer yang dikonfirmasi tapi belum dikirim. Tidak mengubah stok fisik | `reserved_qty` | Booked, allocated | Usulan |
+| **Stok tersedia** | Stok fisik dikurangi stok direservasi: jumlah yang masih bisa dijanjikan | `available_qty` | Free stock | Usulan |
 | **Stok minimum** | Batas stok yang memicu peringatan untuk membeli barang | `min_stock` | Reorder point, ROP | Usulan |
 | **Kadaluarsa** | Tanggal batas pakai barang. Menentukan perlu tidaknya pencatatan per batch | `expiry_date` | Expired | Konfirmasi |
-| **Metode valuasi** | Cara menghitung nilai stok dan HPP: rata-rata bergerak (moving average) atau FIFO | | | Konfirmasi |
+| **Metode valuasi** | Cara menghitung nilai stok dan HPP: rata-rata bergerak (moving average) atau FIFO. Sistem warehouse memakai rata-rata bergerak | `valuation_method` | | Konfirmasi |
 
 ---
 
@@ -361,7 +364,7 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G6 | Apakah ada varian ukuran/suhu, paket, dan promo otomatis (happy hour, beli X gratis Y)? | Varian, paket, promo | POS | Terbuka | |
 | G7 | Apakah ada barang dagang (dijual tanpa diolah) dan apakah cup/sedotan ikut dihitung stoknya per resep? | Barang dagang, perlengkapan | INV | Terbuka | |
 | G8 | Apakah perlu mencatat yield bahan dan tanggal kadaluarsa per batch? | Yield, kadaluarsa | INV | Sebagian | Kadaluarsa: dilacak per batch hanya untuk barang yang ditandai (Yuli, 2026-12-25; BR-CORE-INVENTORY-019). Yield: belum dijawab, khusus sistem cafe |
-| G9 | Metode valuasi stok yang diinginkan: rata-rata bergerak atau FIFO? | Metode valuasi, HPP | INV, FIN | Terbuka | |
+| G9 | Metode valuasi stok yang diinginkan: rata-rata bergerak atau FIFO? | Metode valuasi, HPP | INV, FIN | Sebagian | Sistem warehouse: rata-rata bergerak (2026-12-25, BR-CORE-INVENTORY-031). Sistem cafe: belum |
 | G10 | Apakah company PKP (kena PPN)? Berapa tarif PB1/PBJT di daerah tiap outlet? | PB1/PBJT, PPN | FIN | Terbuka | |
 | G11 | Apakah ada service charge? Berlaku untuk tipe order apa? Apakah dibagikan ke karyawan? | Service charge, pembagian service charge | POS, HR | Terbuka | |
 | G12 | Harga menu termasuk pajak atau belum? Bagaimana aturan pembulatannya? | Harga termasuk pajak, pembulatan | POS, FIN | Terbuka | |
