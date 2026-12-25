@@ -31,7 +31,7 @@ paths:
 ## 5. Route Protection
 - `middleware.Auth(jwtManager)` on every authenticated route.
 - Read identity and scope via `pkg/contextutil` (`GetUserID`, `GetOutletID`, `GetDeviceID`).
-- Guard administrative endpoints with `middleware.RequirePermission(permChecker, "<module>.<action>")`. See `rbac-lookup.md`.
+- Guard administrative endpoints with `middleware.RequirePermission(permChecker, "<module>.<resource>.<action>")`. See `rbac-lookup.md`.
 
 ## 6. Separate Systems, SSO-Ready (ADR-0010)
 Each system (Yuli, Seduhan Jodi) authenticates its own users with its own database and its **own JWT signing keys and JWKS**. Never share signing keys or accept another system's tokens. Single sign-on is a future option; nothing for SSO is built now, but nothing may block it:

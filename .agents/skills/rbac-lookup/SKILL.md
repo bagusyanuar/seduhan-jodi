@@ -84,7 +84,7 @@ Return with `response.SuccessWithMeta`.
 Document the endpoint in `api-spec/modules/<module>.yaml` with the minimal schema (`add-endpoint` skill).
 
 ## 2. Adding Permission Codes
-1. Choose codes `<module>.<action>`: CRUD (`view`, `create`, `update`, `delete`) plus domain actions (`sales.void`, `sales.refund`, `inventory.approve_opname`).
+1. Choose codes `<module>.<resource>.<action>`: CRUD (`view`, `create`, `update`, `delete`) plus domain actions (`sales.order.void`, `sales.order.refund`, `inventory.stock_count.finalize`), each with an Indonesian label and group for the role editor (Office feature `ROL`).
 2. Seed them in the module migration with `ON CONFLICT (code) DO NOTHING`, delete them in `.down.sql` (`db-migration` skill).
 3. Handlers accept `permChecker middleware.PermissionChecker`, wired with the RBAC usecase in bootstrap.
 4. Permission checks are outlet-aware: the checker resolves the user's roles **for the outlet in scope**.
