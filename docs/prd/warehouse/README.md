@@ -6,7 +6,7 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 |---|---|
 | **Prefiks ID** | `WRH` |
 | **Aplikasi** | `apps/warehouse` (web), `apps/warehouse-api` (backend) |
-| **Modul backend** | `org`, `inventory`, `procurement`, `distribution`, nanti `finance` |
+| **Modul backend** | `org`, `inventory`, `procurement`, `distribution`, `finance` (semua fase 1) |
 | **Pemilik** | Developer sistem warehouse (ADR-0011) |
 | **Fase** | Dikerjakan lebih dulu (ADR-0010) |
 
