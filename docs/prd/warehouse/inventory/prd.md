@@ -8,7 +8,7 @@
 | **Permukaan (app)** | `warehouse` (web) |
 | **Modul backend** | `inventory`, `procurement` |
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik area** | Developer sistem warehouse (ADR-0011) |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
@@ -23,6 +23,7 @@
 | 0.2 | 2026-12-25 | Tech lead project | Kolom modul backend di peta fitur, tabel lokasi di schema `org` |
 | 0.3 | 2026-12-25 | Tech lead project | Dipindah ke `prd/warehouse/inventory/` (ADR-0013): area Warehouse menjadi Inventory, ID memakai prefiks sistem `WRH`, fitur khusus cafe (`RCP`, `TRF`) dipindah ke PRD sistem cafe |
 | 0.4 | 2026-12-25 | Tech lead project | INV2, INV3, INV4 terjawab; PRD fitur `ITM` dan spek modul `inventory` (Draft) |
+| 0.5 | 2026-12-25 | Tech lead project | INV7 dan G9 terjawab; PRD fitur `STK`; reservasi stok; mutasi dari event modul lain |
 
 ---
 
@@ -86,7 +87,7 @@ Siapa di Yuli yang mengelola master barang (purchasing, admin, atau staf gudang)
 | `SUP` | Supplier | Master supplier, mapping barang supplier, harga beli terakhir, penanda partner terhubung | `procurement` | Must | 1 | [features/supplier](./features/supplier/prd.md) | - | Direncanakan |
 | `PRC` | Purchase order | Pembuatan PO, approval, status PO, pembatalan | `procurement` | Must | 1 | [features/purchase-order](./features/purchase-order/prd.md) | - | Direncanakan |
 | `RCV` | Penerimaan barang | Penerimaan dari PO atau tanpa PO, penerimaan sebagian, selisih | `procurement` | Must | 1 | [features/goods-receipt](./features/goods-receipt/prd.md) | - | Direncanakan |
-| `STK` | Stok dan kartu stok | Saldo stok per lokasi, mutasi stok, kartu stok, peringatan stok minimum | `inventory` | Must | 1 | [features/stock](./features/stock/prd.md) | - | Direncanakan |
+| `STK` | Stok dan kartu stok | Saldo stok per lokasi, mutasi stok, kartu stok, peringatan stok minimum | `inventory` | Must | 1 | [features/stock](./features/stock/prd.md) | Developer sistem warehouse | Draft |
 | `OPN` | Stock opname | Penghitungan fisik, selisih, finalisasi, opname awal untuk saldo awal | `inventory` | Must | 1 | [features/stock-count](./features/stock-count/prd.md) | - | Direncanakan |
 | `ADJ` | Penyesuaian stok dan waste | Koreksi stok dengan alasan dan approval, pencatatan barang rusak atau terbuang | `inventory` | Must | 1 | [features/stock-adjustment](./features/stock-adjustment/prd.md) | - | Direncanakan |
 | `SIN` | Tagihan supplier | Pencatatan tagihan supplier, pencocokan dengan PO dan penerimaan, diteruskan ke Finance | `procurement` | Should | 1 | [features/supplier-invoice](./features/supplier-invoice/prd.md) | - | Direncanakan |
@@ -131,12 +132,12 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 | BR-WRH-INV-003 | Dokumen yang sudah berdampak ke stok tidak bisa diedit. Koreksi memakai dokumen pembalik atau penyesuaian (BR-SYS-005). | Penerimaan tercatat 25 karton padahal 24: dibuat penyesuaian −1 karton dengan alasan, bukan mengedit penerimaan. |
 | BR-WRH-INV-004 | Stok dihitung **per lokasi**. Sistem warehouse punya satu lokasi (gudang). | |
 | BR-WRH-INV-005 | Kode barang unik dalam satu company. Barang yang sudah punya mutasi stok tidak bisa dihapus, hanya dinonaktifkan. Barang nonaktif tidak bisa dipakai di dokumen baru. | |
-| BR-WRH-INV-006 | Nilai stok dan HPP dihitung dengan **satu metode valuasi per sistem**. Metodenya belum ditetapkan (glossary G9). | |
+| BR-WRH-INV-006 | Nilai stok dan HPP dihitung dengan **satu metode valuasi per sistem**. Sistem warehouse memakai **rata-rata bergerak** (G9, BR-CORE-INVENTORY-031 sampai 036). | |
 | BR-WRH-INV-007 | Jumlah barang memakai desimal dengan 4 angka di belakang koma. Harga dan nilai uang memakai bilangan bulat rupiah (rule `money-precision.md`). | 0,2500 kg; Rp12.500 |
 | BR-WRH-INV-008 | Dokumen pembelian (PO, penerimaan, retur, tagihan) dan dokumen stok (opname, penyesuaian) punya **nomor otomatis** yang unik per sistem. Formatnya ditetapkan di PRD fitur. | |
 | BR-WRH-INV-009 | Dokumen yang kelak terhubung ke sistem lain (PO, penerimaan barang, tagihan supplier) punya kolom **referensi eksternal**, dan supplier punya penanda **partner terhubung** (ADR-0010). Di fase awal diisi manual dan bersifat opsional. | Nomor surat jalan supplier disimpan sebagai referensi eksternal di penerimaan barang. |
 | BR-WRH-INV-010 | Penyesuaian stok di luar stock opname wajib punya alasan dan approval. Siapa yang menyetujui ditetapkan per sistem (pertanyaan INV6). | |
-| BR-WRH-INV-011 | Stok tidak boleh menjadi minus akibat dokumen yang dibuat di aplikasi web (pengiriman, penyesuaian, retur) kecuali kebijakan sistem mengizinkan (pertanyaan INV7).  | |
+| BR-WRH-INV-011 | Stok gudang Yuli **tidak boleh minus** (INV7): dokumen yang mengurangi stok (pengiriman, penyesuaian, waste, retur) ditolak saat dibuat bila melebihi stok. Mutasi dari event yang lolos karena diproses bersamaan tetap dicatat dan ditandai (BR-CORE-INVENTORY-027, 028). | Stok 10 `pcs`, pengiriman 12 `pcs` ditolak. |
 
 ### 7.2 Non-Functional Requirements Area
 
@@ -146,7 +147,7 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 | NFR-WRH-INV-002 | Offline | Tidak ada mode offline. Saat koneksi putus, aplikasi menampilkan status koneksi, dan isian form yang belum tersimpan tidak hilang. |
 | NFR-WRH-INV-003 | Keamanan | Data dibatasi company dan lokasi dari sesi login (rule `multi-outlet.md`). |
 | NFR-WRH-INV-004 | Audit | Approval, pembatalan dokumen, penyesuaian stok, perubahan harga beli, dan perubahan konversi satuan tercatat dengan pelaku, waktu, dan nilai sebelum dan sesudah. |
-| NFR-WRH-INV-005 | Konsistensi | Saldo stok selalu sama dengan jumlah mutasinya. Dokumen yang menambah atau mengurangi stok tersimpan bersama mutasinya dalam satu transaksi database. |
+| NFR-WRH-INV-005 | Konsistensi | Saldo stok selalu sama dengan jumlah mutasinya. Dokumen modul `inventory` (opname, penyesuaian, waste) tersimpan bersama mutasinya dalam satu transaksi database. Dokumen modul lain (penerimaan, retur, pengiriman) menghasilkan mutasi lewat event, tepat sekali (BR-SYS-008). |
 | NFR-WRH-INV-006 | Performa | Daftar barang, daftar stok, dan kartu stok memakai pagination dan filter dari server. Target waktu muat ditetapkan saat data volume diketahui (pertanyaan INV1). |
 | NFR-WRH-INV-007 | Data awal | Barang, supplier, dan saldo awal stok bisa diimpor dari file template, atau diinput manual (pertanyaan INV14). |
 
@@ -179,6 +180,7 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 | Lokasi (`org.locations`) | Office (`org`), dipakai `inventory` | Company | Gudang |
 | Saldo stok (`inventory.stock_balances`) | `STK` / `inventory` | Company + lokasi | Hasil penjumlahan mutasi |
 | Mutasi stok (`inventory.stock_movements`) | `STK` / `inventory` | Company + lokasi | Append-only, merujuk dokumen sumber |
+| Reservasi stok (`inventory.stock_reservations`) | `STK` / `inventory` | Company + lokasi | Dari pesanan customer yang dikonfirmasi |
 | Stock opname (`inventory.stock_counts`) | `OPN` / `inventory` | Company + lokasi | |
 | Penyesuaian stok dan waste | `ADJ` / `inventory` | Company + lokasi | |
 | Supplier (`procurement.suppliers`) | `SUP` / `procurement` | Company | Penanda partner terhubung |
@@ -195,7 +197,9 @@ Nama event masih usulan (lihat [integrations.md](../../integrations.md)).
 | Event | Arah | Area lawan | Keterangan |
 |---|---|---|---|
 | `procurement.purchase_order_approved` | Terbit | Fase 2: sistem cafe | Sumber integrasi saat Yuli memesan, dan pola yang sama dipakai sistem cafe |
-| `procurement.goods_received` | Terbit | Finance | Persediaan bertambah (alur 5.1) |
+| `procurement.goods_received` | Terbit | Finance, `inventory` | Stok gudang dan persediaan bertambah (alur 5.1) |
+| `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Distribution (Yuli) | Reservasi stok dibuat dan dilepas (`STK`) |
+| `inventory.stock_moved` | Terbit | Finance | Nilai mutasi untuk jurnal persediaan dan HPP |
 | `procurement.supplier_invoice_recorded` | Terbit | Finance | Hutang supplier (alur 5.1) |
 | `inventory.stock_count_finalized`, `inventory.stock_adjusted`, `inventory.waste_recorded` | Terbit | Finance | Selisih persediaan dan beban waste (alur 5.3) |
 | `distribution.shipment_dispatched` | Konsumsi | Distribution (Yuli) | Stok gudang berkurang saat pengiriman (alur 6.1) |
@@ -238,7 +242,7 @@ Pertanyaan yang sudah ada di glossary tidak diulang: tipe barang (G7), batch dan
 | INV4 | Apakah Yuli membeli dan menjual dalam satuan berbeda (misalnya beli per karton, jual per pcs atau per karton)? | Manajemen Yuli | Terjawab | Ya. Satu satuan dasar per barang plus satuan tambahan dengan faktor konversi, satuan beli dan jual bawaan (2026-12-25, `ITM`) |
 | INV5 | Siapa di Yuli yang membuat PO, mengelola master barang, dan menyetujui PO? Apakah ada batas nilai PO yang butuh approval owner? | Owner, manajemen Yuli | Terbuka | |
 | INV6 | Siapa yang menyetujui penyesuaian stok dan pencatatan barang rusak di Yuli? | Owner, manajemen Yuli | Terbuka | |
-| INV7 | Apakah stok gudang Yuli boleh minus (misalnya barang dikirim sebelum penerimaan dari supplier dicatat)? | Manajemen Yuli | Terbuka | |
+| INV7 | Apakah stok gudang Yuli boleh minus (misalnya barang dikirim sebelum penerimaan dari supplier dicatat)? | Manajemen Yuli | Terjawab | Tidak boleh minus (2026-12-25, `STK`, BR-WRH-INV-011) |
 | INV8 | Apakah perlu mencatat posisi barang di rak atau area gudang? | Manajemen Yuli | Terbuka | |
 | INV9 | Seberapa sering stock opname dilakukan? Apakah gudang berhenti beroperasi selama opname, atau opname dilakukan per kelompok barang? | Manajemen Yuli | Terbuka | |
 | INV10 | Apakah penerimaan barang tanpa PO diperbolehkan? | Manajemen Yuli | Terbuka | |
