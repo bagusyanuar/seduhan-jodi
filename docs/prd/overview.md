@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -17,6 +17,7 @@
 | 0.2 | 2026-12-25 | Tech lead project | Gudang pusat ternyata bisnis distributor terpisah (Yuli). Struktur dua company, area Distribution, alur, asumsi, dan pertanyaan terbuka direvisi (ADR-0009) |
 | 0.3 | 2026-12-25 | Tech lead project | Jawaban owner untuk pertanyaan 4, 11–17: pembelian dan penyimpanan per outlet, pembukuan dipisah, harga khusus Yuli, satu HRIS dan satu tim HR, approval PO oleh manajemen Seduhan Jodi, master supplier di kantor dengan outlet bebas memilih supplier |
 | 0.4 | 2026-12-25 | Tech lead project | Yuli dan Seduhan Jodi menjadi dua sistem terpisah dengan database dan deployment sendiri dalam satu monorepo, integrasi menyusul, sistem Yuli dikerjakan lebih dulu (ADR-0010 menggantikan ADR-0009) |
+| 0.5 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 
 ---
 
@@ -33,7 +34,7 @@ Area produk per sistem:
 
 | Area | Sistem Yuli | Sistem Seduhan Jodi |
 |---|---|---|
-| **Warehouse** | Stok gudang, pembelian ke supplier, stock opname | Stok outlet, resep, pembelian outlet ke supplier (termasuk Yuli), stock opname |
+| **Inventory** | Stok gudang, pembelian ke supplier, stock opname | Stok outlet, resep, pembelian outlet ke supplier (termasuk Yuli), stock opname |
 | **Distribution** | Penjualan B2B ke customer (cafe lain dan Seduhan Jodi): sales order, pengiriman, invoice, piutang | Tidak dipakai |
 | **POS** | Tidak dipakai | Pemesanan dine-in, takeaway, dan delivery, pembayaran, shift kasir, dan tampilan dapur, tetap jalan saat internet putus |
 | **Finance** | Pembukuan Yuli | Pembukuan Seduhan Jodi, per outlet dan konsolidasi |
@@ -95,10 +96,10 @@ Semua outlet melayani tiga tipe order:
 
 | Sistem | Aplikasi | Area | Pengguna utama |
 |---|---|---|---|
-| Yuli | `warehouse` (web) | Warehouse, Distribution, Finance, Office | Staf gudang Yuli, admin penjualan Yuli, purchasing Yuli, finance Yuli, owner |
+| Yuli | `warehouse` (web) | Inventory, Distribution, Finance, Office | Staf gudang Yuli, admin penjualan Yuli, purchasing Yuli, finance Yuli, owner |
 | Seduhan Jodi | `pos` (tablet) | POS | Kasir, waiter, supervisor |
 | Seduhan Jodi | `kds` (tablet dapur) | POS | Dapur dan bar |
-| Seduhan Jodi | Backoffice Seduhan Jodi (web) | POS (menu, laporan, shift), Warehouse, Finance, HRIS, Office | Outlet manager, finance, HR, admin sistem, owner |
+| Seduhan Jodi | Backoffice Seduhan Jodi (web) | POS (menu, laporan, shift), Inventory, Finance, HRIS, Office | Outlet manager, finance, HR, admin sistem, owner |
 | Seduhan Jodi | `ess` (ponsel) | HRIS | Semua karyawan |
 
 Detail per area ada di [`README.md`](./README.md). Keputusan teknis ada di ADR-0001 sampai ADR-0010.
@@ -161,7 +162,7 @@ Cara input data awal (manual lewat aplikasi web atau import dari file template) 
 
 ## 10. Fase Rilis dan Timeline
 
-**Sistem Yuli dikerjakan lebih dulu** (keputusan owner, ADR-0010): Warehouse, Distribution, Finance, dan Office di aplikasi `warehouse`. Sistem Seduhan Jodi menyusul. Integrasi kedua sistem dan laporan gabungan owner masuk fase 2.
+**Sistem Yuli dikerjakan lebih dulu** (keputusan owner, ADR-0010): Inventory, Distribution, Finance, dan Office di aplikasi `warehouse`. Sistem Seduhan Jodi menyusul. Integrasi kedua sistem dan laporan gabungan owner masuk fase 2.
 
 Urutan area di dalam sistem Seduhan Jodi dan target go-live masing-masing sistem **belum ditentukan**.
 
@@ -192,9 +193,9 @@ Urutan area di dalam sistem Seduhan Jodi dan target go-live masing-masing sistem
 | 12 | Apakah Yuli badan usaha terpisah dengan pembukuan dan pajak sendiri (NPWP berbeda)? | Owner | Dijawab | Pembukuan tidak dicampur karena manajemennya berbeda |
 | 13 | Apakah penjualan Yuli ke Seduhan Jodi memakai harga khusus atau sama dengan cafe lain? | Owner | Dijawab | Ada perlakuan harga khusus untuk Seduhan Jodi. Bentuknya (daftar harga khusus, diskon persen, atau lainnya) dibahas di PRD Distribution |
 | 14 | Apakah karyawan Yuli juga memakai HRIS dan payroll di sistem ini? | Owner | Dibuka lagi | Awalnya satu HRIS. Setelah sistem dipisah (ADR-0010), apakah karyawan Yuli memakai HRIS sistem Seduhan Jodi atau HRIS di sistem Yuli diputuskan nanti |
-| 15 | Siapa yang mengelola data supplier dan mapping barang Seduhan Jodi: kantor untuk semua outlet, atau tiap outlet sendiri? Apakah tiap outlet bebas memilih supplier? | Owner | Dijawab | Cenderung dikelola kantor untuk semua outlet. Outlet bebas memilih supplier. Cara outlet membeli ke supplier yang belum terdaftar ditetapkan di PRD Warehouse |
+| 15 | Siapa yang mengelola data supplier dan mapping barang Seduhan Jodi: kantor untuk semua outlet, atau tiap outlet sendiri? Apakah tiap outlet bebas memilih supplier? | Owner | Dijawab | Cenderung dikelola kantor untuk semua outlet. Outlet bebas memilih supplier. Cara outlet membeli ke supplier yang belum terdaftar ditetapkan di PRD Inventory |
 | 16 | Apakah tim HR satu untuk kedua company, atau tiap company punya HR sendiri? | Owner | Dijawab | Satu tim HR untuk kedua company |
-| 17 | Apakah PO dari outlet butuh approval (misalnya di atas nilai tertentu), dan oleh siapa? | Owner | Dijawab | Ya, disetujui manajemen Seduhan Jodi. Batas nilai dan siapa tepatnya ditetapkan di PRD Warehouse |
+| 17 | Apakah PO dari outlet butuh approval (misalnya di atas nilai tertentu), dan oleh siapa? | Owner | Dijawab | Ya, disetujui manajemen Seduhan Jodi. Batas nilai dan siapa tepatnya ditetapkan di PRD Inventory |
 | 18 | Apa nama aplikasi web sistem Seduhan Jodi? | Owner, tech lead | Terbuka | |
 | 19 | Seberapa beda tampilan (layout, warna, logo) yang diinginkan untuk aplikasi Yuli dan Seduhan Jodi? Apakah butuh alamat web terpisah? | Owner | Terbuka | |
 | 20 | Kapan integrasi kedua sistem dan laporan gabungan owner dibutuhkan? | Owner | Terbuka | |

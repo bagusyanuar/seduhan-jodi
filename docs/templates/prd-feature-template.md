@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| **Area** | POS / Warehouse / Finance / HRIS / Office |
-| **Kode ID** | `<AREA>-<FITUR>`, contoh `POS-PAY` (kode fitur terdaftar di peta fitur PRD global area) |
+| **Sistem** | Warehouse / Cafe |
+| **Area** | Office / Inventory / Distribution / POS / Finance / HRIS |
+| **Kode ID** | `<SISTEM>-<AREA>-<FITUR>`, contoh `CAF-POS-PAY` (kode fitur terdaftar di peta fitur PRD global area) |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft / Review / Approved / Deprecated |
 | **Versi** | 0.1 |
@@ -12,9 +13,9 @@
 | **Approver (internal)** | [Nama, jabatan] |
 | **Terakhir diperbarui** | YYYY-MM-DD |
 | **Fase rilis** | Fase 1 / 2 / 3 |
-| **Dokumen terkait** | [User stories](./user-stories.md), ADR-XXXX, [desain UI](link) |
+| **Dokumen terkait** | [User stories](./user-stories.md), spek modul bersama yang dipakai (`architecture/modules/<modul>.md`), ADR-XXXX, [desain UI](link) |
 
-> PRD ini mewarisi aturan lintas fitur dari PRD global area (NFR area, matriks role, perilaku offline, integrasi). Tulis di sini hanya yang spesifik untuk fitur ini, dan rujuk PRD global untuk sisanya.
+> PRD ini mewarisi aturan lintas fitur dari PRD global area dan perilaku modul dari spek modul bersama. Tulis di sini hanya yang spesifik untuk fitur ini di sistem ini, dan rujuk dokumen itu untuk sisanya.
 
 ## Riwayat Perubahan
 
@@ -76,8 +77,8 @@ flowchart LR
 
 | ID | Requirement | Prioritas | Catatan |
 |---|---|---|---|
-| FR-<AREA>-<FITUR>-001 | Sistem harus ... | Must | |
-| FR-<AREA>-<FITUR>-002 | | | |
+| FR-<SISTEM>-<AREA>-<FITUR>-001 | Sistem harus ... | Must | |
+| FR-<SISTEM>-<AREA>-<FITUR>-002 | | | |
 
 ## 8. Business Rules
 
@@ -85,7 +86,7 @@ flowchart LR
 
 | ID | Aturan | Contoh |
 |---|---|---|
-| BR-<AREA>-<FITUR>-001 | ... | ... |
+| BR-<SISTEM>-<AREA>-<FITUR>-001 | ... | ... |
 
 ## 9. Non-Functional Requirements
 
@@ -93,12 +94,12 @@ flowchart LR
 
 | ID | Kategori | Requirement |
 |---|---|---|
-| NFR-<AREA>-<FITUR>-001 | Performa | Contoh: menambah item ke order < 200 ms di tablet target |
-| NFR-<AREA>-<FITUR>-002 | Offline | Contoh: tetap bisa bertransaksi tanpa internet selama minimal 24 jam |
-| NFR-<AREA>-<FITUR>-003 | Keamanan | Contoh: void dan refund wajib PIN supervisor |
-| NFR-<AREA>-<FITUR>-004 | Audit | Contoh: semua perubahan harga tercatat (siapa, kapan, nilai lama dan baru) |
-| NFR-<AREA>-<FITUR>-005 | Ketersediaan | |
-| NFR-<AREA>-<FITUR>-006 | Skalabilitas | Contoh: mendukung hingga N outlet dan N transaksi per hari |
+| NFR-<SISTEM>-<AREA>-<FITUR>-001 | Performa | Contoh: menambah item ke order < 200 ms di tablet target |
+| NFR-<SISTEM>-<AREA>-<FITUR>-002 | Offline | Contoh: tetap bisa bertransaksi tanpa internet selama minimal 24 jam |
+| NFR-<SISTEM>-<AREA>-<FITUR>-003 | Keamanan | Contoh: void dan refund wajib PIN supervisor |
+| NFR-<SISTEM>-<AREA>-<FITUR>-004 | Audit | Contoh: semua perubahan harga tercatat (siapa, kapan, nilai lama dan baru) |
+| NFR-<SISTEM>-<AREA>-<FITUR>-005 | Ketersediaan | |
+| NFR-<SISTEM>-<AREA>-<FITUR>-006 | Skalabilitas | Contoh: mendukung hingga N outlet dan N transaksi per hari |
 
 ## 10. Role dan Permission
 
@@ -124,7 +125,7 @@ flowchart LR
 
 | Event | Arah | Modul lawan | Keterangan |
 |---|---|---|---|
-| Contoh: `OrderPaid` | Terbit | INV, FIN | Memicu pengurangan stok dan jurnal penjualan |
+| Contoh: `sales.order_paid` | Terbit | `inventory`, `finance` | Memicu pengurangan stok dan jurnal penjualan |
 
 ### 11.3 Integrasi Eksternal
 

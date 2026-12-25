@@ -2,18 +2,18 @@
 
 | | |
 |---|---|
-| **Kode ID** | `<AREA>-<FITUR>`, contoh `POS-PAY` |
+| **Kode ID** | `<SISTEM>-<AREA>-<FITUR>`, contoh `CAF-POS-PAY` |
 | **PRD fitur** | [prd.md](./prd.md) |
 | **Status** | Draft / Review / Approved |
 | **Terakhir diperbarui** | YYYY-MM-DD |
 
-> File ini berisi kumpulan user story satu fitur, disimpan di `prd/<area>/features/<fitur>/user-stories.md`. Kelompokkan story per epic (sub-bagian fitur) bila fiturnya cukup besar. Salin blok "US-<AREA>-<FITUR>-NNN" untuk setiap story baru.
+> File ini berisi kumpulan user story satu fitur, disimpan di `prd/<sistem>/<area>/features/<fitur>/user-stories.md`. Kelompokkan story per epic (sub-bagian fitur) bila fiturnya cukup besar. Salin blok "US-<SISTEM>-<AREA>-<FITUR>-NNN" untuk setiap story baru.
 
 ## Daftar Story
 
 | ID | Judul | Epic | Prioritas | Fase | Status |
 |---|---|---|---|---|---|
-| US-<AREA>-<FITUR>-001 | ... | ... | Must | 1 | Draft |
+| US-<SISTEM>-<AREA>-<FITUR>-001 | ... | ... | Must | 1 | Draft |
 
 ---
 
@@ -21,7 +21,7 @@
 
 > Deskripsi singkat sub-bagian fitur ini. Contoh untuk fitur Pembayaran: "Pembayaran Tunai", "Split Bill", "QRIS".
 
-### US-<AREA>-<FITUR>-001: [Judul Singkat]
+### US-<SISTEM>-<AREA>-<FITUR>-001: [Judul Singkat]
 
 | | |
 |---|---|
@@ -29,7 +29,7 @@
 | **Fase** | 1 |
 | **Estimasi** | [story point / hari] |
 | **Status** | Draft / Ready / In Progress / Done |
-| **Requirement terkait** | FR-<AREA>-<FITUR>-001, BR-<AREA>-<FITUR>-002 |
+| **Requirement terkait** | FR-<SISTEM>-<AREA>-<FITUR>-001, BR-<SISTEM>-<AREA>-<FITUR>-002 |
 
 **Sebagai** [persona],
 **saya ingin** [kemampuan / aksi],
@@ -73,7 +73,7 @@
 
 ---
 
-<!-- Salin blok di atas mulai dari "### US-<AREA>-<FITUR>-NNN" untuk story berikutnya. -->
+<!-- Salin blok di atas mulai dari "### US-<SISTEM>-<AREA>-<FITUR>-NNN" untuk story berikutnya. -->
 
 ## Definition of Done
 

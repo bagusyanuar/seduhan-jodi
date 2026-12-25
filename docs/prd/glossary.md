@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.6 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -17,6 +17,8 @@
 | 0.2 | 2026-12-25 | Tech lead project | Dua company (Seduhan Jodi dan Yuli), istilah Distribution, central kitchen diganti gudang Yuli, format nama event (ADR-0009) |
 | 0.3 | 2026-12-25 | Tech lead project | Pembelian per outlet, harga khusus Yuli, satu HRIS. Istilah permintaan barang dihapus karena tidak dipakai |
 | 0.4 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): istilah sistem, partner terhubung, referensi eksternal, dan integrasi fase 2. Istilah company terkait dan eliminasi antar company diganti |
+| 0.5 | 2026-12-25 | Tech lead project | Tabel lokasi pindah ke schema `org` (`org.locations`), karena dikelola area Office dan dirujuk tabel stok |
+| 0.6 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 
 ---
 
@@ -75,7 +77,7 @@ Kata-kata berikut paling sering menimbulkan salah paham. Selalu pakai bentuk len
 | **Integrasi fase 2** | Penghubungan kedua sistem lewat API atau webhook: PO menjadi draft sales order, pengiriman menjadi draft penerimaan barang, dan laporan gabungan owner | | Sinkronisasi database | Final |
 | **Outlet** | Tempat usaha yang melayani pelanggan dan memakai POS | `org.outlets`, `outlet_id` | Cabang, toko, store | Final |
 | **Gudang Yuli** | Lokasi stok milik Yuli tempat barang dari supplier disimpan sebelum dijual | lokasi bertipe `warehouse` | Central kitchen, gudang pusat | Final |
-| **Lokasi** | Tempat stok disimpan dan dihitung, milik satu company: outlet (Seduhan Jodi) atau gudang (Yuli). Dasar scoping data Warehouse | `inventory.locations`, `location_id`, `location_type`: `outlet`, `warehouse` | Gudang (tanpa keterangan) | Final |
+| **Lokasi** | Tempat stok disimpan dan dihitung, milik satu company: outlet (Seduhan Jodi) atau gudang (Yuli). Dasar scoping data Inventory | `org.locations`, `location_id`, `location_type`: `outlet`, `warehouse` | Gudang (tanpa keterangan) | Final |
 | **Area meja** | Pengelompokan meja di outlet, misalnya indoor, outdoor, lantai 2 | `sales.table_areas` | Zona, section | Usulan |
 | **Meja** | Meja pelanggan di outlet. Dine-in selalu terikat ke meja | `sales.tables` | | Usulan |
 | **Perangkat (device)** | Tablet yang terdaftar ke satu outlet (POS atau KDS) | `org.devices`, `device_id` | Terminal, mesin kasir | Final |
@@ -180,7 +182,7 @@ flowchart LR
 
 ---
 
-## 7. Warehouse: Stok dan Resep
+## 7. Inventory: Stok dan Resep
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
@@ -213,7 +215,7 @@ flowchart LR
 
 ---
 
-## 8. Warehouse: Pembelian
+## 8. Inventory: Pembelian
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
@@ -356,9 +358,9 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G4 | Apakah refund dan complimentary terjadi di operasional? Siapa yang boleh menyetujui? | Refund, complimentary | POS | Terbuka | |
 | G5 | Metode pembayaran apa saja yang diterima? Apakah ada EDC dan dari bank mana? | Metode pembayaran, EDC, MDR | POS, FIN | Terbuka | |
 | G6 | Apakah ada varian ukuran/suhu, paket, dan promo otomatis (happy hour, beli X gratis Y)? | Varian, paket, promo | POS | Terbuka | |
-| G7 | Apakah ada barang dagang (dijual tanpa diolah) dan apakah cup/sedotan ikut dihitung stoknya per resep? | Barang dagang, perlengkapan | WH | Terbuka | |
-| G8 | Apakah perlu mencatat yield bahan dan tanggal kadaluarsa per batch? | Yield, kadaluarsa | WH | Terbuka | |
-| G9 | Metode valuasi stok yang diinginkan: rata-rata bergerak atau FIFO? | Metode valuasi, HPP | WH, FIN | Terbuka | |
+| G7 | Apakah ada barang dagang (dijual tanpa diolah) dan apakah cup/sedotan ikut dihitung stoknya per resep? | Barang dagang, perlengkapan | INV | Terbuka | |
+| G8 | Apakah perlu mencatat yield bahan dan tanggal kadaluarsa per batch? | Yield, kadaluarsa | INV | Terbuka | |
+| G9 | Metode valuasi stok yang diinginkan: rata-rata bergerak atau FIFO? | Metode valuasi, HPP | INV, FIN | Terbuka | |
 | G10 | Apakah company PKP (kena PPN)? Berapa tarif PB1/PBJT di daerah tiap outlet? | PB1/PBJT, PPN | FIN | Terbuka | |
 | G11 | Apakah ada service charge? Berlaku untuk tipe order apa? Apakah dibagikan ke karyawan? | Service charge, pembagian service charge | POS, HR | Terbuka | |
 | G12 | Harga menu termasuk pajak atau belum? Bagaimana aturan pembulatannya? | Harga termasuk pajak, pembulatan | POS, FIN | Terbuka | |
@@ -367,4 +369,4 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G15 | Komponen gaji apa saja yang dipakai (tunjangan, uang makan, lembur, potongan terlambat, BPJS, PPh 21, THR, kasbon)? | Komponen gaji, lembur, BPJS, PPh 21, THR, kasbon | HR | Terbuka | |
 | G16 | Aturan absensi: radius geofence, toleransi terlambat, dan jenis izin apa saja? | Geofence, terlambat, izin | HR | Terbuka | |
 | G17 | Apakah Yuli memakai daftar harga, termin pembayaran, dan batas kredit per customer? | Daftar harga, termin pembayaran, batas kredit | DST | Terbuka | |
-| G18 | Bagaimana penanganan barang rusak atau kurang saat pengiriman Yuli: retur, potong invoice, atau kirim ulang? | Retur penjualan B2B, penerimaan barang | DST, WH | Terbuka | |
+| G18 | Bagaimana penanganan barang rusak atau kurang saat pengiriman Yuli: retur, potong invoice, atau kirim ulang? | Retur penjualan B2B, penerimaan barang | DST, INV | Terbuka | |
