@@ -4,7 +4,7 @@ description: >-
   Create or extend a PRD at the right level: an area PRD (docs/prd/<area>/prd.md with the feature map
   and cross-feature rules) or a feature PRD (docs/prd/<area>/features/<feature>/prd.md), with correctly
   formed IDs and open questions instead of guesses. Use when documenting requirements for a product
-  area (pos, warehouse, finance, hris, office) or one of its features.
+  area (pos, warehouse, distribution, finance, hris, office) or one of its features.
 ---
 
 # New PRD
@@ -24,7 +24,7 @@ Rules: `docs.md`. Templates and ID conventions: `docs/templates/prd-area-templat
 | Whole area, its feature list, rules shared by several features | Area | `docs/prd/<area>/prd.md` | `prd-area-template.md` |
 | One feature's flows, requirements, edge cases | Feature | `docs/prd/<area>/features/<feature>/prd.md` | `prd-feature-template.md` |
 
-Areas and codes: `pos` → `POS`, `warehouse` → `WH`, `finance` → `FIN`, `hris` → `HR`, `office` → `OFC`, cross-area → `SYS`. A PRD covers every surface of its area (e.g. HRIS = backoffice admin screens + ESS app).
+Areas and codes: `pos` → `POS`, `warehouse` → `WH`, `distribution` → `DST`, `finance` → `FIN`, `hris` → `HR`, `office` → `OFC`, cross-area → `SYS`. A PRD covers every surface of its area (e.g. HRIS = backoffice admin screens + ESS app).
 
 ## 3. Area PRD
 1. Create `docs/prd/<area>/prd.md` from the area template if missing. Status `Draft`, version `0.1`, today's date.

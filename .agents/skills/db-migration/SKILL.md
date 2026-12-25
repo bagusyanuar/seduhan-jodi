@@ -98,7 +98,7 @@ Old API versions and **old POS app versions** keep running during a rollout.
 - **PowerSync-replicated tables:** check sync rules and the currently released POS version (`offline-sync.md`).
 
 ## 7. Running Migrations
-The `cmd/migrate` runner applies modules in order: `org`, `catalog`, `sales`, `inventory`, `procurement`, `finance`, `hr`. For each it calls golang-migrate with the module folder and `x-migrations-table=schema_migrations_<module>`.
+The `cmd/migrate` runner applies modules in order: `org`, `catalog`, `sales`, `inventory`, `procurement`, `distribution`, `finance`, `hr`. For each it calls golang-migrate with the module folder and `x-migrations-table=schema_migrations_<module>`.
 
 ```bash
 make migrate-up                          # all modules, in order
