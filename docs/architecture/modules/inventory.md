@@ -6,10 +6,10 @@
 | **Kode ID** | `CORE-INVENTORY` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-25 |
-| **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md) dan [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Integrasi](../../prd/integrations.md) |
+| **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md), [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Stock opname](../../prd/warehouse/inventory/features/stock-count/prd.md), dan [Penyesuaian stok dan waste](../../prd/warehouse/inventory/features/stock-adjustment/prd.md), [Integrasi](../../prd/integrations.md) |
 
 ## Riwayat Perubahan
 
@@ -17,6 +17,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal: barang, kategori, satuan, konversi, barcode, pelacakan kadaluarsa, stok minimum. Aturan stok dan mutasi menyusul bersama PRD fitur `STK` |
 | 0.2 | 2026-12-25 | Tech lead project | Bagian stok: mutasi, kebijakan stok minus, reservasi, valuasi rata-rata bergerak, batch dan FEFO, tampilan satuan campuran. Opname dan penyesuaian menyusul bersama `OPN` dan `ADJ` |
+| 0.3 | 2026-12-25 | Tech lead project | Bagian stock opname (snapshot, pembekuan, hitung buta, saldo awal) dan penyesuaian stok dan waste (alasan, approval) |
 
 ---
 
@@ -31,7 +32,7 @@ Spek ini berisi **perilaku modul `inventory` yang sama di kedua sistem**. Kodeny
 
 Setiap sistem punya **master barang sendiri** di databasenya (ADR-0010). Tidak ada master barang bersama.
 
-Versi ini mencakup barang, satuan, dan stok. Aturan opname dan penyesuaian ditambahkan saat PRD fitur `OPN` dan `ADJ` ditulis.
+Versi ini mencakup barang, satuan, stok, stock opname, serta penyesuaian stok dan waste.
 
 ## 2. Business Rules
 
@@ -132,6 +133,31 @@ Versi ini mencakup barang, satuan, dan stok. Aturan opname dan penyesuaian ditam
 | BR-CORE-INVENTORY-041 | Peringatan stok minimum (BR-CORE-INVENTORY-021) membandingkan **stok tersedia**, bukan stok fisik. | Stok fisik 150, direservasi 40, minimum 120: tersedia 110, peringatan muncul. |
 | BR-CORE-INVENTORY-042 | Jumlah stok bisa ditampilkan dalam **satuan campuran**: dipecah mulai dari satuan aktif dengan faktor bulat terbesar, sisanya dalam satuan dasar. Hanya untuk tampilan; penyimpanan tetap satuan dasar. Satuan berfaktor tidak bulat dilewati. | Susu UHT (`ktn` = 12): 30 `pcs` tampil "2 ktn 6 pcs". Cup (`dus` = 1.000, `pak` = 50): 2.380 `pcs` tampil "2 dus 7 pak 30 pcs". |
 
+### 2.12 Stock opname
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-043 | Stock opname berlaku untuk **satu lokasi** dan mencakup **semua barang** (opname penuh) atau **sebagian barang** yang dipilih per kategori atau per barang (opname parsial). Satu barang di satu lokasi hanya boleh ada di satu opname yang belum selesai. | Opname parsial kategori Susu di gudang, sementara kategori lain beroperasi normal. |
+| BR-CORE-INVENTORY-044 | Status opname: `draft` → `counting` → `submitted` → `finalized`, atau `cancelled` sebelum `finalized`. Saat masuk `counting`, sistem menyimpan **snapshot** stok sistem setiap barang (dan batch) di opname itu. | |
+| BR-CORE-INVENTORY-045 | **Pembekuan** barang selama opname adalah konfigurasi per sistem. Jika aktif, barang di opname yang berstatus `counting` atau `submitted` tidak bisa dipakai di dokumen baru yang mengubah stok. Modul lain memeriksanya lewat interface baca sebelum dokumen disimpan. | Sistem warehouse: aktif. Sistem cafe: tidak, karena penjualan POS tidak boleh ditolak (BR-SYS-007). |
+| BR-CORE-INVENTORY-046 | **Selisih** per baris = hasil hitung − (snapshot + mutasi barang itu yang tercatat setelah snapshot dan sebelum waktu baris itu dihitung). Dengan pembekuan aktif, mutasi di antara keduanya biasanya nol, sehingga selisih = hasil hitung − snapshot. | Snapshot 100 `pcs`, tidak ada mutasi, hasil hitung 97: selisih −3. Tanpa pembekuan: snapshot 100, pengiriman −10 tercatat sebelum baris dihitung, hasil hitung 88: selisih 88 − 90 = −2. |
+| BR-CORE-INVENTORY-047 | **Hitung buta** adalah konfigurasi per sistem. Jika aktif, layar penghitungan tidak menampilkan stok sistem, snapshot, atau selisih. Hanya pengguna dengan permission review yang melihatnya. | |
+| BR-CORE-INVENTORY-048 | Hasil hitung boleh diisi dalam satuan mana pun milik barang dan dalam beberapa entri yang dijumlahkan, lalu disimpan dalam satuan dasar. Setiap baris wajib diisi sebelum opname diajukan; nol harus diisi eksplisit. | 7 `ktn` + 5 `pcs` = 89 `pcs`. |
+| BR-CORE-INVENTORY-049 | Barang yang dilacak kadaluarsa dihitung **per batch**. Batch yang ditemukan tapi tidak ada di sistem boleh ditambahkan dengan nomor batch dan tanggal kadaluarsa. | |
+| BR-CORE-INVENTORY-050 | Reviewer boleh meminta **hitung ulang** baris tertentu sebelum opname difinalkan. Hasil hitung sebelumnya tetap tersimpan di riwayat baris. | |
+| BR-CORE-INVENTORY-051 | Saat difinalkan, setiap baris dengan selisih menghasilkan mutasi `count_adjustment` sebesar selisihnya, dinilai dengan harga rata-rata saat finalisasi (BR-CORE-INVENTORY-033, 034), dalam satu transaksi. Pembekuan barang dilepas. Apakah finalisasi butuh approval adalah konfigurasi per sistem, diatur lewat permission `inventory.stock_count.approve`. | |
+| BR-CORE-INVENTORY-052 | **Opname awal** (saldo awal) adalah opname khusus untuk barang yang belum pernah punya mutasi di lokasi itu. Setiap baris wajib berisi **harga pokok per satuan** selain hasil hitung. Nilai awal = jumlah dalam satuan dasar × harga pokok per satuan dasar, dibulatkan ke rupiah (half up). | Susu UHT 89 `pcs`, harga pokok Rp18.000 per `pcs`: nilai awal Rp1.602.000. Gula 425,5 `kg` × Rp14.250 = Rp6.063.375. |
+
+### 2.13 Penyesuaian stok dan waste
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-INVENTORY-053 | Dokumen penyesuaian berlaku untuk satu lokasi dan punya **jenis**: `adjustment` (koreksi stok, boleh plus atau minus) atau `waste` (barang terbuang, hanya minus). Jenis menentukan jenis mutasi dan perlakuan di Finance (selisih persediaan atau beban waste). | |
+| BR-CORE-INVENTORY-054 | Setiap baris wajib punya **alasan** dari daftar alasan milik company per jenis, ditambah catatan bebas opsional. Alasan "Selisih opname" disediakan sistem dan hanya dipakai opname. | Waste: Rusak, Kadaluarsa. Penyesuaian: Salah input, Ditemukan, Hilang. |
+| BR-CORE-INVENTORY-055 | Status: `draft` → `submitted` → `approved` (mutasi dibuat) atau `rejected`; `draft` dan `submitted` bisa dibatalkan pembuatnya. Dokumen `approved` tidak bisa diubah; koreksinya dengan dokumen baru. Apakah butuh approval adalah konfigurasi per sistem, diatur lewat permission `inventory.stock_adjustment.approve`. | |
+| BR-CORE-INVENTORY-056 | Kecukupan stok (BR-CORE-INVENTORY-027) dan pembekuan opname (BR-CORE-INVENTORY-045) diperiksa saat diajukan **dan** saat disetujui, karena stok bisa berubah di antaranya. | Diajukan saat stok 10 untuk waste 8; saat disetujui stok tinggal 5: persetujuan ditolak. |
+| BR-CORE-INVENTORY-057 | Baris minus dinilai dengan harga rata-rata saat disetujui. Baris plus dinilai dengan harga rata-rata saat itu (BR-CORE-INVENTORY-034). Baris barang yang dilacak kadaluarsa wajib menyebut batch; baris plus boleh membuat batch baru. | |
+
 ## 3. Non-Functional Requirements
 
 | ID | Kategori | Requirement |
@@ -158,6 +184,9 @@ Versi ini mencakup barang, satuan, dan stok. Aturan opname dan penyesuaian ditam
 | Saldo stok (`inventory.stock_balances`) | `company_id`, `location_id`, `item_id`, `on_hand_qty`, `reserved_qty`, `total_value` (`BIGINT`), `updated_at` | Unik per (`location_id`, `item_id`). Indeks diawali `location_id` |
 | Saldo batch (`inventory.stock_batch_balances`) | `company_id`, `location_id`, `item_id`, `batch_no`, `expiry_date`, `on_hand_qty` | Hanya barang yang dilacak kadaluarsa |
 | Mutasi stok (`inventory.stock_movements`) | `id`, `company_id`, `location_id`, `item_id`, `movement_type`, `quantity` (bertanda), `value` (`BIGINT`, bertanda), `balance_qty_after`, `balance_value_after`, `batch_no`, `expiry_date`, `source_module`, `source_type`, `source_id`, `source_number`, `occurred_at`, `created_by` | Append-only. Indeks `(location_id, item_id, occurred_at)` |
+| Stock opname (`inventory.stock_counts`, `inventory.stock_count_lines`) | Header: `id`, `company_id`, `location_id`, `number`, `scope` (`full`, `partial`), `is_initial`, `status`, `snapshot_at`, `submitted_by`, `finalized_by`, `finalized_at`. Baris: `item_id`, `batch_no`, `expiry_date`, `snapshot_qty`, `counted_qty`, `counted_at`, `counted_by`, `variance_qty`, `unit_cost` (opname awal) | Riwayat hitung ulang di `inventory.stock_count_entries` |
+| Penyesuaian (`inventory.stock_adjustments`, `inventory.stock_adjustment_lines`) | Header: `id`, `company_id`, `location_id`, `number`, `kind` (`adjustment`, `waste`), `status`, `submitted_by`, `approved_by`, `approved_at`, `rejection_note`. Baris: `item_id`, `batch_no`, `expiry_date`, `quantity` (bertanda, satuan dasar), `entered_uom_id`, `entered_qty`, `reason_id`, `note` | |
+| Alasan (`inventory.adjustment_reasons`) | `id`, `company_id`, `kind`, `name`, `is_system`, `status` | |
 | Reservasi (`inventory.stock_reservations`) | `id`, `company_id`, `location_id`, `item_id`, `quantity`, `source_module`, `source_type`, `source_id`, `status` (`active`, `released`) | Satu baris per baris dokumen sumber |
 
 ## 5. Permission Modul `inventory`
@@ -172,6 +201,14 @@ Versi ini mencakup barang, satuan, dan stok. Aturan opname dan penyesuaian ditam
 | `inventory.min_stock.manage` | Atur stok minimum per lokasi |
 | `inventory.stock.view` | Lihat stok, kartu stok, dan batch |
 | `inventory.stock_value.view` | Lihat nilai stok dan harga rata-rata |
+| `inventory.stock_count.view` | Lihat stock opname |
+| `inventory.stock_count.manage` | Buat opname, isi hasil hitung, ajukan |
+| `inventory.stock_count.review` | Lihat stok sistem dan selisih, minta hitung ulang |
+| `inventory.stock_count.approve` | Finalisasi opname, termasuk opname awal |
+| `inventory.stock_adjustment.view` | Lihat penyesuaian dan waste |
+| `inventory.stock_adjustment.manage` | Buat, ubah, ajukan, batalkan penyesuaian dan waste |
+| `inventory.stock_adjustment.approve` | Setujui atau tolak penyesuaian dan waste |
+| `inventory.adjustment_reason.manage` | Kelola daftar alasan |
 
 ## 6. Event
 
@@ -184,7 +221,7 @@ Nama event masih usulan, katalog lengkap di `docs/architecture/modules-and-event
 | `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Membuat dan melepas reservasi (sistem warehouse) |
 | `distribution.shipment_dispatched` | Konsumsi | Mutasi `sales_issue` (−) per batch, melepas reservasi terkait |
 | `sales.order_paid` | Konsumsi | Mutasi `sale_consumption` (−) sesuai resep (sistem cafe, detail di PRD cafe) |
-| `inventory.stock_moved` | Terbit | Satu event per dokumen sumber, berisi mutasi dan nilainya, untuk jurnal Finance (HPP, persediaan) |
+| `inventory.stock_moved` | Terbit | Satu event per dokumen sumber (termasuk opname, penyesuaian, waste), berisi jenis mutasi dan nilainya, untuk jurnal Finance (HPP, persediaan, selisih persediaan, beban waste) |
 | `inventory.stock_below_minimum` | Terbit | Saat stok tersedia turun di bawah minimum, untuk notifikasi |
 
 Modul lain membaca barang, stok tersedia, dan batch lewat interface baca modul `inventory`.
