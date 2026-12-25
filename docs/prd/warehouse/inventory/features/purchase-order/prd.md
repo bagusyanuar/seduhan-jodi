@@ -7,7 +7,7 @@
 | **Kode ID** | `WRH-INV-PRC` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner, manajemen Yuli |
 | **Approver (internal)** | Tech lead project |
@@ -22,6 +22,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari jawaban INV5 (semua PO disetujui owner) |
+| 0.2 | 2026-12-25 | Tech lead project | Uang muka di PO (INV13) |
 
 ---
 
@@ -42,7 +43,7 @@ Pembelian adalah pengeluaran terbesar Yuli. Tanpa PO yang disetujui, pembelian b
 - Permintaan pembelian internal (purchase requisition) sebelum PO: belum dibutuhkan, purchasing langsung membuat PO.
 - PPN dan diskon di PO: menunggu G10 (pertanyaan 1).
 - Pengiriman PO ke supplier lewat email atau WhatsApp dari sistem: fase berikutnya. Fase 1 mengunduh PDF.
-- Uang muka dan termin bertahap: menunggu INV13.
+- Pembayaran uang muka: dicatat di area Finance. PO hanya menyimpan nominal dan jatuh temponya (INV13).
 - PO otomatis tanpa campur tangan purchasing.
 
 ## 4. Pengguna dan Persona
@@ -65,6 +66,7 @@ Pembelian adalah pengeluaran terbesar Yuli. Tanpa PO yang disetujui, pembelian b
 | PO dari stok minimum | Baris terisi dari barang di bawah minimum | Should | 1 |
 | Cetak atau unduh PDF | Dokumen PO untuk supplier | Must | 1 |
 | Pemantauan PO | PO terlambat, sisa yang belum diterima | Should | 1 |
+| Uang muka | Nominal atau persen dan jatuh tempo, dipotong di tagihan | Must | 1 |
 
 ## 6. Alur Pengguna (User Flow)
 
@@ -108,6 +110,9 @@ flowchart TD
 | FR-WRH-INV-PRC-016 | Purchasing sebaiknya bisa membuat PO dari daftar barang di bawah minimum: pilih barang, sistem mengelompokkan per supplier utama dan mengisi jumlah kekurangan dalam satuan beli (dibulatkan ke atas). | Should | BR-WRH-INV-PRC-003 |
 | FR-WRH-INV-PRC-017 | Daftar PO sebaiknya menandai PO yang melewati tanggal kirim diharapkan dan belum diterima penuh. | Should | |
 | FR-WRH-INV-PRC-018 | Owner harus melihat jumlah dan total PO yang menunggu persetujuan di dashboard. | Must | |
+| FR-WRH-INV-PRC-019 | Purchasing harus bisa mengisi uang muka PO sebagai nominal atau persen dari total, dengan tanggal jatuh tempo; uang muka ikut disetujui owner bersama PO. | Must | BR-CORE-PROCUREMENT-027 |
+| FR-WRH-INV-PRC-020 | Detail PO harus menampilkan uang muka, jumlah yang sudah dipotong di tagihan, dan sisanya. | Must | BR-CORE-PROCUREMENT-029 |
+| FR-WRH-INV-PRC-021 | PDF PO harus mencantumkan uang muka dan jatuh temponya bila ada. | Must | |
 
 ## 8. Business Rules
 
@@ -152,7 +157,7 @@ Purchase order dan barisnya: [spek modul `procurement`](../../../../../architect
 
 | Event | Arah | Modul lawan | Keterangan |
 |---|---|---|---|
-| `procurement.purchase_order_approved` | Terbit | Notifikasi (menyusul), fase 2: integrasi | |
+| `procurement.purchase_order_approved` | Terbit | `finance`, notifikasi (menyusul), fase 2: integrasi | Membawa uang muka dan jatuh temponya (BR-CORE-PROCUREMENT-028) |
 
 Stok tersedia, stok minimum, dan barang di bawah minimum dibaca lewat interface baca modul `inventory`.
 
@@ -207,6 +212,7 @@ Tidak ada di fase 1.
 | 2 | Jika owner sedang tidak ada, apakah ada wakil yang boleh menyetujui PO? | Owner | Terbuka | Bisa diatur lewat permission tanpa perubahan sistem |
 | 3 | Bagaimana PO dikirim ke supplier saat ini (WhatsApp, email, telepon)? | Manajemen Yuli | Terbuka | Menentukan prioritas kirim PO dari sistem |
 | 4 | Berapa jumlah PO per hari atau per minggu? (INV1) | Manajemen Yuli | Terbuka | |
+| 5 | Apakah uang muka dibayar sebelum PO dikirim ke supplier (PO baru berlaku setelah uang muka lunas)? | Manajemen Yuli, finance | Terbuka | Usulan: tidak dikunci sistem; status bayar terlihat dari Finance |
 
 ## 17. Lampiran
 

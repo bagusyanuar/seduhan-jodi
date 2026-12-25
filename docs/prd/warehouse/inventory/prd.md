@@ -8,7 +8,7 @@
 | **Permukaan (app)** | `warehouse` (web) |
 | **Modul backend** | `inventory`, `procurement` |
 | **Status** | Draft |
-| **Versi** | 0.7 |
+| **Versi** | 0.8 |
 | **Pemilik area** | Developer sistem warehouse (ADR-0011) |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
@@ -26,6 +26,7 @@
 | 0.5 | 2026-12-25 | Tech lead project | INV7 dan G9 terjawab; PRD fitur `STK`; reservasi stok; mutasi dari event modul lain |
 | 0.6 | 2026-12-25 | Tech lead project | INV6 dan INV9 terjawab; PRD fitur `OPN` dan `ADJ`; event selisih opname, penyesuaian, dan waste disatukan ke `inventory.stock_moved` |
 | 0.7 | 2026-12-25 | Tech lead project | INV5 (sebagian), INV10, INV15 terjawab; PRD fitur `SUP`, `PRC`, `RCV`; spek modul `procurement` (Draft) |
+| 0.8 | 2026-12-25 | Tech lead project | INV11, INV12, INV13 terjawab; PRD fitur `SIN` dan `RTN`; uang muka di PO; area Finance warehouse dibutuhkan di fase 1 |
 
 ---
 
@@ -92,10 +93,10 @@ Siapa di Yuli yang mengelola master barang (purchasing, admin, atau staf gudang)
 | `STK` | Stok dan kartu stok | Saldo stok per lokasi, mutasi stok, kartu stok, peringatan stok minimum | `inventory` | Must | 1 | [features/stock](./features/stock/prd.md) | Developer sistem warehouse | Draft |
 | `OPN` | Stock opname | Penghitungan fisik, selisih, finalisasi, opname awal untuk saldo awal | `inventory` | Must | 1 | [features/stock-count](./features/stock-count/prd.md) | Developer sistem warehouse | Draft |
 | `ADJ` | Penyesuaian stok dan waste | Koreksi stok dengan alasan dan approval, pencatatan barang rusak atau terbuang | `inventory` | Must | 1 | [features/stock-adjustment](./features/stock-adjustment/prd.md) | Developer sistem warehouse | Draft |
-| `SIN` | Tagihan supplier | Pencatatan tagihan supplier, pencocokan dengan PO dan penerimaan, diteruskan ke Finance | `procurement` | Should | 1 | [features/supplier-invoice](./features/supplier-invoice/prd.md) | - | Direncanakan |
-| `RTN` | Retur pembelian | Pengembalian barang ke supplier dan dampaknya ke stok dan tagihan | `procurement` | Could | 1 | [features/purchase-return](./features/purchase-return/prd.md) | - | Direncanakan |
+| `SIN` | Tagihan supplier | Pencatatan tagihan supplier, pencocokan tiga arah, potong uang muka, jadwal pembayaran, diteruskan ke Finance | `procurement` | Should | 1 | [features/supplier-invoice](./features/supplier-invoice/prd.md) | Developer sistem warehouse | Draft |
+| `RTN` | Retur pembelian | Pengembalian barang ke supplier dan dampaknya ke stok dan tagihan | `procurement` | Could | 1 | [features/purchase-return](./features/purchase-return/prd.md) | Developer sistem warehouse | Draft |
 
-Modul: modul backend di `packages/go-core/modules/` (ADR-0012). Kode fitur dipakai di ID requirement `FR-WRH-INV-<FITUR>-NNN`. Prioritas `RTN` dan `SIN` bergantung pada pertanyaan INV11 dan INV12.
+Modul: modul backend di `packages/go-core/modules/` (ADR-0012). Kode fitur dipakai di ID requirement `FR-WRH-INV-<FITUR>-NNN`. Prioritas `RTN` ditinjau setelah frekuensi retur diketahui (PRD `RTN` pertanyaan 1).
 
 ## 6. Alur Utama Area
 
@@ -166,8 +167,8 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 | Stok dan kartu stok | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Stock opname | ✅ (hitung buta) | Lihat | Lihat + review | ❌ | ✅ (finalisasi) |
 | Penyesuaian stok dan waste | 🔐 | 🔐 | Lihat | ❌ (alasan ✅) | ✅ (approver) |
-| Tagihan supplier | ❌ | ❓ | ❓ | ❌ | ✅ |
-| Retur pembelian | ✅ | 🔐 | Lihat | ❌ | ✅ |
+| Tagihan supplier | ❌ | ✅ | Lihat | ❌ | ✅ (approver selisih) |
+| Retur pembelian | Serahkan barang | 🔐 | Lihat | ❌ | ✅ (approver) |
 
 
 ## 8. Data dan Integrasi
@@ -227,6 +228,7 @@ Tidak ada integrasi eksternal di fase 1.
 |---|---|---|---|
 | Dependensi | Office sistem warehouse (company, gudang, user, role) harus ada lebih dulu | Fitur inventory tidak bisa dipakai tanpa login dan lokasi | Office dikerjakan lebih dulu atau bersamaan |
 | Dependensi | Distribution memakai stok dari Inventory | Pengiriman tidak bisa mengurangi stok tanpa `STK` | `ITM` dan `STK` didahulukan |
+| Dependensi | Area Finance warehouse (hutang, pembayaran uang muka dan termin, nota retur) dibutuhkan di fase 1, karena pembayaran tidak dicatat di Inventory (INV13) | Tagihan dan retur tidak bisa diselesaikan di sistem tanpa Finance | PRD area Finance warehouse ditulis setelah Distribution |
 | Dependensi | Metode valuasi (G9) menentukan nilai stok dan HPP | Laporan nilai stok dan HPP tertunda | Konfirmasi ke owner sebelum PRD fitur `STK` difinalkan |
 | Risiko | Konversi satuan salah diatur | Stok dan nilai stok salah sejak awal | Validasi konversi saat input, audit perubahan konversi, konversi tidak bisa diubah setelah barang punya mutasi tanpa approval |
 | Risiko | Data awal tidak akurat | Selisih besar di opname pertama | Opname awal sebagai saldo awal, dilakukan tepat sebelum go-live |
@@ -248,8 +250,8 @@ Pertanyaan yang sudah ada di glossary tidak diulang: tipe barang (G7), batch dan
 | INV8 | Apakah perlu mencatat posisi barang di rak atau area gudang? | Manajemen Yuli | Terbuka | |
 | INV9 | Seberapa sering stock opname dilakukan? Apakah gudang berhenti beroperasi selama opname, atau opname dilakukan per kelompok barang? | Manajemen Yuli | Terjawab | Opname penuh dan parsial per kategori atau barang; barang yang diopname dibekukan; hitung buta (2026-12-25, `OPN`). Frekuensi opname penuh masih ditanyakan (PRD `OPN` pertanyaan 1) |
 | INV10 | Apakah penerimaan barang tanpa PO diperbolehkan? | Manajemen Yuli | Terjawab | Tidak boleh; penerimaan wajib merujuk PO disetujui, barang bonus lewat baris PO Rp0 (2026-12-25, `RCV`) |
-| INV11 | Apakah retur ke supplier sering terjadi? Bagaimana penyelesaiannya: potong tagihan, barang diganti, atau uang kembali? | Manajemen Yuli | Terbuka | |
-| INV12 | Siapa yang mencatat tagihan supplier, purchasing atau finance? Apakah tagihan dicocokkan dengan PO dan penerimaan sebelum dibayar? | Manajemen Yuli, finance | Terbuka | |
-| INV13 | Apakah ada pembelian dengan uang muka atau termin ke supplier? | Finance Yuli | Terbuka | |
+| INV11 | Apakah retur ke supplier sering terjadi? Bagaimana penyelesaiannya: potong tagihan, barang diganti, atau uang kembali? | Manajemen Yuli | Terjawab | Penyelesaian dipilih per retur (potong tagihan, ganti barang, uang kembali), disetujui owner (2026-12-25, `RTN`). Frekuensi masih ditanyakan |
+| INV12 | Siapa yang mencatat tagihan supplier, purchasing atau finance? Apakah tagihan dicocokkan dengan PO dan penerimaan sebelum dibayar? | Manajemen Yuli, finance | Terjawab | Dicatat purchasing dengan pencocokan tiga arah; selisih harga disetujui owner (2026-12-25, `SIN`) |
+| INV13 | Apakah ada pembelian dengan uang muka atau termin ke supplier? | Finance Yuli | Terjawab | Ya, ada uang muka dan pembayaran bertahap. Uang muka di PO, jadwal termin di tagihan, pembayaran dicatat di Finance (2026-12-25, `PRC`, `SIN`) |
 | INV14 | Data awal: kira-kira berapa barang dan supplier yang harus diinput, dan apakah sudah ada dalam bentuk Excel? | Manajemen Yuli | Terbuka | |
 | INV15 | Apakah harga beli dari satu supplier bisa berbeda per pembelian, dan perlu riwayat harga beli? | Manajemen Yuli | Terjawab | Ya. Riwayat harga dibentuk otomatis dari PO disetujui, harga terakhir menjadi isian awal PO (2026-12-25, `SUP`) |

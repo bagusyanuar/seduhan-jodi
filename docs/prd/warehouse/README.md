@@ -34,6 +34,7 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 | `WRH-INV-SUP` | [Supplier](./inventory/features/supplier/prd.md) | Inventory | Draft |
 | `WRH-INV-PRC` | [Purchase order](./inventory/features/purchase-order/prd.md) | Inventory | Draft |
 | `WRH-INV-RCV` | [Penerimaan barang](./inventory/features/goods-receipt/prd.md) | Inventory | Draft |
-| `WRH-INV-SIN`, `RTN` | Lihat peta fitur [PRD Inventory](./inventory/prd.md#5-peta-fitur) | Inventory | Direncanakan |
+| `WRH-INV-SIN` | [Tagihan supplier](./inventory/features/supplier-invoice/prd.md) | Inventory | Draft |
+| `WRH-INV-RTN` | [Retur pembelian](./inventory/features/purchase-return/prd.md) | Inventory | Draft |
 
 Status rinci ada di peta fitur setiap PRD area.
