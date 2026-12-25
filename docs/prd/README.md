@@ -14,7 +14,7 @@ Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.m
 |---|---|---|
 | [`overview.md`](./overview.md) | Gambaran produk, scope, stakeholder, struktur organisasi client (company, outlet, central kitchen), fase rilis | Draft |
 | [`glossary.md`](./glossary.md) | Istilah F&B, gudang, akuntansi, dan HR yang dipakai di semua area | Draft |
-| [`personas.md`](./personas.md) | Persona pengguna lintas area (kasir, waiter, supervisor, dapur, staf gudang, finance, HR, owner) | Direncanakan |
+| [`personas.md`](./personas.md) | Persona pengguna lintas area (kasir, waiter, supervisor, dapur, staf gudang, finance, HR, owner) | Draft |
 | [`integrations.md`](./integrations.md) | Alur antar area: penjualan → stok → jurnal, penerimaan barang → hutang, payroll → jurnal | Direncanakan |
 
 ## Area Produk
