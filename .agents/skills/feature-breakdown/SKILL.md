@@ -76,6 +76,7 @@ Plan the feature as **slices**: one slice = one usable piece end to end (for exa
 Use the `publish-issues` skill: write the approved plan to `.plans/<feature-id>.json`, run `scripts/publish-issues.sh` as a dry run, show the result, and run `--apply` (and `--create-labels` if needed) only after the user approves. The script creates the epic and tasks in wave order, attaches sub-issues, records native `blocked by` dependencies, and is safe to re-run.
 
 ## 8. During Implementation
+- **Board status** (GitHub Project, `.github/project.json`): pick tasks only from **Ready**. Move them with `scripts/project-status.sh <issue> "<status>"`: `In progress` when work starts (branch created), `In review` when the PR opens; the board's workflows move merged or closed items to `Done`. After a merge, run `scripts/project-status.sh --promote-ready` so tasks whose blockers are now all closed move from `Backlog` to `Ready`.
 - Before starting a task, check its blockers (section 5, start rule).
 - A new dependency found while coding is added natively and in the body, and the dependent task waits.
 - A PR that changes behavior updates the PRD, stories, or event catalog in the same PR (`docs.md`).

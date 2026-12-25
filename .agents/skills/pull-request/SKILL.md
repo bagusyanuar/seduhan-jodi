@@ -22,7 +22,8 @@ Team rules: `AGENTS.md` ("Working in a Team"). Commits first follow the `convent
 2. `gh pr create --base main --title "<title>" --body "<body>"`.
    - **Title:** Conventional Commit format, the same as the main commit when the PR has one commit (`docs(inventory): add warehouse stock feature PRD`).
    - **Body:** the template below. Fill every section or write "None"; drop `Closes` only when there is no issue.
-3. Report the PR URL.
+3. Move the closed issue on the board: `scripts/project-status.sh <issue> "In review"`.
+4. Report the PR URL.
 
 ```markdown
 ## Summary
@@ -65,7 +66,8 @@ Merge **only** when the user's own message asks to merge a specific PR number. O
    git checkout main && git pull
    git branch -d <branch>   # if it still exists locally
    ```
-4. **Report** the merge commit (`git log --oneline -1`) and that the branch was removed.
+4. **Board**: the merged issue moves to `Done` by the board workflow (set it with `scripts/project-status.sh <issue> Done` if it did not), then run `scripts/project-status.sh --promote-ready` so unblocked tasks move to `Ready`.
+5. **Report** the merge commit (`git log --oneline -1`), that the branch was removed, and any tasks promoted to Ready.
 
 ## 4. Safety
 - **Never** use `gh pr merge --admin`, disable branch protection, or merge with failing checks.

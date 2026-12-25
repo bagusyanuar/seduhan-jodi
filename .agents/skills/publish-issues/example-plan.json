@@ -1,9 +1,14 @@
 {
   "milestone": "Fase 1",
-  "labels": ["system:warehouse", "area:inventory"],
+  "labels": [
+    "system:warehouse",
+    "area:inventory"
+  ],
   "epic": {
     "title": "[Epic] WRH-INV-ITM Barang dan satuan",
-    "labels": ["priority:must"],
+    "labels": [
+      "priority:must"
+    ],
     "feature": "WRH-INV-ITM Barang dan satuan",
     "goal": "Admin can register items, units, conversions, barcodes, expiry tracking, and minimum stock so purchasing and stock features can use them.",
     "references": "- PRD: docs/prd/warehouse/inventory/features/item/prd.md\n- User stories: docs/prd/warehouse/inventory/features/item/user-stories.md\n- Module spec: docs/architecture/modules/inventory.md",
@@ -17,7 +22,8 @@
       "context": "Contract for all ITM tasks. Implements the data and permission sections of the ITM PRD.",
       "scope": "OpenAPI paths and schemas for uoms, categories, items, item UoMs, barcodes; migration plan for inventory schema; permission codes.",
       "acceptance": "- API spec merged and codegen runs\n- Design note added to the epic",
-      "blocked_by": []
+      "blocked_by": [],
+      "size": "M"
     },
     {
       "key": "uom-be",
@@ -27,7 +33,10 @@
       "scope": "inventory.uoms migration and seed, CRUD endpoints, permission inventory.uom.manage.",
       "acceptance": "US-WRH-INV-ITM-010, US-WRH-INV-ITM-011",
       "technical": "GET/POST/PATCH /uoms, migration migrations/inventory/<timestamp>_create_uoms",
-      "blocked_by": ["design"]
+      "blocked_by": [
+        "design"
+      ],
+      "size": "M"
     },
     {
       "key": "uom-fe",
@@ -36,7 +45,10 @@
       "context": "Implements FR-WRH-INV-ITM-011 screens.",
       "scope": "List, create, edit, deactivate units against the mock repository (MOCK_FLAGS on).",
       "acceptance": "US-WRH-INV-ITM-010, US-WRH-INV-ITM-011 (with mock data)",
-      "blocked_by": ["design"]
+      "blocked_by": [
+        "design"
+      ],
+      "size": "M"
     },
     {
       "key": "uom-int",
@@ -45,7 +57,11 @@
       "context": "Switch the unit screens from mock to the real API.",
       "scope": "Flip the MOCK_FLAGS entry, fix contract gaps, end-to-end check.",
       "acceptance": "US-WRH-INV-ITM-010, US-WRH-INV-ITM-011 against the real API",
-      "blocked_by": ["uom-be", "uom-fe"]
+      "blocked_by": [
+        "uom-be",
+        "uom-fe"
+      ],
+      "size": "S"
     },
     {
       "key": "category-fs",
@@ -54,7 +70,11 @@
       "context": "Implements FR-WRH-INV-ITM-010. Small slice, one task.",
       "scope": "inventory.item_categories migration, endpoints, and settings page.",
       "acceptance": "US-WRH-INV-ITM-012",
-      "blocked_by": ["design"]
+      "blocked_by": [
+        "design"
+      ],
+      "size": "S"
     }
-  ]
+  ],
+  "iteration": "Sprint 1"
 }
