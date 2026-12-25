@@ -16,7 +16,7 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 |---|---|---|---|---|---|
 | Office | [`office/`](./office/prd.md) | `OFC` | `org` | [`org.md`](../../architecture/modules/org.md) | Draft |
 | Inventory | [`inventory/`](./inventory/prd.md) | `INV` | `inventory`, `procurement` | [`inventory.md`](../../architecture/modules/inventory.md) (Draft), [`procurement.md`](../../architecture/modules/procurement.md) (Draft) | Draft |
-| Distribution | `distribution/` | `DST` | `distribution` | Tidak ada (khusus sistem ini) | Direncanakan |
+| Distribution | [`distribution/`](./distribution/prd.md) | `DST` | `distribution` | Tidak ada (khusus sistem ini) | Draft |
 | Finance | `finance/` | `FIN` | `finance` | `finance.md` (direncanakan) | Direncanakan |
 
 ## Fitur

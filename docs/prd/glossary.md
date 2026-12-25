@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.9 |
+| **Versi** | 0.10 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -22,6 +22,7 @@
 | 0.7 | 2026-12-25 | Tech lead project | G8 terjawab sebagian (kadaluarsa opsional per barang) |
 | 0.8 | 2026-12-25 | Tech lead project | G9 terjawab untuk sistem warehouse; istilah stok direservasi dan stok tersedia |
 | 0.9 | 2026-12-25 | Tech lead project | Istilah uang muka pembelian, pencocokan tiga arah, jadwal pembayaran, nota retur, selisih harga beli |
+| 0.10 | 2026-12-25 | Tech lead project | G17 dan G18 terjawab (PRD Distribution); piutang dan pembayaran customer pindah ke Finance; istilah konfirmasi diterima |
 
 ---
 
@@ -251,8 +252,9 @@ flowchart LR
 | **Pengiriman barang** | Pengiriman barang dari gudang Yuli ke customer. Mengurangi stok Yuli | `distribution.shipments` | Delivery (itu tipe order POS), DO | Usulan |
 | **Surat jalan** | Dokumen cetak yang menyertai pengiriman barang | dokumen dari `shipment` | Delivery order | Usulan |
 | **Invoice penjualan** | Tagihan Yuli ke customer atas barang yang dikirim. Menjadi piutang di Yuli | `distribution.sales_invoices` | Faktur, nota | Usulan |
-| **Piutang customer** | Tagihan Yuli yang belum dibayar customer | `receivable` | AR | Usulan |
-| **Pembayaran customer** | Pembayaran dari customer atas invoice penjualan | `distribution.customer_payments` | Pelunasan (itu istilah POS) | Usulan |
+| **Piutang customer** | Tagihan Yuli yang belum dibayar customer. Dicatat di Finance dari invoice penjualan | `receivable` (modul `finance`) | AR | Usulan |
+| **Pembayaran customer** | Pembayaran dari customer atas invoice penjualan. Dicatat di Finance | modul `finance` | Pelunasan (itu istilah POS) | Usulan |
+| **Konfirmasi diterima** | Pencatatan hasil pengiriman di sisi customer: jumlah diterima baik, rusak, dan kurang, dengan tanggal dan nama penerima. Invoice ditagih dari jumlah diterima baik | `delivered_qty`, `damaged_qty`, `short_qty` | POD | Usulan |
 | **Daftar harga** | Harga jual Yuli per barang, bisa berbeda per customer atau kelompok customer. Seduhan Jodi mendapat perlakuan harga khusus | `distribution.price_lists` | Pricelist | Usulan |
 | **Termin pembayaran** | Jangka waktu bayar invoice, misalnya tunai atau 30 hari | `payment_terms` | TOP | Konfirmasi |
 | **Batas kredit** | Nilai piutang maksimal yang diizinkan untuk satu customer | `credit_limit` | Plafon | Konfirmasi |
@@ -378,5 +380,5 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G14 | Status kerja karyawan apa saja yang ada, dan apakah karyawan bisa bekerja di lebih dari satu outlet? | Status kerja, penempatan | HR | Terbuka | |
 | G15 | Komponen gaji apa saja yang dipakai (tunjangan, uang makan, lembur, potongan terlambat, BPJS, PPh 21, THR, kasbon)? | Komponen gaji, lembur, BPJS, PPh 21, THR, kasbon | HR | Terbuka | |
 | G16 | Aturan absensi: radius geofence, toleransi terlambat, dan jenis izin apa saja? | Geofence, terlambat, izin | HR | Terbuka | |
-| G17 | Apakah Yuli memakai daftar harga, termin pembayaran, dan batas kredit per customer? | Daftar harga, termin pembayaran, batas kredit | DST | Terbuka | |
-| G18 | Bagaimana penanganan barang rusak atau kurang saat pengiriman Yuli: retur, potong invoice, atau kirim ulang? | Retur penjualan B2B, penerimaan barang | DST, INV | Terbuka | |
+| G17 | Apakah Yuli memakai daftar harga, termin pembayaran, dan batas kredit per customer? | Daftar harga, termin pembayaran, batas kredit | DST | Terjawab | Ya: harga standar + daftar harga khusus per customer, termin per customer, batas kredit dengan approval owner (2026-12-25, PRD Distribution) |
+| G18 | Bagaimana penanganan barang rusak atau kurang saat pengiriman Yuli: retur, potong invoice, atau kirim ulang? | Retur penjualan B2B, penerimaan barang | DST, INV | Terjawab | Dipilih per kasus: invoice dari jumlah diterima baik, barang rusak dibawa kembali lewat retur penjualan, barang kurang dikirim ulang atau tidak ditagih (2026-12-25, PRD Distribution) |

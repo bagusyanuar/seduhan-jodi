@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -17,6 +17,7 @@
 | 0.2 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): alur dalam tiap sistem, alur Seduhan Jodi ke Yuli menjadi manual di fase awal dan lewat API/webhook di fase 2, laporan gabungan owner ke fase 2 |
 | 0.3 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 | 0.4 | 2026-12-25 | Tech lead project | Event alur 5.3 disatukan menjadi `inventory.stock_moved` |
+| 0.5 | 2026-12-25 | Tech lead project | Piutang dan pembayaran customer Yuli dicatat di Finance, bukan Distribution (PRD Distribution) |
 
 ---
 
@@ -76,7 +77,7 @@ Baris memicu, kolom terdampak. Nomor merujuk alur di bagian 4 sampai 7.
 
 | ID | Aturan |
 |---|---|
-| BR-SYS-001 | **Setiap data punya satu pemilik.** Stok hanya diubah Inventory, jurnal hanya dibuat Finance, piutang customer Yuli hanya di Distribution. Area lain memicu perubahan lewat event, tidak mengubah data area lain secara langsung (ADR-0002). |
+| BR-SYS-001 | **Setiap data punya satu pemilik.** Stok hanya diubah Inventory, jurnal hanya dibuat Finance, piutang dan pembayaran (customer maupun supplier) hanya di Finance, invoice penjualan Yuli hanya di Distribution. Area lain memicu perubahan lewat event, tidak mengubah data area lain secara langsung (ADR-0002). |
 | BR-SYS-002 | **Efek lintas area tidak instan.** Stok dan jurnal diperbarui beberapa saat setelah kejadian. Layar yang menampilkan hasilnya menunjukkan bila masih ada proses yang tertunda. |
 | BR-SYS-003 | **Efek lintas sistem selalu berupa draft.** Setelah integrasi fase 2, kejadian di satu sistem tidak pernah langsung mengubah stok atau pembukuan sistem lain. Hasilnya draft yang dikonfirmasi orang di sistem tujuan (ADR-0010). |
 | BR-SYS-004 | **Tanggal mengikuti kejadian bisnis, bukan waktu sync.** Penjualan yang terjadi offline dan baru terkirim keesokan hari tetap tercatat di stok dan jurnal pada hari bisnis saat penjualan terjadi. |
@@ -247,15 +248,15 @@ sequenceDiagram
     WY->>WY: Stok gudang berkurang
     D->>FY: Invoice penjualan
     FY->>FY: Pendapatan, HPP, piutang customer
-    D->>FY: Pembayaran customer dicatat
+    FY->>FY: Pembayaran customer dicatat
     FY->>FY: Piutang berkurang, kas atau bank bertambah
 ```
 
 | Area | Hasil |
 |---|---|
-| Distribution | Sales order, pengiriman, invoice penjualan, piutang customer, pembayaran customer |
+| Distribution | Sales order, pengiriman, konfirmasi diterima, invoice penjualan |
 | Inventory Yuli | Stok gudang berkurang saat pengiriman |
-| Finance Yuli | Pendapatan, HPP, piutang, penerimaan pembayaran |
+| Finance Yuli | Pendapatan, HPP, piutang customer, pembayaran customer |
 
 **Event usulan:** `distribution.sales_order_confirmed`, `distribution.shipment_dispatched`, `distribution.sales_invoice_issued`, `distribution.customer_payment_recorded`.
 
