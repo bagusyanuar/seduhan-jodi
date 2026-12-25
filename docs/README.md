@@ -1,6 +1,6 @@
 # Dokumentasi Seduhan Jodi
 
-Pusat dokumentasi untuk **Seduhan Jodi**, sistem ERP untuk bisnis F&B: POS, Office, Finance, HRIS, Warehouse, dan Distribution. Sistem melayani dua company milik owner yang sama: Seduhan Jodi (kafe) dan Yuli (distributor B2B).
+Pusat dokumentasi untuk **Seduhan Jodi**, sistem ERP untuk bisnis F&B: POS, Office, Finance, HRIS, Warehouse, dan Distribution. Owner menjalankan dua bisnis dengan dua sistem terpisah dari satu kode (ADR-0010): Yuli (distributor B2B, dikerjakan lebih dulu) dan Seduhan Jodi (kafe).
 
 Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap perubahan requirement atau keputusan teknis ditulis di sini dan direview lewat pull request, sehingga riwayatnya selalu bisa dilacak.
 
@@ -36,11 +36,11 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 
 | Bagian | Stack | Keterangan |
 |---|---|---|
-| Backend cloud | Go (Fiber, GORM, PostgreSQL) | Modular monolith (`apps/api`) dan background worker (`apps/worker`). Lihat ADR-0002 |
-| Database | PostgreSQL | Satu database, schema dan migration per modul. Lihat ADR-0008 |
+| Backend cloud | Go (Fiber, GORM, PostgreSQL) | Modular monolith (`apps/api`) dan background worker (`apps/worker`), satu kode yang di-deploy terpisah untuk sistem Yuli dan sistem Seduhan Jodi. Lihat ADR-0002 dan ADR-0010 |
+| Database | PostgreSQL | Satu database per sistem (Yuli dan Seduhan Jodi), schema dan migration per modul. Lihat ADR-0008 dan ADR-0010 |
 | POS, KDS, ESS | Flutter | Aplikasi tablet Android dan iPad. Lihat ADR-0003 |
 | Offline-first POS | PowerSync | Sync Postgres ke SQLite di setiap tablet, upload lewat Go API. Lihat ADR-0004 |
-| Backoffice | SvelteKit | Office, Finance, Warehouse, Distribution, dan admin HRIS |
+| Aplikasi web | SvelteKit | `warehouse` untuk sistem Yuli (Warehouse, Distribution, Finance, Office) dan backoffice sistem Seduhan Jodi (POS, Warehouse, Finance, HRIS, Office). Lihat ADR-0006 dan ADR-0010 |
 | Monorepo | pnpm workspace + Turborepo | Ditambah `go.mod`/`go.work` untuk Go dan pub workspace untuk Dart. Lihat ADR-0001 |
 | Kontrak API | OpenAPI | Satu spec, di-generate ke server Go, client TypeScript, dan client Dart |
 
