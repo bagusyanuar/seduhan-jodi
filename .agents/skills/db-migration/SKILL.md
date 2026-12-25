@@ -98,7 +98,7 @@ Old API versions and **old POS app versions** keep running during a rollout.
 - **PowerSync-replicated tables:** check sync rules and the currently released POS version (`offline-sync.md`).
 
 ## 7. Running Migrations
-The `cmd/migrate` runner applies the modules **enabled for the current deployment** (ADR-0010), in order: `org`, `catalog`, `sales`, `inventory`, `procurement`, `distribution`, `finance`, `hr`. The Yuli deployment runs `org`, `inventory`, `procurement`, `distribution`, `finance`; the Seduhan Jodi deployment runs `org`, `catalog`, `sales`, `inventory`, `procurement`, `finance`, `hr`. Each deployment migrates its own database. For each it calls golang-migrate with the module folder and `x-migrations-table=schema_migrations_<module>`.
+Migrations live in `packages/go-core/migrations/<module>/`. Each system app's `cmd/migrate` runner applies the modules listed in its `internal/bootstrap/modules.go` (ADR-0012), in that order, `org` first: `apps/warehouse-api` runs `org`, `inventory`, `procurement`, `distribution` (and `finance` once added); `apps/cafe-api` runs `org`, `catalog`, `sales`, `inventory`, `procurement`, `hr` (and `finance`). Each system migrates its own database. For each it calls golang-migrate with the module folder and `x-migrations-table=schema_migrations_<module>`.
 
 ```bash
 make migrate-up                          # all modules, in order

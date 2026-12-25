@@ -23,11 +23,11 @@ description: >-
 
 | Area | Scope format | Examples |
 |---|---|---|
-| Go backend module | `api/<module>` | `api/sales`, `api/inventory` |
-| Go platform/shared | `api/platform`, `api/pkg`, `api/bootstrap` | |
-| Worker | `worker/<module>` | `worker/finance` |
+| Go backend module (`packages/go-core/modules`) | `api/<module>` | `api/sales`, `api/inventory` |
+| Go shared foundation | `go-core/pkg`, `go-core/platform` | |
+| System backend app | `warehouse-api`, `cafe-api` | `warehouse-api` |
 | Flutter app | `pos`, `kds`, `ess` (optionally `pos/<feature>`) | `pos/payment` |
-| Backoffice | `backoffice` (optionally `backoffice/<module>`) | `backoffice/finance` |
+| Web apps | `warehouse`, `backoffice` (optionally `<app>/<module>`) | `warehouse/procurement` |
 | Shared packages | `ui`, `api-client`, `dart-<name>` | |
 | Contract | `api-spec` | |
 | Database | `migrations` | |

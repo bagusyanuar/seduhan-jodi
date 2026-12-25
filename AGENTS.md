@@ -9,7 +9,7 @@ Seduhan Jodi is an ERP for an F&B owner with **two separate systems** in one mon
 | Part | Stack | Location (planned) | Decision |
 |---|---|---|---|
 | Monorepo | pnpm workspace + Turborepo (+ `go.mod`, Dart pub workspace) | root | [ADR-0001](docs/architecture/adr/0001-monorepo-pnpm-turborepo.md) |
-| Backend | Go modular monolith: Fiber v3, GORM, PostgreSQL, golang-migrate, Zap | API + worker binaries | [ADR-0002](docs/architecture/adr/0002-go-modular-monolith.md) |
+| Backend | Go modular monolith: Fiber v3, GORM, PostgreSQL, golang-migrate, Zap. One thin app per system plus a shared Go module, joined by `go.work` | `apps/warehouse-api` (Yuli), `apps/cafe-api` (Seduhan Jodi, name pending), `packages/go-core` (shared `pkg/`, `platform/`, `modules/`, `migrations/`) | [ADR-0002](docs/architecture/adr/0002-go-modular-monolith.md), [ADR-0012](docs/architecture/adr/0012-backend-apps-per-system-and-go-core.md) |
 | Database | One PostgreSQL database, one schema per module, migrations per module (own version table, timestamped) | `migrations/<module>/` | [ADR-0008](docs/architecture/adr/0008-database-and-migration-strategy.md) |
 | Flutter apps | Flutter, Riverpod, Drift + PowerSync, `S` UI kit: POS + KDS (tablet landscape), ESS (phone portrait) | `apps/pos`, `apps/kds`, `apps/ess`, `packages/dart/*` | [ADR-0003](docs/architecture/adr/0003-flutter-for-tablet-apps.md), [ADR-0007](docs/architecture/adr/0007-flutter-app-stack.md) |
 | Offline-first POS | PowerSync (Postgres to SQLite on each tablet, uploads via Go API) | - | [ADR-0004](docs/architecture/adr/0004-powersync-offline-first-pos.md) |
@@ -17,9 +17,9 @@ Seduhan Jodi is an ERP for an F&B owner with **two separate systems** in one mon
 | API contract | Single OpenAPI spec, codegen to Go, TypeScript, Dart | `api-spec/` | - |
 | Docs | Markdown + Mermaid, written in Indonesian | `docs/` | - |
 
-Backend modules: `sales`, `catalog`, `inventory`, `procurement`, `distribution`, `finance`, `hr`, `org`. One Go codebase is deployed twice, each deployment with its **own database** and its own set of enabled modules: Yuli (`org`, `inventory`, `procurement`, `distribution`, `finance`) and Seduhan Jodi (`org`, `catalog`, `sales`, `inventory`, `procurement`, `finance`, `hr`). The two systems are not connected yet; integration comes later through APIs or webhooks, never a shared database ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md)).
+Backend modules (in `packages/go-core/modules/`): `org`, `catalog`, `sales`, `inventory`, `procurement`, `distribution`, `finance`, `hr`. Each system has its **own backend app, database, and deployment**, and imports only the modules it uses: `apps/warehouse-api` (Yuli: `org`, `inventory`, `procurement`, `distribution`, later `finance`) and `apps/cafe-api` (Seduhan Jodi: `org`, `catalog`, `sales`, `inventory`, `procurement`, `hr`, later `finance`). The two systems are not connected yet; integration comes later through APIs or webhooks, never a shared database ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md), [ADR-0012](docs/architecture/adr/0012-backend-apps-per-system-and-go-core.md)).
 
-**Go path convention:** Go paths in rules and skills (`cmd/`, `internal/`, `pkg/`, `migrations/`) are relative to the Go module root, whose exact location is finalized at scaffold time. `<go-module>` in code samples means the module path from `go.mod`.
+**Go path convention:** Go paths in rules and skills such as `modules/`, `pkg/`, `platform/`, and `migrations/` are relative to `packages/go-core/`; `cmd/` and `internal/bootstrap/` are relative to a system app (`apps/warehouse-api/` or `apps/cafe-api/`). `<go-core>` in code samples means the module path `github.com/bagusyanuar/seduhan-jodi/packages/go-core`. See `go-architecture.md` section 1.
 
 ## Working in a Team
 
@@ -29,8 +29,8 @@ Several developers work in this repo in parallel, split per application, each fu
 - **Progress is not tracked in repo files.** Status lives in GitHub Issues and Projects. Never create shared roadmap or progress files that every session edits.
 - **Branches and PRs:** short-lived branches named `<type>/<app-or-module>/<topic>` (e.g. `feat/pos/split-bill`, `fix/api-sales/upload-idempotency`), rebased on `main`, one feature per PR, linked to its issue (`Closes #123`), reviewed by another developer. Never push directly to `main`.
 - **Personal notes and session context** go in gitignored local files (`CLAUDE.local.md` for Claude Code), never in committed files.
-- **Stay in your lane:** changes to a backend module, migration folder, or shared package owned by someone else go through a PR reviewed by its owner (CODEOWNERS).
-- **Conflict hotspots are designed out:** migrations per module with timestamps, bootstrap file per module, generated clients not committed, requirement IDs numbered per module. Keep it that way.
+- **Stay in your lane:** changes to a backend module, migration folder, or shared package owned by someone else go through a PR reviewed by its owner (CODEOWNERS). Ownership per system and the shared foundation built first are in [ADR-0011](docs/architecture/adr/0011-team-split-and-module-ownership.md).
+- **Conflict hotspots are designed out:** migrations per module with timestamps, each module registering itself (`module.go`), generated clients not committed, requirement IDs numbered per module. Keep it that way.
 
 ## Critical Instructions
 
@@ -74,7 +74,7 @@ Backoffice: `feature-architecture`, `api-integration`, `superforms`, `tanstack-s
 UI/UX: `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`
 Flutter: `flutter-scaffold-feature`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-feature-testing`, `flutter-build-check`, `bento-grid-ui` (ESS)
 
-Planned: `go-pkg-utils` (once `pkg/` exists), hardware printing skill (after printer model is chosen), `fnb-pricing`, F&B domain vocabulary rule (after `docs/prd/glossary.md`), brand style (after client identity).
+Planned: `go-pkg-utils` (once `pkg/` exists; the package list is in `go-architecture.md` section 4), hardware printing skill (after printer model is chosen), `fnb-pricing`, F&B domain vocabulary rule (after `docs/prd/glossary.md`), brand style (after client identity).
 
 ## Docs Index
 

@@ -34,9 +34,9 @@ import (
     "context"
     "testing"
 
-    "<go-module>/internal/modules/user/domain"
-    "<go-module>/internal/modules/user/usecase"
-    "<go-module>/pkg/response"
+    "<go-core>/modules/user/domain"
+    "<go-core>/modules/user/usecase"
+    "<go-core>/pkg/response"
     "github.com/stretchr/testify/assert"
     "go.uber.org/zap"
 )

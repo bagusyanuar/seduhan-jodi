@@ -17,7 +17,7 @@ Rules this recipe applies (read them, do not restate them in code comments): `go
 3. Decide whether the entity is **created on tablets** (synced via PowerSync). If yes, it accepts client-generated IDs and needs an idempotent upload path (`offline-sync.md`).
 4. If the endpoint is new or changes the contract, follow the `add-endpoint` skill (spec first).
 
-## 1. Domain (`internal/modules/<module>/domain/`)
+## 1. Domain (`modules/<module>/domain/`)
 - `<entity>.go`: entity struct with UUID v7 `ID`, scope field, business fields, audit fields; constructor `New<Entity>(...)`.
   - Money: `money.Money`. Quantities: `decimal.Decimal`.
   - Client-created entities: constructor accepts an optional ID and generates UUID v7 only when empty.
@@ -29,21 +29,21 @@ Rules this recipe applies (read them, do not restate them in code comments): `go
 - `events.go` (if the module publishes): event type constants and payload structs, e.g. `const EventOrderPaid = "sales.order_paid"`.
 - **No Fiber or GORM imports.**
 
-## 2. Usecase (`internal/modules/<module>/usecase/`)
+## 2. Usecase (`modules/<module>/usecase/`)
 - `<entity>_usecase.go`: `New<Entity>Usecase(repo domain.<Entity>Repository, ..., log *zap.Logger)`.
 - Enforce business rules (cite BR IDs in test names, not in comments everywhere).
 - Read other modules only through their domain interfaces; batch with `GetByIDs`.
 - State change + outbox event in **one transaction** (`pkg/trx`), never a direct call that changes another module.
 - Idempotent create for client-generated IDs: an existing ID with the same payload returns success, not a duplicate.
 
-## 3. Infrastructure (`internal/modules/<module>/infrastructure/`)
+## 3. Infrastructure (`modules/<module>/infrastructure/`)
 - `<entity>_model.go`: `<Entity>Model` with explicit `column:` tags, `TableName()` returning `"<schema>.<table>"`, mappers `ToDomain()` and `<Entity>ModelFromDomain()`.
 - `<entity>_repository.go`: unexported `<entity>Repository` implementing the interface.
   - `db.WithContext(ctx)` everywhere; scope filter on every query.
   - Translate `gorm.ErrRecordNotFound` to the domain sentinel.
   - `List`: `Count` then paginated query with explicit columns.
 
-## 4. Delivery (`internal/modules/<module>/delivery/`)
+## 4. Delivery (`modules/<module>/delivery/`)
 - `<entity>_dto.go`: request DTOs with `validate:` tags, response DTOs. Use the generated server types from `api-spec/` when available.
 - `<entity>_handler.go`:
   1. `c.Bind().Body(&req)` → 400 `INVALID_BODY`
@@ -55,20 +55,20 @@ Rules this recipe applies (read them, do not restate them in code comments): `go
 - Event consumers for events from other modules: `<event>_consumer.go`, idempotent via processed events.
 
 ## 5. Migration (`db-migration` skill)
-- New module: create `migrations/<module>/` whose first migration creates the schema, and add the module to the `cmd/migrate` runner list.
+- New module: create `migrations/<module>/` whose first migration creates the schema. The module is migrated by every system app whose `internal/bootstrap/modules.go` lists it.
 - Create the table in the module's folder (timestamped file) and schema, with scope column, indexes leading with the scope column, and partial unique indexes for soft delete.
 - Seed permission codes (`<module>.view/create/update/delete` plus domain actions) with `ON CONFLICT (code) DO NOTHING`; remove them in `.down.sql`.
 
-## 6. Wire in Bootstrap (`internal/bootstrap/<module>.go`)
-Each module has its own registration file; never add another module's wiring to it.
+## 6. Register the Module (`modules/<module>/module.go`)
+Each module wires itself; never add another module's wiring to it. Then add the module's register call to `internal/bootstrap/modules.go` of each system app that uses it (`apps/warehouse-api`, `apps/cafe-api`).
 ```go
 <module>Repo := <module>infra.New<Entity>Repository(db)
 <module>UC := <module>usecase.New<Entity>Usecase(<module>Repo, outbox, log)
 <module>delivery.New<Entity>Handler(api, <module>UC, jwtManager, rbacUC)
 ```
-Register event consumers in the worker bootstrap.
+Register event consumers in the module's `RegisterConsumers`, called by the system app's worker.
 
 ## 7. Finish
 - Tests per `go-test-generator` (usecase table-driven tests at minimum, including scope and idempotency cases).
-- `go build ./... && go vet ./... && go test ./...`
+- From the repo root: `go build ./... && go vet ./... && go test ./...` for `packages/go-core` and every system app that uses the module.
 - Update `docs/architecture/modules-and-events.md` if events were added.

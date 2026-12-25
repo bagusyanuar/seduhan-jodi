@@ -9,7 +9,7 @@ paths:
 
 # Data Modeling
 
-## 1. Domain Entities (`internal/modules/<module>/domain/`)
+## 1. Domain Entities (`modules/<module>/domain/`)
 - No GORM imports or `gorm:"..."` tags in domain.
 - **Primary keys: UUID v7** (string), generated in constructors with `uuid.Must(uuid.NewV7()).String()` (`github.com/google/uuid`).
 - **Client-generated IDs:** entities created on tablets (orders, order operations, payments, shifts) accept an ID supplied by the client; generate one only when empty.
@@ -43,7 +43,7 @@ func NewMenuItem(companyID, name string, price money.Money) *MenuItem {
 }
 ```
 
-## 2. GORM Models (`internal/modules/<module>/infrastructure/`)
+## 2. GORM Models (`modules/<module>/infrastructure/`)
 - File `<entity>_model.go`, struct `<Entity>Model`, explicit `column:` tags and SQL types.
 - `TableName()` returns the **schema-qualified** name: `"catalog.menu_items"`.
 - Bidirectional mappers: `(m *<Entity>Model) ToDomain() *domain.<Entity>` and `<Entity>ModelFromDomain(e *domain.<Entity>) *<Entity>Model`.
