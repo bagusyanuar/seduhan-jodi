@@ -24,7 +24,7 @@ Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.m
 | Area | Folder | Kode area | Sistem | Permukaan (app) | Modul backend | Status |
 |---|---|---|---|---|---|---|
 | POS | [`pos/`](./pos/) | `POS` | Seduhan Jodi | `pos` (tablet), `kds`, laporan dan menu di backoffice Seduhan Jodi | `sales`, `catalog` | Direncanakan |
-| Warehouse | [`warehouse/`](./warehouse/) | `WH` | Keduanya | `warehouse` (Yuli), backoffice Seduhan Jodi | `inventory`, `procurement` | Direncanakan |
+| Warehouse | [`warehouse/`](./warehouse/prd.md) | `WH` | Keduanya | `warehouse` (Yuli), backoffice Seduhan Jodi | `inventory`, `procurement` | Draft |
 | Distribution | [`distribution/`](./distribution/) | `DST` | Yuli | `warehouse` | `distribution` | Direncanakan |
 | Finance | [`finance/`](./finance/) | `FIN` | Keduanya | `warehouse` (Yuli), backoffice Seduhan Jodi | `finance` | Direncanakan |
 | HRIS | [`hris/`](./hris/) | `HR` | Seduhan Jodi (Yuli diputuskan nanti) | backoffice Seduhan Jodi (admin), `ess` (ponsel karyawan) | `hr` | Direncanakan |

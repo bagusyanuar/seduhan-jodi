@@ -67,7 +67,8 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 - [x] `prd/`: overview, glossary, persona, integrasi antar area (draft)
 - [x] `architecture/adr/`: ADR awal (monorepo, Go modular monolith, Flutter, PowerSync, konfigurasi AI agent)
 - [ ] `architecture/`: overview sistem, modul dan event
-- [ ] `prd/pos/`: PRD POS (fase 1)
+- [ ] `prd/warehouse/` dan `prd/distribution/`: PRD sistem Yuli (fase 1, Warehouse dalam draft)
+- [ ] `prd/pos/`: PRD POS (sistem Seduhan Jodi)
 - [ ] `guides/`: setup lokal dan konvensi
 - [ ] `api/`: konvensi API
 - [ ] `operations/`: setup hardware outlet
