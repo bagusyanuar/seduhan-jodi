@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed |
+| **Status** | Accepted |
 | **Tanggal** | 2026-12-25 |
 | **Pengambil keputusan** | Tech lead project |
 | **Dikonsultasikan ke** | Owner (konfirmasi struktur bisnis) |
@@ -20,6 +20,10 @@ Draft awal overview menganggap gudang pusat sebagai unit internal Seduhan Jodi (
 - Yuli menjual ke outlet Seduhan Jodi **dan ke cafe lain** di luar grup. Untuk saat ini penjualannya hanya B2B, tanpa POS atau toko eceran.
 - Yuli punya barang yang tidak dipakai Seduhan Jodi, misalnya bahan yang hanya dibeli cafe lain.
 - Seduhan Jodi juga membeli dari supplier lain selain Yuli.
+- Pembelian Seduhan Jodi dilakukan **di setiap outlet**. Barang dikirim ke dan disimpan di outlet masing-masing. Seduhan Jodi tidak punya gudang sendiri.
+- Owner menegaskan data dan pembukuan kedua bisnis **tidak boleh dicampur**, karena manajemennya berbeda.
+- Yuli memberi **perlakuan harga khusus** untuk Seduhan Jodi.
+- Karyawan kedua bisnis direncanakan memakai **satu HRIS**, dikelola **satu tim HR**.
 
 Owner ingin keduanya dikelola di sistem yang sama dan bisa melihat gambaran gabungan. Manajemen masing-masing bisnis hanya boleh melihat datanya sendiri.
 
@@ -80,8 +84,9 @@ Kami memilih **Opsi 4: satu database, multi-company, master barang per company d
 
 - `inventory.items` dimiliki satu company: `UNIQUE (company_id, code)`. Tidak ada master barang bersama.
 - Seduhan Jodi mencatat Yuli sebagai supplier biasa di `procurement.suppliers`, dengan `linked_company_id` menunjuk company Yuli.
+- Purchase order dan penerimaan barang membawa `location_id` tujuan: outlet pemesan untuk Seduhan Jodi, gudang untuk Yuli. Setiap outlet Seduhan Jodi memesan dan menerima barangnya sendiri.
 - `procurement.supplier_items` memetakan barang Seduhan Jodi ke barang supplier: satuan beli, faktor konversi ke satuan dasar (`NUMERIC(14,4)`), dan harga beli terakhir. Untuk supplier yang terhubung, mapping menyimpan `linked_item_id` (ID barang di company Yuli) sebagai referensi ID tanpa foreign key.
-- Yuli mencatat Seduhan Jodi sebagai customer biasa, dengan `linked_company_id` menunjuk company Seduhan Jodi.
+- Yuli mencatat Seduhan Jodi sebagai customer biasa, dengan `linked_company_id` menunjuk company Seduhan Jodi. Setiap outlet Seduhan Jodi menjadi alamat kirim customer itu, dan harga khusus untuk Seduhan Jodi diatur lewat daftar harga per customer.
 
 ### Lokasi stok
 
@@ -118,8 +123,13 @@ sequenceDiagram
 
 ### Pembukuan
 
-- Jurnal dan laporan keuangan per company. Penjualan Yuli ke Seduhan Jodi menjadi pendapatan dan piutang di Yuli, dan menjadi pembelian dan hutang di Seduhan Jodi.
+- Pembukuan kedua company **tidak dicampur**. Jurnal dan laporan keuangan per company, masing-masing dengan COA sendiri. Penjualan Yuli ke Seduhan Jodi menjadi pendapatan dan piutang di Yuli, dan menjadi pembelian dan hutang di Seduhan Jodi.
 - Laporan gabungan owner mengeliminasi transaksi antar company. Detailnya ditetapkan di PRD Finance.
+
+### HRIS
+
+- Satu HRIS (modul `hr`) untuk karyawan kedua company. Setiap karyawan tercatat di satu company (`company_id`), dan payroll dijalankan per company sehingga jurnal beban gaji masuk ke pembukuan company masing-masing.
+- Satu tim HR memegang kedua company, dengan role HRIS yang diberikan secara eksplisit di masing-masing company.
 
 ## Konsekuensi
 
@@ -134,7 +144,7 @@ sequenceDiagram
 ### Negatif / Trade-off
 
 - Scope bertambah: satu modul dan satu area produk baru.
-- Mapping barang supplier harus dipelihara oleh purchasing Seduhan Jodi.
+- Mapping barang Seduhan Jodi ke barang Yuli harus dipelihara di Seduhan Jodi.
 - Setiap query wajib membatasi `company_id`. Kebocoran data antar company lebih berbahaya daripada antar outlet karena manajemennya berbeda.
 - Draft dari event menambah satu langkah konfirmasi, sebagai ganti input ulang.
 
@@ -152,7 +162,7 @@ sequenceDiagram
 - [ ] Revisi overview, glossary, dan personas untuk dua company dan area Distribution
 - [ ] Perbarui rule `multi-outlet.md` (scope company), `AGENTS.md`, dan skill `db-migration` (modul `distribution`)
 - [ ] Tambahkan kode area `DST` ke konvensi ID dan skill `new-prd`
-- [ ] Konfirmasi ke owner: apakah Yuli badan usaha terpisah dengan pembukuan dan pajak sendiri
+- [x] Konfirmasi ke owner: pembukuan Yuli dan Seduhan Jodi dipisah (dijawab 2026-12-25)
 - [ ] PRD area Distribution
 - [ ] Katalog event lintas company di `docs/architecture/modules-and-events.md`
 
