@@ -64,7 +64,7 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 
 - [x] `docs/README.md`: peta dokumentasi (dokumen ini)
 - [x] `templates/`: template PRD, ADR, dan user story
-- [ ] `prd/`: overview, glossary, persona, integrasi antar area
+- [x] `prd/`: overview, glossary, persona, integrasi antar area (draft)
 - [x] `architecture/adr/`: ADR awal (monorepo, Go modular monolith, Flutter, PowerSync, konfigurasi AI agent)
 - [ ] `architecture/`: overview sistem, modul dan event
 - [ ] `prd/pos/`: PRD POS (fase 1)

@@ -17,7 +17,7 @@ Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.m
 | [`overview.md`](./overview.md) | Gambaran produk, scope, stakeholder, struktur organisasi client (Seduhan Jodi, Yuli, outlet), fase rilis | Draft |
 | [`glossary.md`](./glossary.md) | Istilah F&B, gudang, akuntansi, dan HR yang dipakai di semua area | Draft |
 | [`personas.md`](./personas.md) | Persona pengguna lintas area (kasir, waiter, supervisor, dapur, outlet manager, staf gudang dan admin penjualan Yuli, purchasing, finance, HR, owner) | Draft |
-| [`integrations.md`](./integrations.md) | Alur antar area: penjualan → stok → jurnal, penerimaan barang → hutang, payroll → jurnal | Direncanakan |
+| [`integrations.md`](./integrations.md) | Alur antar area: penjualan → stok → jurnal, penerimaan barang → hutang, payroll → jurnal, dan alur antar company Seduhan Jodi dan Yuli | Draft |
 
 ## Area Produk
 
