@@ -34,7 +34,7 @@ Perilaku modul `packages/go-core` yang sama di kedua sistem ada di [`../architec
 | Spek | Modul | Status |
 |---|---|---|
 | [`org.md`](../architecture/modules/org.md) | Auth, user, role, permission, company, lokasi | Draft |
-| [`inventory.md`](../architecture/modules/inventory.md) | Barang, satuan, stok | Draft (barang, satuan, stok) |
+| [`inventory.md`](../architecture/modules/inventory.md) | Barang, satuan, stok | Draft (barang, satuan, stok, opname, penyesuaian) |
 | `procurement.md` | Supplier, pembelian | Direncanakan |
 
 ## Level Dokumen

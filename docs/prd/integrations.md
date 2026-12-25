@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -16,6 +16,7 @@
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal |
 | 0.2 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): alur dalam tiap sistem, alur Seduhan Jodi ke Yuli menjadi manual di fase awal dan lewat API/webhook di fase 2, laporan gabungan owner ke fase 2 |
 | 0.3 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
+| 0.4 | 2026-12-25 | Tech lead project | Event alur 5.3 disatukan menjadi `inventory.stock_moved` |
 
 ---
 
@@ -215,7 +216,7 @@ Sama seperti 5.1, dengan lokasi tujuan gudang Yuli, dibuat purchasing Yuli, dan 
 | Inventory | Mutasi stok `count_adjustment`, `adjustment`, atau `waste` di lokasi terkait |
 | Finance | Jurnal selisih persediaan atau beban waste, senilai stok yang berubah |
 
-**Event usulan:** `inventory.stock_count_finalized`, `inventory.stock_adjusted`, `inventory.waste_recorded`.
+**Event usulan:** `inventory.stock_moved` dengan jenis mutasi `count_adjustment`, `adjustment`, atau `waste` (spek modul `inventory`).
 
 ### 5.4 Transfer stok antar outlet Seduhan Jodi
 
