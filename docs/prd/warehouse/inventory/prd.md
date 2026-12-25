@@ -8,7 +8,7 @@
 | **Permukaan (app)** | `warehouse` (web) |
 | **Modul backend** | `inventory`, `procurement` |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik area** | Developer sistem warehouse (ADR-0011) |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
@@ -22,6 +22,7 @@
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, fokus sistem Yuli |
 | 0.2 | 2026-12-25 | Tech lead project | Kolom modul backend di peta fitur, tabel lokasi di schema `org` |
 | 0.3 | 2026-12-25 | Tech lead project | Dipindah ke `prd/warehouse/inventory/` (ADR-0013): area Warehouse menjadi Inventory, ID memakai prefiks sistem `WRH`, fitur khusus cafe (`RCP`, `TRF`) dipindah ke PRD sistem cafe |
+| 0.4 | 2026-12-25 | Tech lead project | INV2, INV3, INV4 terjawab; PRD fitur `ITM` dan spek modul `inventory` (Draft) |
 
 ---
 
@@ -63,7 +64,7 @@ Target angka ditetapkan bersama owner. Usulan tujuan:
 - Kebutuhan inventory sistem cafe: PRD sistem cafe.
 - Manajemen rak atau bin di dalam gudang, kecuali dibutuhkan (pertanyaan INV8).
 - Integrasi otomatis dengan sistem cafe: fase 2 (ADR-0010).
-- Aplikasi khusus gudang di ponsel atau scanner: belum dibutuhkan (pertanyaan INV2).
+- Aplikasi khusus gudang di ponsel atau scanner: belum dibutuhkan (INV2). Kode barcode tetap disimpan di master barang.
 
 ## 4. Persona
 
@@ -81,7 +82,7 @@ Siapa di Yuli yang mengelola master barang (purchasing, admin, atau staf gudang)
 
 | Kode fitur | Fitur | Deskripsi singkat | Modul | Prioritas | Fase | PRD fitur | Pemilik | Status |
 |---|---|---|---|---|---|---|---|---|
-| `ITM` | Barang dan satuan | Master barang, tipe barang, satuan, konversi satuan, stok minimum | `inventory` | Must | 1 | [features/item](./features/item/prd.md) | - | Direncanakan |
+| `ITM` | Barang dan satuan | Master barang, tipe barang, satuan, konversi satuan, stok minimum | `inventory` | Must | 1 | [features/item](./features/item/prd.md) | Developer sistem warehouse | Draft |
 | `SUP` | Supplier | Master supplier, mapping barang supplier, harga beli terakhir, penanda partner terhubung | `procurement` | Must | 1 | [features/supplier](./features/supplier/prd.md) | - | Direncanakan |
 | `PRC` | Purchase order | Pembuatan PO, approval, status PO, pembatalan | `procurement` | Must | 1 | [features/purchase-order](./features/purchase-order/prd.md) | - | Direncanakan |
 | `RCV` | Penerimaan barang | Penerimaan dari PO atau tanpa PO, penerimaan sebagian, selisih | `procurement` | Must | 1 | [features/goods-receipt](./features/goods-receipt/prd.md) | - | Direncanakan |
@@ -155,7 +156,7 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 
 | Fitur | Staf gudang | Purchasing | Finance | Admin sistem | Owner |
 |---|---|---|---|---|---|
-| Barang dan satuan | Lihat | ❓ | Lihat | ✅ | ✅ |
+| Barang dan satuan | Lihat | ❓ (stok minimum ✅) | Lihat | ✅ | ✅ |
 | Supplier | Lihat | ✅ | Lihat | ✅ | ✅ |
 | Purchase order | Lihat | 🔐 | Lihat | ❌ | ✅ (approver ❓) |
 | Penerimaan barang | ✅ | ✅ | Lihat | ❌ | ✅ |
@@ -173,7 +174,8 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 | Entitas | Pemilik (fitur/modul) | Scope | Keterangan |
 |---|---|---|---|
 | Barang (`inventory.items`) | `ITM` / `inventory` | Company | Tipe barang, satuan dasar, stok minimum, status aktif |
-| Satuan dan konversi (`inventory.uoms`) | `ITM` / `inventory` | Company | Faktor konversi ke satuan dasar, desimal 4 angka |
+| Satuan dan konversi (`inventory.uoms`, `inventory.item_uoms`) | `ITM` / `inventory` | Company | Faktor konversi ke satuan dasar, desimal 4 angka |
+| Kategori barang (`inventory.item_categories`) | `ITM` / `inventory` | Company | Satu level |
 | Lokasi (`org.locations`) | Office (`org`), dipakai `inventory` | Company | Gudang |
 | Saldo stok (`inventory.stock_balances`) | `STK` / `inventory` | Company + lokasi | Hasil penjumlahan mutasi |
 | Mutasi stok (`inventory.stock_movements`) | `STK` / `inventory` | Company + lokasi | Append-only, merujuk dokumen sumber |
@@ -231,9 +233,9 @@ Pertanyaan yang sudah ada di glossary tidak diulang: tipe barang (G7), batch dan
 | # | Pertanyaan | Ditanyakan ke | Status | Jawaban |
 |---|---|---|---|---|
 | INV1 | Berapa perkiraan jumlah barang (SKU) Yuli, jumlah supplier, dan jumlah PO serta pengiriman per hari? | Manajemen Yuli | Terbuka | |
-| INV2 | Apakah gudang Yuli memakai barcode, atau staf gudang perlu bekerja dengan ponsel atau scanner sambil di gudang? | Manajemen Yuli | Terbuka | |
-| INV3 | Apakah barang Yuli dikelompokkan dalam kategori (misalnya kopi, susu, sirup, kemasan)? | Manajemen Yuli | Terbuka | |
-| INV4 | Apakah Yuli membeli dan menjual dalam satuan berbeda (misalnya beli per karton, jual per pcs atau per karton)? | Manajemen Yuli | Terbuka | |
+| INV2 | Apakah gudang Yuli memakai barcode, atau staf gudang perlu bekerja dengan ponsel atau scanner sambil di gudang? | Manajemen Yuli | Terjawab | Belum pakai scanner. Kode barcode disimpan per barang dan satuan sejak fase 1, pemindaian menyusul (2026-12-25, `ITM`) |
+| INV3 | Apakah barang Yuli dikelompokkan dalam kategori (misalnya kopi, susu, sirup, kemasan)? | Manajemen Yuli | Terjawab | Ya, kategori satu level (2026-12-25, `ITM`) |
+| INV4 | Apakah Yuli membeli dan menjual dalam satuan berbeda (misalnya beli per karton, jual per pcs atau per karton)? | Manajemen Yuli | Terjawab | Ya. Satu satuan dasar per barang plus satuan tambahan dengan faktor konversi, satuan beli dan jual bawaan (2026-12-25, `ITM`) |
 | INV5 | Siapa di Yuli yang membuat PO, mengelola master barang, dan menyetujui PO? Apakah ada batas nilai PO yang butuh approval owner? | Owner, manajemen Yuli | Terbuka | |
 | INV6 | Siapa yang menyetujui penyesuaian stok dan pencatatan barang rusak di Yuli? | Owner, manajemen Yuli | Terbuka | |
 | INV7 | Apakah stok gudang Yuli boleh minus (misalnya barang dikirim sebelum penerimaan dari supplier dicatat)? | Manajemen Yuli | Terbuka | |
