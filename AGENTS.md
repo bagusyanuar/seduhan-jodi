@@ -1,6 +1,6 @@
 # Seduhan Jodi: Agent Guidelines
 
-Seduhan Jodi is an ERP for an F&B owner with **two separate systems** in one monorepo ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md)): **Yuli**, a B2B distributor (Warehouse, Distribution, Finance; built first), and **Seduhan Jodi**, a multi-outlet cafe chain (POS, Office, Finance, HRIS, Warehouse). This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity). See [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md).
+Seduhan Jodi is an ERP for an F&B owner with **two separate systems** in one monorepo ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md)): the **warehouse system** for Yuli, a B2B distributor (Office, Inventory, Distribution, Finance; built first), and the **cafe system** for Seduhan Jodi, a multi-outlet cafe chain (Office, POS, Inventory, Finance, HRIS). This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity). See [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md).
 
 > **Current status:** phase 0 (shared foundation, ADR-0011). Only `go.work` and `packages/go-core/pkg/` (with its `go.mod` and `.golangci.yml`) exist as code. `apps/*` hold only `AGENTS.md` notes; there is no `package.json`, `platform/`, `modules/`, or system backend app yet. Do not assume code exists; check before referencing it.
 
@@ -80,4 +80,6 @@ Planned: `go-pkg-utils` (once `pkg/` exists; the package list is in `go-architec
 
 - [docs/README.md](docs/README.md): documentation map and roadmap
 - [docs/architecture/adr/](docs/architecture/adr/README.md): architecture decisions
-- [docs/templates/](docs/templates/README.md): PRD, ADR, and user story templates, ID conventions
+- [docs/prd/](docs/prd/README.md): cross-system docs plus one folder per system: `docs/prd/warehouse/` (Yuli, warehouse developer) and `docs/prd/cafe/` (Seduhan Jodi, cafe developer) ([ADR-0013](docs/architecture/adr/0013-docs-per-system.md))
+- [docs/architecture/modules/](docs/architecture/modules/): specs of shared `go-core` modules, identical in both systems (e.g. `org.md`)
+- [docs/templates/](docs/templates/README.md): PRD, ADR, and user story templates, ID conventions (`<TYPE>-<SYSTEM>-<AREA>-<FEATURE>-NNN`, `<TYPE>-CORE-<MODULE>-NNN`)

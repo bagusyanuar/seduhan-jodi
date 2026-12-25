@@ -1,6 +1,6 @@
 # Dokumentasi Seduhan Jodi
 
-Pusat dokumentasi untuk **Seduhan Jodi**, sistem ERP untuk bisnis F&B: POS, Office, Finance, HRIS, Warehouse, dan Distribution. Owner menjalankan dua bisnis dengan dua sistem terpisah dari satu kode (ADR-0010): Yuli (distributor B2B, dikerjakan lebih dulu) dan Seduhan Jodi (kafe).
+Pusat dokumentasi untuk **Seduhan Jodi**, sistem ERP untuk bisnis F&B: POS, Office, Finance, HRIS, Inventory, dan Distribution. Owner menjalankan dua bisnis dengan dua sistem terpisah dari satu kode (ADR-0010): Yuli (distributor B2B, dikerjakan lebih dulu) dan Seduhan Jodi (kafe).
 
 Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap perubahan requirement atau keputusan teknis ditulis di sini dan direview lewat pull request, sehingga riwayatnya selalu bisa dilacak.
 
@@ -10,8 +10,8 @@ Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap p
 
 | Folder | Isi | Pembaca utama | Status |
 |---|---|---|---|
-| [`prd/`](./prd/) | Requirement produk: overview, glossary, persona, integrasi, PRD dan user story per area (POS, Warehouse, Distribution, Finance, HRIS, Office) | Product, client, semua tim | Draft (index tersedia) |
-| [`architecture/`](./architecture/) | Gambaran sistem, batas modul dan event, data model, Architecture Decision Records (ADR) | Engineer | Draft (ADR tersedia) |
+| [`prd/`](./prd/) | Requirement produk: overview, glossary, persona, integrasi, PRD dan user story per sistem (`prd/warehouse/`, `prd/cafe/`), spek modul bersama di `architecture/modules/` | Product, client, semua tim | Draft (index tersedia) |
+| [`architecture/`](./architecture/) | Gambaran sistem, spek modul bersama (`modules/`), batas modul dan event, data model, Architecture Decision Records (ADR) | Engineer | Draft (ADR tersedia) |
 | [`api/`](./api/) | Panduan dan konvensi API (spec OpenAPI ada di `api-spec/` di root repo) | Engineer BE, FE, dan mobile | Direncanakan |
 | [`guides/`](./guides/) | Onboarding developer, setup lokal, konvensi kode, alur kerja git | Engineer baru | Direncanakan |
 | [`operations/`](./operations/) | Runbook deploy, setup hardware outlet (tablet, printer, edge server), troubleshooting | DevOps, tim support | Direncanakan |
@@ -40,7 +40,7 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 | Database | PostgreSQL | Satu database per sistem (Yuli dan Seduhan Jodi), schema dan migration per modul. Lihat ADR-0008 dan ADR-0010 |
 | POS, KDS, ESS | Flutter | Aplikasi tablet Android dan iPad. Lihat ADR-0003 |
 | Offline-first POS | PowerSync | Sync Postgres ke SQLite di setiap tablet, upload lewat Go API. Lihat ADR-0004 |
-| Aplikasi web | SvelteKit | `warehouse` untuk sistem Yuli (Warehouse, Distribution, Finance, Office) dan backoffice sistem Seduhan Jodi (POS, Warehouse, Finance, HRIS, Office). Lihat ADR-0006 dan ADR-0010 |
+| Aplikasi web | SvelteKit | `warehouse` untuk sistem Yuli (Inventory, Distribution, Finance, Office) dan backoffice sistem Seduhan Jodi (POS, Inventory, Finance, HRIS, Office). Lihat ADR-0006 dan ADR-0010 |
 | Monorepo | pnpm workspace + Turborepo | Ditambah `go.mod`/`go.work` untuk Go dan pub workspace untuk Dart. Lihat ADR-0001 |
 | Kontrak API | OpenAPI | Satu spec, di-generate ke server Go, client TypeScript, dan client Dart |
 
@@ -67,8 +67,8 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 - [x] `prd/`: overview, glossary, persona, integrasi antar area (draft)
 - [x] `architecture/adr/`: ADR awal (monorepo, Go modular monolith, Flutter, PowerSync, konfigurasi AI agent)
 - [ ] `architecture/`: overview sistem, modul dan event
-- [ ] `prd/warehouse/` dan `prd/distribution/`: PRD sistem Yuli (fase 1, Warehouse dalam draft)
-- [ ] `prd/pos/`: PRD POS (sistem Seduhan Jodi)
+- [ ] `prd/warehouse/`: PRD sistem warehouse/Yuli (fase 1; Office dan Inventory dalam draft, Distribution menyusul)
+- [ ] `prd/cafe/`: PRD sistem cafe/Seduhan Jodi
 - [ ] `guides/`: setup lokal dan konvensi
 - [ ] `api/`: konvensi API
 - [ ] `operations/`: setup hardware outlet

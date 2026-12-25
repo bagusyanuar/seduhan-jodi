@@ -11,11 +11,11 @@ paths:
 Implementation recipe: `rbac-lookup` skill.
 
 ## 1. Roles (F&B)
-Roles are assigned **per outlet** unless marked company-wide. Final matrix: PRD of each module.
+Roles are assigned **per outlet** unless marked company-wide (the Yuli system has no outlets, so its roles are company-wide). Final matrix: PRD of each feature; built-in roles: Office PRD, feature `ROL`.
 
 | Role | Scope | Typical access |
 |---|---|---|
-| `DEVELOPER` | System | Technical bypass; hidden from every lookup |
+| `DEVELOPER` | System | Technical support account; **no bypass**, permissions granted explicitly like any role; hidden from every lookup |
 | `OWNER` | Company | Everything, cross-outlet reports |
 | `ADMIN` | Company | Master data, users, roles, configuration |
 | `FINANCE` | Company | Journals, AP/AR, tax, financial reports, cost data |
@@ -25,10 +25,13 @@ Roles are assigned **per outlet** unless marked company-wide. Final matrix: PRD 
 | `CASHIER` | Outlet | Orders, payments, own shift |
 | `WAITER` | Outlet | Table orders only, no payments |
 | `KITCHEN` | Outlet | KDS: order item status |
-| `WAREHOUSE` | Outlet / central | Goods receipt, transfers, stock opname |
+| `WAREHOUSE` | Outlet / warehouse | Goods receipt, transfers, stock opname |
+| `PURCHASING` | Company (Yuli) | Suppliers, purchase orders, purchase returns |
+| `SALES_ADMIN` | Company (Yuli) | Customers, price lists, sales orders, invoices |
 
 ## 2. Permissions
-- Endpoints check **permission codes** `<module>.<action>` (`catalog.update`, `sales.void`), never role names.
+- Endpoints check **permission codes** `<module>.<resource>.<action>` (`catalog.menu_item.update`, `sales.order.void`, `procurement.purchase_order.approve`), never role names. No role skips the check; the Owner role simply holds every permission, including new ones.
+- Roles and permissions belong to one system (ADR-0010). Built-in roles per system and admin-defined roles: Office PRD, feature `ROL`.
 - New permission codes are seeded in the module's migration and removed in its `.down.sql`.
 
 ## 3. Lookup Endpoints

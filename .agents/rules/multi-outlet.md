@@ -13,7 +13,7 @@ Hierarchy inside a system: **company → outlet** for sales and HR data, **compa
 - **Every master and transaction table MUST have `company_id`** (NOT NULL), even though each system holds one company today.
 - **Nothing links across systems** through foreign keys or shared tables. Documents that a future integration will connect (purchase orders, sales orders, shipments, invoices) carry a nullable `external_ref`, and suppliers/customers carry a nullable `partner_link` (ADR-0010).
 - **Outlet-level operational data MUST have `outlet_id`** (NOT NULL, FK to `org.outlets`) in the Seduhan Jodi system: orders, bills, payments, shifts, cash movements, tables, attendance, devices.
-- **Stock data MUST have `location_id`** (NOT NULL, FK to `inventory.locations`): stock balances, stock movements, stock counts, and the destination of purchase orders and goods receipts (Seduhan Jodi outlets buy for themselves). Rows for an outlet location also store `outlet_id`.
+- **Stock data MUST have `location_id`** (NOT NULL, FK to `org.locations`): stock balances, stock movements, stock counts, and the destination of purchase orders and goods receipts (Seduhan Jodi outlets buy for themselves). Rows for an outlet location also store `outlet_id`.
 - **Company-level master data** (items, menu items, recipes, suppliers, customers, chart of accounts, employees) carries `company_id`, with codes unique per company. Outlet-specific overrides (price, availability) live in separate `*_outlet` tables with `outlet_id`.
 - When unsure whether an entity is company- or outlet-level, stop and ask; do not guess.
 

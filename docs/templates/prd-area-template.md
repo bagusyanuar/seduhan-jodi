@@ -2,8 +2,9 @@
 
 | | |
 |---|---|
-| **Area** | POS / Warehouse / Finance / HRIS / Office |
-| **Kode area** | `POS` / `WH` / `DST` / `FIN` / `HR` / `OFC` |
+| **Sistem** | Warehouse / Cafe |
+| **Area** | Office / Inventory / Distribution / POS / Finance / HRIS |
+| **Kode ID** | `<SISTEM>-<AREA>`, contoh `WRH-INV`, `CAF-POS` |
 | **Permukaan (app)** | Contoh: `pos` (tablet), `kds`, layar laporan di `backoffice` |
 | **Modul backend** | Contoh: `sales`, `catalog` |
 | **Status** | Draft / Review / Approved / Deprecated |
@@ -12,9 +13,9 @@
 | **Approver (client)** | [Nama, jabatan] |
 | **Approver (internal)** | [Nama, jabatan] |
 | **Terakhir diperbarui** | YYYY-MM-DD |
-| **Dokumen terkait** | [Overview produk](../overview.md), [Integrasi antar area](../integrations.md), ADR-XXXX |
+| **Dokumen terkait** | [Index sistem](../README.md), [Overview produk](../../overview.md), [Integrasi](../../integrations.md), spek modul bersama yang dipakai (`architecture/modules/<modul>.md`), ADR-XXXX |
 
-> PRD global berisi gambaran area dan aturan yang berlaku di **semua fitur** area ini. Detail per fitur ditulis di `features/<fitur>/prd.md` memakai `prd-feature-template.md`. Jangan menyalin isi PRD global ke PRD fitur; cukup rujuk.
+> PRD global berisi gambaran area di **satu sistem** dan aturan yang berlaku di **semua fitur** area ini. Perilaku modul yang sama di kedua sistem ditulis di spek modul bersama, bukan di sini. Detail per fitur ditulis di `features/<fitur>/prd.md` memakai `prd-feature-template.md`. Jangan menyalin isi PRD global ke PRD fitur; cukup rujuk.
 
 ## Riwayat Perubahan
 
@@ -52,7 +53,7 @@
 
 ## 5. Peta Fitur
 
-> Daftar semua fitur area ini. **Kode fitur** (3 huruf) dipakai di ID requirement fitur: `FR-<AREA>-<FITUR>-NNN`. Kode fitur tidak boleh diganti atau dipakai ulang.
+> Daftar semua fitur area ini. **Kode fitur** (3 huruf) dipakai di ID requirement fitur: `FR-<SISTEM>-<AREA>-<FITUR>-NNN`. Kode fitur tidak boleh diganti atau dipakai ulang.
 
 | Kode fitur | Fitur | Deskripsi singkat | Prioritas | Fase | PRD fitur | Pemilik | Status |
 |---|---|---|---|---|---|---|---|
@@ -75,17 +76,17 @@ flowchart LR
 
 | ID | Aturan | Contoh |
 |---|---|---|
-| BR-<AREA>-001 | ... | ... |
+| BR-<SISTEM>-<AREA>-001 | ... | ... |
 
 ### 7.2 Non-Functional Requirements Area
 
 | ID | Kategori | Requirement |
 |---|---|---|
-| NFR-<AREA>-001 | Performa | ... |
-| NFR-<AREA>-002 | Offline | ... |
-| NFR-<AREA>-003 | Keamanan | ... |
-| NFR-<AREA>-004 | Audit | ... |
-| NFR-<AREA>-005 | Multi-outlet | ... |
+| NFR-<SISTEM>-<AREA>-001 | Performa | ... |
+| NFR-<SISTEM>-<AREA>-002 | Offline | ... |
+| NFR-<SISTEM>-<AREA>-003 | Keamanan | ... |
+| NFR-<SISTEM>-<AREA>-004 | Audit | ... |
+| NFR-<SISTEM>-<AREA>-005 | Multi-outlet | ... |
 
 ### 7.3 Matriks Role (Ringkas)
 

@@ -1,0 +1,32 @@
+# Sistem Warehouse (Yuli)
+
+Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya di gudang, dan menjualnya ke customer B2B (cafe Seduhan Jodi dan cafe lain). Saat ini tanpa produksi dan tanpa penjualan eceran.
+
+| | |
+|---|---|
+| **Prefiks ID** | `WRH` |
+| **Aplikasi** | `apps/warehouse` (web), `apps/warehouse-api` (backend) |
+| **Modul backend** | `org`, `inventory`, `procurement`, `distribution`, nanti `finance` |
+| **Pemilik** | Developer sistem warehouse (ADR-0011) |
+| **Fase** | Dikerjakan lebih dulu (ADR-0010) |
+
+## Area
+
+| Area | Folder | Kode area | Modul backend | Spek modul bersama | Status |
+|---|---|---|---|---|---|
+| Office | [`office/`](./office/prd.md) | `OFC` | `org` | [`org.md`](../../architecture/modules/org.md) | Draft |
+| Inventory | [`inventory/`](./inventory/prd.md) | `INV` | `inventory`, `procurement` | `inventory.md`, `procurement.md` (direncanakan) | Draft |
+| Distribution | `distribution/` | `DST` | `distribution` | Tidak ada (khusus sistem ini) | Direncanakan |
+| Finance | `finance/` | `FIN` | `finance` | `finance.md` (direncanakan) | Direncanakan |
+
+## Fitur
+
+| ID | Fitur | Area | Status |
+|---|---|---|---|
+| `WRH-OFC-AUT` | [Login dan sesi](./office/features/auth/prd.md) | Office | Draft |
+| `WRH-OFC-USR` | [User](./office/features/user/prd.md) | Office | Draft |
+| `WRH-OFC-ROL` | [Role dan permission](./office/features/role/prd.md) | Office | Draft |
+| `WRH-OFC-CMP` | Company dan lokasi | Office | Direncanakan |
+| `WRH-INV-ITM` sampai `WRH-INV-RTN` | Lihat peta fitur [PRD Inventory](./inventory/prd.md#5-peta-fitur) | Inventory | Direncanakan |
+
+Status rinci ada di peta fitur setiap PRD area.

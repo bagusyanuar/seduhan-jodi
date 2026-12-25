@@ -23,7 +23,7 @@ The OpenAPI spec in `api-spec/` is the single contract between the Go API, the S
 - Responses use the standard envelope (`success`, `message`, `data`, `meta`, `error`). See `go-response.md`.
 - Money fields: `integer` (int64 minor units). Quantities: decimal `string`. See `money-precision.md`.
 - IDs: `string` with `format: uuid`.
-- Document the required permission code in each operation's `description` (e.g. `Permission: catalog.update`).
+- Document the required permission code in each operation's `description` (e.g. `Permission: catalog.menu_item.update`).
 - `/lookup` endpoints are documented with their minimal projection.
 
 ## 3. Versioning

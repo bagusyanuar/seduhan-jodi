@@ -12,7 +12,7 @@ description: >-
 Rules this recipe applies (read them, do not restate them in code comments): `go-architecture.md`, `go-data-modeling.md`, `multi-outlet.md`, `money-precision.md`, `go-events-outbox.md`, `rbac-lookup.md`, `go-response.md`, `go-validation.md`, `go-error-handling.md`.
 
 ## 0. Before Writing Code
-1. Find the feature PRD (`docs/prd/<area>/features/<feature>/prd.md`, area rules in `docs/prd/<area>/prd.md`) and the FR/BR IDs the feature implements. If none exist, ask whether to proceed without them.
+1. Find the feature PRD (`docs/prd/<system>/<area>/features/<feature>/prd.md`, area rules in `docs/prd/<system>/<area>/prd.md`, shared module rules in `docs/architecture/modules/<module>.md`) and the FR/BR IDs the feature implements. If none exist, ask whether to proceed without them.
 2. Decide the entity's scope: **outlet-level** (`outlet_id`) or **company-level** (`company_id`). If unclear, ask.
 3. Decide whether the entity is **created on tablets** (synced via PowerSync). If yes, it accepts client-generated IDs and needs an idempotent upload path (`offline-sync.md`).
 4. If the endpoint is new or changes the contract, follow the `add-endpoint` skill (spec first).
@@ -51,13 +51,13 @@ Rules this recipe applies (read them, do not restate them in code comments): `go
   3. Scope from `contextutil`, call usecase with `c.Context()`
   4. Map sentinel errors to status codes with `response.Fail`
   5. Respond with `response.Success` / `response.SuccessWithMeta`
-- Routes: static (`/lookup`) before `/:id`; admin routes guarded by `middleware.RequirePermission(permChecker, "<module>.<action>")`.
+- Routes: static (`/lookup`) before `/:id`; admin routes guarded by `middleware.RequirePermission(permChecker, "<module>.<resource>.<action>")`.
 - Event consumers for events from other modules: `<event>_consumer.go`, idempotent via processed events.
 
 ## 5. Migration (`db-migration` skill)
 - New module: create `migrations/<module>/` whose first migration creates the schema. The module is migrated by every system app whose `internal/bootstrap/modules.go` lists it.
 - Create the table in the module's folder (timestamped file) and schema, with scope column, indexes leading with the scope column, and partial unique indexes for soft delete.
-- Seed permission codes (`<module>.view/create/update/delete` plus domain actions) with `ON CONFLICT (code) DO NOTHING`; remove them in `.down.sql`.
+- Seed permission codes (`<module>.<resource>.view/create/update/delete` plus domain actions such as `<module>.<resource>.approve`, with an Indonesian label and group) with `ON CONFLICT (code) DO NOTHING`; remove them in `.down.sql`.
 
 ## 6. Register the Module (`modules/<module>/module.go`)
 Each module wires itself; never add another module's wiring to it. Then add the module's register call to `internal/bootstrap/modules.go` of each system app that uses it (`apps/warehouse-api`, `apps/cafe-api`).

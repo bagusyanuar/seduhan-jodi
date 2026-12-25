@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -17,6 +17,7 @@
 | 0.2 | 2026-12-25 | Tech lead project | Dua company (ADR-0009): staf gudang menjadi staf gudang Yuli, persona baru admin penjualan Yuli, purchasing dan finance per company |
 | 0.3 | 2026-12-25 | Tech lead project | Pembelian Seduhan Jodi dilakukan outlet manager dengan approval manajemen Seduhan Jodi, purchasing khusus Yuli, satu tim HR untuk kedua company |
 | 0.4 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): kolom sistem dan aplikasi per persona, owner punya akun di kedua sistem, lokasi HRIS untuk Yuli diputuskan nanti |
+| 0.5 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 
 ---
 
@@ -43,17 +44,17 @@ Istilah mengikuti [glossary](./glossary.md). Bagian yang ditandai **Konfirmasi**
 | `WTR` | Waiter | Seduhan Jodi | Outlet | POS | POS |
 | `DPR` | Dapur dan bar | Seduhan Jodi | Outlet | KDS, printer dapur | POS |
 | `SPV` | Supervisor | Seduhan Jodi | Outlet | POS | POS |
-| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, backoffice Seduhan Jodi | POS, Warehouse, HRIS |
-| `GDG` | Staf gudang Yuli | Yuli | Gudang Yuli | `warehouse` | Warehouse, Distribution |
+| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, backoffice Seduhan Jodi | POS, Inventory, HRIS |
+| `GDG` | Staf gudang Yuli | Yuli | Gudang Yuli | `warehouse` | Inventory, Distribution |
 | `SLS` | Admin penjualan Yuli | Yuli | Kantor Yuli | `warehouse` | Distribution |
-| `PUR` | Purchasing Yuli | Yuli | Kantor Yuli | `warehouse` | Warehouse, Finance |
+| `PUR` | Purchasing Yuli | Yuli | Kantor Yuli | `warehouse` | Inventory, Finance |
 | `FNC` | Finance | Per sistem | Kantor | `warehouse` atau backoffice Seduhan Jodi | Finance |
 | `HRD` | HR | Diputuskan nanti | Kantor | Diputuskan nanti | HRIS |
 | `OWN` | Owner | Keduanya (akun terpisah) | Mana saja | `warehouse` dan backoffice Seduhan Jodi (laptop dan ponsel) | Semua |
 | `ADM` | Admin sistem | Per sistem | Kantor | `warehouse` atau backoffice Seduhan Jodi | Office |
 | `KRY` | Karyawan | Seduhan Jodi (Yuli diputuskan nanti) | Semua unit | ESS | HRIS |
 
-Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari kode area (`POS`, `WH`, `DST`, `FIN`, `HR`, `OFC`, `SYS`). Kode tidak pernah dipakai ulang.
+Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari kode area (`OFC`, `INV`, `DST`, `POS`, `FIN`, `HR`) dan kode sistem (`WRH`, `CAF`). Kode tidak pernah dipakai ulang.
 
 ---
 
@@ -273,7 +274,7 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 **Kebutuhan**
 - Tabel padat dengan filter, pencarian, dan export.
 - Penelusuran dari laporan ke jurnal ke transaksi sumbernya.
-- Angka yang konsisten antara POS, Warehouse, dan Finance tanpa input ulang.
+- Angka yang konsisten antara POS, Inventory, dan Finance tanpa input ulang.
 
 **Wewenang:** role company untuk area Finance di sistemnya. Tutup buku. Pembukuan bisnis lain ada di sistem lain.
 
@@ -402,9 +403,9 @@ Usulan awal sebagai bahan diskusi. Batas nilai dan approver final ditetapkan di 
 | Ambil alih bill | Kasir, waiter | Supervisor | POS |
 | Tutup shift dengan antrian upload | Kasir | Supervisor | POS |
 | Selisih kas di atas batas | Kasir | Outlet manager | POS |
-| Penyesuaian stok | Outlet manager, staf gudang Yuli | Outlet manager, atau owner untuk Yuli | Warehouse |
-| Purchase order outlet Seduhan Jodi | Outlet manager | Manajemen Seduhan Jodi (batas nilai di PRD Warehouse) | Warehouse |
-| Purchase order Yuli di atas batas | Purchasing Yuli | Owner atau manajemen Yuli | Warehouse |
+| Penyesuaian stok | Outlet manager, staf gudang Yuli | Outlet manager, atau owner untuk Yuli | Inventory |
+| Purchase order outlet Seduhan Jodi | Outlet manager | Manajemen Seduhan Jodi (batas nilai di PRD Inventory) | Inventory |
+| Purchase order Yuli di atas batas | Purchasing Yuli | Owner atau manajemen Yuli | Inventory |
 | Sales order di atas batas kredit customer | Admin penjualan Yuli | Owner | Distribution |
 | Perubahan daftar harga Yuli | Admin penjualan Yuli | Owner | Distribution |
 | Cuti, izin, lembur | Karyawan | Outlet manager atau atasan, lalu HR | HRIS |
