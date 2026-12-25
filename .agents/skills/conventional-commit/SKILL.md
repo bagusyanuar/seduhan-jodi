@@ -31,7 +31,7 @@ description: >-
 | Shared packages | `ui`, `api-client`, `dart-<name>` | |
 | Contract | `api-spec` | |
 | Database | `migrations` | |
-| Docs | `docs`, `docs/<area>`, `adr` | `docs/pos`, `adr` |
+| Docs (type `docs`) | the docs area alone, without a `docs/` prefix: `prd`, `adr`, `agents`, or a product area `office`, `inventory`, `pos`, ... | `docs(inventory): ...`, `docs(adr): ...` |
 | Agent config | `agents` | |
 | Repo tooling | `repo`, `deps`, `turbo` | |
 
