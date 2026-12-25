@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -19,6 +19,7 @@
 | 0.4 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): istilah sistem, partner terhubung, referensi eksternal, dan integrasi fase 2. Istilah company terkait dan eliminasi antar company diganti |
 | 0.5 | 2026-12-25 | Tech lead project | Tabel lokasi pindah ke schema `org` (`org.locations`), karena dikelola area Office dan dirujuk tabel stok |
 | 0.6 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
+| 0.7 | 2026-12-25 | Tech lead project | G8 terjawab sebagian (kadaluarsa opsional per barang) |
 
 ---
 
@@ -359,7 +360,7 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G5 | Metode pembayaran apa saja yang diterima? Apakah ada EDC dan dari bank mana? | Metode pembayaran, EDC, MDR | POS, FIN | Terbuka | |
 | G6 | Apakah ada varian ukuran/suhu, paket, dan promo otomatis (happy hour, beli X gratis Y)? | Varian, paket, promo | POS | Terbuka | |
 | G7 | Apakah ada barang dagang (dijual tanpa diolah) dan apakah cup/sedotan ikut dihitung stoknya per resep? | Barang dagang, perlengkapan | INV | Terbuka | |
-| G8 | Apakah perlu mencatat yield bahan dan tanggal kadaluarsa per batch? | Yield, kadaluarsa | INV | Terbuka | |
+| G8 | Apakah perlu mencatat yield bahan dan tanggal kadaluarsa per batch? | Yield, kadaluarsa | INV | Sebagian | Kadaluarsa: dilacak per batch hanya untuk barang yang ditandai (Yuli, 2026-12-25; BR-CORE-INVENTORY-019). Yield: belum dijawab, khusus sistem cafe |
 | G9 | Metode valuasi stok yang diinginkan: rata-rata bergerak atau FIFO? | Metode valuasi, HPP | INV, FIN | Terbuka | |
 | G10 | Apakah company PKP (kena PPN)? Berapa tarif PB1/PBJT di daerah tiap outlet? | PB1/PBJT, PPN | FIN | Terbuka | |
 | G11 | Apakah ada service charge? Berlaku untuk tipe order apa? Apakah dibagikan ke karyawan? | Service charge, pembagian service charge | POS, HR | Terbuka | |
