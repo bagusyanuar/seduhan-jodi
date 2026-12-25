@@ -239,7 +239,7 @@ if err != nil {
 
 ### 4.3 Financial Precision (Never Float for Money)
 * **Never** use `float32` or `float64` for money, prices, discounts, taxes, or financial totals.
-* Always use `money.Money` from `<go-module>/pkg/money`. It guarantees integer subunit arithmetic (e.g. cents / Rupiah) and prevents rounding drift.
+* Always use `money.Money` from `<go-core>/pkg/money`. It guarantees integer subunit arithmetic (e.g. cents / Rupiah) and prevents rounding drift.
 * Store prices in database columns as `BIGINT NOT NULL DEFAULT 0` with a companion `VARCHAR(3) NOT NULL DEFAULT 'IDR'`.
 
 ---

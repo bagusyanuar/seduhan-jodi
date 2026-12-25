@@ -36,7 +36,7 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 
 | Bagian | Stack | Keterangan |
 |---|---|---|
-| Backend cloud | Go (Fiber, GORM, PostgreSQL) | Modular monolith (`apps/api`) dan background worker (`apps/worker`), satu kode yang di-deploy terpisah untuk sistem Yuli dan sistem Seduhan Jodi. Lihat ADR-0002 dan ADR-0010 |
+| Backend cloud | Go (Fiber, GORM, PostgreSQL) | Modular monolith: aplikasi backend per sistem (`apps/warehouse-api` untuk Yuli, `apps/cafe-api` untuk Seduhan Jodi) dengan modul dan fondasi bersama di `packages/go-core`, dihubungkan `go.work`. Lihat ADR-0002, ADR-0010, dan ADR-0012 |
 | Database | PostgreSQL | Satu database per sistem (Yuli dan Seduhan Jodi), schema dan migration per modul. Lihat ADR-0008 dan ADR-0010 |
 | POS, KDS, ESS | Flutter | Aplikasi tablet Android dan iPad. Lihat ADR-0003 |
 | Offline-first POS | PowerSync | Sync Postgres ke SQLite di setiap tablet, upload lewat Go API. Lihat ADR-0004 |

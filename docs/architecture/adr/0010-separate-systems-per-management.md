@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted, bagian struktur backend digantikan oleh ADR-0012 |
 | **Tanggal** | 2026-12-25 |
 | **Pengambil keputusan** | Tech lead project, owner |
 | **Dikonsultasikan ke** | Owner |

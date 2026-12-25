@@ -24,7 +24,7 @@ For cloud-native deployments (Kubernetes, AWS ECS, Docker Compose), decouple pro
 
 ## 2. Health Check Implementation Recipe
 
-### 2.1 Health Check Delivery Handler (`internal/modules/health/delivery/health_handler.go`)
+### 2.1 Health Check Delivery Handler (`platform/health/health_handler.go`)
 
 ```go
 package delivery
@@ -33,7 +33,7 @@ import (
     "context"
     "time"
 
-    "<go-module>/pkg/response"
+    "<go-core>/pkg/response"
     "github.com/gofiber/fiber/v3"
     "gorm.io/gorm"
 )
