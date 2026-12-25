@@ -45,3 +45,6 @@ coverage.out
 
 # Knowledge graph output
 graphify-out/
+
+# Local plan drafts (feature-breakdown skill)
+.plans/

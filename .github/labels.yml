@@ -1,0 +1,74 @@
+# Label set for issues. Create missing labels with `gh label create` only after the user approves
+# (see the feature-breakdown skill). Colors are hex without '#'.
+- name: type:epic
+  color: "5319e7"
+  description: Feature-level parent issue with task sub-issues
+- name: type:task
+  color: "1d76db"
+  description: Small vertical slice delivered in one PR
+- name: type:design
+  color: "c5def5"
+  description: Technical design (API spec, data model, events, screens)
+- name: type:bug
+  color: "d73a4a"
+  description: Something does not work as specified
+- name: type:chore
+  color: "cfd3d7"
+  description: Tooling, config, or maintenance
+- name: type:docs
+  color: "0075ca"
+  description: Documentation only
+- name: system:warehouse
+  color: "0e8a16"
+  description: Warehouse system (Yuli)
+- name: system:cafe
+  color: "fbca04"
+  description: Cafe system (Seduhan Jodi)
+- name: system:shared
+  color: "bfdadc"
+  description: Shared foundation (packages/go-core, shared packages)
+- name: area:office
+  color: "ededed"
+  description: Office area
+- name: area:inventory
+  color: "ededed"
+  description: Inventory area
+- name: area:distribution
+  color: "ededed"
+  description: Distribution area
+- name: area:finance
+  color: "ededed"
+  description: Finance area
+- name: area:pos
+  color: "ededed"
+  description: POS area
+- name: area:hris
+  color: "ededed"
+  description: HRIS area
+- name: area:platform
+  color: "ededed"
+  description: Platform and infrastructure
+- name: layer:backend
+  color: "f9d0c4"
+  description: Go backend
+- name: layer:web
+  color: "f9d0c4"
+  description: SvelteKit web app
+- name: layer:flutter
+  color: "f9d0c4"
+  description: Flutter apps
+- name: layer:integration
+  color: "f9d0c4"
+  description: Switch a frontend from mock to the real API and check the slice end to end
+- name: priority:must
+  color: "b60205"
+  description: Must for its phase
+- name: priority:should
+  color: "e99695"
+  description: Should for its phase
+- name: priority:could
+  color: "fef2c0"
+  description: Could for its phase
+- name: blocked:client
+  color: "000000"
+  description: Waiting for an answer from the client (open question)
