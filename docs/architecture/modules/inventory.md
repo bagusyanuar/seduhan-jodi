@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-INVENTORY` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-25 |
 | **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md), [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Stock opname](../../prd/warehouse/inventory/features/stock-count/prd.md), dan [Penyesuaian stok dan waste](../../prd/warehouse/inventory/features/stock-adjustment/prd.md), [Integrasi](../../prd/integrations.md) |
@@ -18,6 +18,7 @@
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal: barang, kategori, satuan, konversi, barcode, pelacakan kadaluarsa, stok minimum. Aturan stok dan mutasi menyusul bersama PRD fitur `STK` |
 | 0.2 | 2026-12-25 | Tech lead project | Bagian stok: mutasi, kebijakan stok minus, reservasi, valuasi rata-rata bergerak, batch dan FEFO, tampilan satuan campuran. Opname dan penyesuaian menyusul bersama `OPN` dan `ADJ` |
 | 0.3 | 2026-12-25 | Tech lead project | Bagian stock opname (snapshot, pembekuan, hitung buta, saldo awal) dan penyesuaian stok dan waste (alasan, approval) |
+| 0.4 | 2026-12-25 | Tech lead project | Konsumsi event pembatalan penerimaan dari modul `procurement` |
 
 ---
 
@@ -217,6 +218,7 @@ Nama event masih usulan, katalog lengkap di `docs/architecture/modules-and-event
 | Event | Arah | Keterangan |
 |---|---|---|
 | `procurement.goods_received` | Konsumsi | Mutasi `goods_receipt` (+), dengan nilai beli dan batch |
+| `procurement.goods_receipt_cancelled` | Konsumsi | Mutasi pembalik `goods_receipt` (−) dengan nilai yang sama |
 | `procurement.purchase_return_dispatched` | Konsumsi | Mutasi `purchase_return` (−) |
 | `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Membuat dan melepas reservasi (sistem warehouse) |
 | `distribution.shipment_dispatched` | Konsumsi | Mutasi `sales_issue` (−) per batch, melepas reservasi terkait |
