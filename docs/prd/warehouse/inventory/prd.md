@@ -8,7 +8,7 @@
 | **Permukaan (app)** | `warehouse` (web) |
 | **Modul backend** | `inventory`, `procurement` |
 | **Status** | Draft |
-| **Versi** | 0.8 |
+| **Versi** | 0.9 |
 | **Pemilik area** | Developer sistem warehouse (ADR-0011) |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
@@ -27,6 +27,7 @@
 | 0.6 | 2026-12-25 | Tech lead project | INV6 dan INV9 terjawab; PRD fitur `OPN` dan `ADJ`; event selisih opname, penyesuaian, dan waste disatukan ke `inventory.stock_moved` |
 | 0.7 | 2026-12-25 | Tech lead project | INV5 (sebagian), INV10, INV15 terjawab; PRD fitur `SUP`, `PRC`, `RCV`; spek modul `procurement` (Draft) |
 | 0.8 | 2026-12-25 | Tech lead project | INV11, INV12, INV13 terjawab; PRD fitur `SIN` dan `RTN`; uang muka di PO; area Finance warehouse dibutuhkan di fase 1 |
+| 0.9 | 2026-12-25 | Tech lead project | Nama event tagihan supplier diselaraskan dengan katalog event |
 
 ---
 
@@ -203,7 +204,7 @@ Nama event masih usulan (lihat [integrations.md](../../integrations.md)).
 | `procurement.goods_received` | Terbit | Finance, `inventory` | Stok gudang dan persediaan bertambah (alur 5.1) |
 | `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Distribution (Yuli) | Reservasi stok dibuat dan dilepas (`STK`) |
 | `inventory.stock_moved` | Terbit | Finance | Nilai mutasi untuk jurnal persediaan dan HPP |
-| `procurement.supplier_invoice_recorded` | Terbit | Finance | Hutang supplier (alur 5.1) |
+| `procurement.supplier_invoice_posted` | Terbit | Finance, `inventory` | Hutang supplier, koreksi nilai dari selisih harga (alur 5.1) |
 | `inventory.stock_moved` (jenis `count_adjustment`, `adjustment`, `waste`) | Terbit | Finance | Selisih persediaan dan beban waste (alur 5.3) |
 | `distribution.shipment_dispatched` | Konsumsi | Distribution (Yuli) | Stok gudang berkurang saat pengiriman (alur 6.1) |
 

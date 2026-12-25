@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -18,6 +18,7 @@
 | 0.3 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 | 0.4 | 2026-12-25 | Tech lead project | Event alur 5.3 disatukan menjadi `inventory.stock_moved` |
 | 0.5 | 2026-12-25 | Tech lead project | Piutang dan pembayaran customer Yuli dicatat di Finance, bukan Distribution (PRD Distribution) |
+| 0.6 | 2026-12-25 | Tech lead project | Nama event diselaraskan dengan katalog `architecture/modules-and-events.md`; I8 terjawab oleh spek modul `finance` |
 
 ---
 
@@ -116,7 +117,7 @@ sequenceDiagram
 | Finance | Jurnal penjualan: pendapatan, PB1/PBJT, service charge, diskon, serta kas, bank (QRIS/kartu), atau piutang platform ojol sesuai metode pembayaran |
 | Finance | Jurnal HPP: beban pokok penjualan dan pengurangan persediaan, dari nilai stok yang terpakai |
 
-**Event usulan:** `sales.order_paid`, `inventory.stock_consumed`.
+**Event usulan:** `sales.order_paid`, `inventory.stock_moved` (jenis `sale_consumption`).
 
 **Kondisi khusus**
 - Menu tanpa resep: penjualan tetap tercatat, pemakaian stok tidak dibuat, dan menu masuk daftar tugas Inventory (BR-SYS-006).
@@ -197,7 +198,7 @@ sequenceDiagram
 | Inventory | Mutasi stok `goods_receipt` di lokasi outlet. Harga beli memperbarui nilai stok sesuai metode valuasi (glossary, G9) |
 | Finance | Persediaan bertambah. Hutang supplier dari tagihan supplier, lalu pembayaran |
 
-**Event usulan:** `procurement.purchase_order_approved`, `procurement.goods_received`, `procurement.supplier_invoice_recorded`.
+**Event usulan:** `procurement.purchase_order_approved`, `procurement.goods_received`, `procurement.supplier_invoice_posted`.
 
 **Kondisi khusus**
 - Supplier belum terdaftar: outlet mencatat supplier baru dengan status perlu dicek, kantor memverifikasi (glossary, "Supplier baru dari outlet").
@@ -258,7 +259,7 @@ sequenceDiagram
 | Inventory Yuli | Stok gudang berkurang saat pengiriman |
 | Finance Yuli | Pendapatan, HPP, piutang customer, pembayaran customer |
 
-**Event usulan:** `distribution.sales_order_confirmed`, `distribution.shipment_dispatched`, `distribution.sales_invoice_issued`, `distribution.customer_payment_recorded`.
+**Event usulan:** `distribution.sales_order_confirmed`, `distribution.shipment_dispatched`, `distribution.sales_invoice_issued`, `finance.receipt_recorded`. Katalog lengkap: [`architecture/modules-and-events.md`](../architecture/modules-and-events.md).
 
 **Kondisi khusus**
 - Stok gudang tidak cukup saat konfirmasi: sales order dikirim sebagian atau ditunda, sesuai aturan di PRD Distribution.
@@ -373,4 +374,4 @@ Di fase awal, owner membuka laporan di masing-masing sistem dengan akunnya sendi
 | I5 | Apakah transfer stok antar outlet perlu tercatat sebagai biaya/pendapatan antar outlet di laporan per outlet? Seberapa sering transfer antar outlet terjadi? | 5.4 | Owner, finance | Terbuka | |
 | I6 | Apakah beban gaji perlu dibagi per outlet (sesuai penempatan karyawan) untuk laporan laba rugi outlet? | 7.1 | Owner, finance | Terbuka | |
 | I7 | Siapa yang membuat akun user untuk karyawan baru: HR saat input karyawan, atau admin sistem terpisah? | 8 | Owner | Terbuka | |
-| I8 | Transaksi yang baru tercatat setelah periode akuntansi ditutup (misalnya upload tablet yang tertunda lama) masuk ke periode mana? | BR-SYS-004 | Finance | Terbuka | |
+| I8 | Transaksi yang baru tercatat setelah periode akuntansi ditutup (misalnya upload tablet yang tertunda lama) masuk ke periode mana? | BR-SYS-004 | Finance | Terjawab | Diposting ke hari pertama periode terbuka berikutnya, tanggal kejadian asli tetap tersimpan (BR-CORE-FINANCE-013, 2026-12-25) |

@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-INVENTORY` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-25 |
 | **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md), [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Stock opname](../../prd/warehouse/inventory/features/stock-count/prd.md), dan [Penyesuaian stok dan waste](../../prd/warehouse/inventory/features/stock-adjustment/prd.md), [Integrasi](../../prd/integrations.md) |
@@ -20,6 +20,7 @@
 | 0.3 | 2026-12-25 | Tech lead project | Bagian stock opname (snapshot, pembekuan, hitung buta, saldo awal) dan penyesuaian stok dan waste (alasan, approval) |
 | 0.4 | 2026-12-25 | Tech lead project | Konsumsi event pembatalan penerimaan dari modul `procurement` |
 | 0.5 | 2026-12-25 | Tech lead project | Koreksi nilai stok dari selisih harga tagihan supplier (mutasi `cost_adjustment`) dan retur pembelian |
+| 0.6 | 2026-12-25 | Tech lead project | Konsumsi retur penjualan; rujukan katalog event |
 
 ---
 
@@ -216,7 +217,7 @@ Versi ini mencakup barang, satuan, stok, stock opname, serta penyesuaian stok da
 
 ## 6. Event
 
-Nama event masih usulan, katalog lengkap di `docs/architecture/modules-and-events.md` (direncanakan).
+Nama event masih usulan; katalog lengkap di [modules-and-events.md](../modules-and-events.md).
 
 | Event | Arah | Keterangan |
 |---|---|---|
@@ -226,6 +227,7 @@ Nama event masih usulan, katalog lengkap di `docs/architecture/modules-and-event
 | `procurement.supplier_invoice_posted`, `procurement.supplier_invoice_cancelled` | Konsumsi | Mutasi `cost_adjustment` dari selisih harga (BR-CORE-INVENTORY-058) dan pembaliknya |
 | `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Membuat dan melepas reservasi (sistem warehouse) |
 | `distribution.shipment_dispatched` | Konsumsi | Mutasi `sales_issue` (−) per batch, melepas reservasi terkait |
+| `distribution.sales_return_received` | Konsumsi | Mutasi `sales_return` (+) per batch (sistem warehouse) |
 | `sales.order_paid` | Konsumsi | Mutasi `sale_consumption` (−) sesuai resep (sistem cafe, detail di PRD cafe) |
 | `inventory.stock_moved` | Terbit | Satu event per dokumen sumber (termasuk opname, penyesuaian, waste), berisi jenis mutasi dan nilainya, untuk jurnal Finance (HPP, persediaan, selisih persediaan, beban waste) |
 | `inventory.stock_below_minimum` | Terbit | Saat stok tersedia turun di bawah minimum, untuk notifikasi |
