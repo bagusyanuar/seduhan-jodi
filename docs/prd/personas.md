@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -14,6 +14,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal |
+| 0.2 | 2026-12-25 | Tech lead project | Dua company (ADR-0009): staf gudang menjadi staf gudang Yuli, persona baru admin penjualan Yuli, purchasing dan finance per company |
 
 ---
 
@@ -26,28 +27,31 @@ Dokumen ini menjelaskan **siapa saja pengguna sistem**: tugasnya, kondisi kerjan
 - **Desain UI:** ukuran target sentuh, jumlah langkah, dan kepadatan informasi menyesuaikan kondisi kerja persona.
 - **Role dan permission:** daftar persona menjadi bahan awal daftar role di area Office. Persona **bukan** role: satu orang bisa menjalankan beberapa persona, dan role final ditetapkan di PRD Office.
 
+Sistem melayani dua company milik owner yang sama: Seduhan Jodi dan Yuli (ADR-0009). Kecuali owner, setiap persona bekerja di satu company dan hanya melihat data company itu.
+
 Istilah mengikuti [glossary](./glossary.md). Bagian yang ditandai **Konfirmasi** perlu jawaban owner (lihat [bagian 7](#7-pertanyaan-terbuka)).
 
 ---
 
 ## 2. Ringkasan Persona
 
-| Kode | Persona | Lokasi kerja | Aplikasi utama | Area |
-|---|---|---|---|---|
-| `KSR` | Kasir | Outlet | POS | POS |
-| `WTR` | Waiter | Outlet | POS | POS |
-| `DPR` | Dapur dan bar | Outlet | KDS, printer dapur | POS |
-| `SPV` | Supervisor | Outlet | POS | POS |
-| `OMG` | Outlet manager | Outlet | POS, Backoffice | POS, Warehouse, HRIS |
-| `GDG` | Staf gudang / central kitchen | Central kitchen | Backoffice | Warehouse |
-| `PUR` | Purchasing | Kantor / central kitchen | Backoffice | Warehouse, Finance |
-| `FNC` | Finance | Kantor | Backoffice | Finance |
-| `HRD` | HR | Kantor | Backoffice | HRIS |
-| `OWN` | Owner | Mana saja | Backoffice (laptop dan ponsel) | Semua |
-| `ADM` | Admin sistem | Kantor | Backoffice | Office |
-| `KRY` | Karyawan | Semua unit | ESS | HRIS |
+| Kode | Persona | Company | Lokasi kerja | Aplikasi utama | Area |
+|---|---|---|---|---|---|
+| `KSR` | Kasir | Seduhan Jodi | Outlet | POS | POS |
+| `WTR` | Waiter | Seduhan Jodi | Outlet | POS | POS |
+| `DPR` | Dapur dan bar | Seduhan Jodi | Outlet | KDS, printer dapur | POS |
+| `SPV` | Supervisor | Seduhan Jodi | Outlet | POS | POS |
+| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, Backoffice | POS, Warehouse, HRIS |
+| `GDG` | Staf gudang Yuli | Yuli | Gudang Yuli | Backoffice | Warehouse, Distribution |
+| `SLS` | Admin penjualan Yuli | Yuli | Kantor Yuli | Backoffice | Distribution |
+| `PUR` | Purchasing | Per company | Kantor | Backoffice | Warehouse, Finance |
+| `FNC` | Finance | Per company | Kantor | Backoffice | Finance |
+| `HRD` | HR | Per company | Kantor | Backoffice | HRIS |
+| `OWN` | Owner | Kedua company | Mana saja | Backoffice (laptop dan ponsel) | Semua |
+| `ADM` | Admin sistem | Per company | Kantor | Backoffice | Office |
+| `KRY` | Karyawan | Per company | Semua unit | ESS | HRIS |
 
-Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari kode area (`POS`, `WH`, `FIN`, `HR`, `OFC`, `SYS`). Kode tidak pernah dipakai ulang.
+Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari kode area (`POS`, `WH`, `DST`, `FIN`, `HR`, `OFC`, `SYS`). Kode tidak pernah dipakai ulang.
 
 ---
 
@@ -163,56 +167,80 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 
 **Tugas utama**
 - Memantau penjualan, selisih kas, void, dan diskon outletnya.
-- Meminta barang ke central kitchen dan menerima transfer stok.
+- Memesan atau mengajukan pembelian barang ke Yuli dan supplier lain, lalu mengonfirmasi penerimaan barang di outlet (termasuk draft penerimaan dari kiriman Yuli).
 - Stock opname outlet, mencatat waste.
 - Menyusun jadwal shift kerja tim dan menyetujui cuti, izin, dan lembur.
 - Tutup hari outlet dan setoran.
 
 **Kebutuhan**
 - Dashboard ringkas outlet: penjualan hari ini, menu terlaris, stok di bawah minimum.
-- Permintaan barang yang cepat, berdasarkan stok minimum.
+- Pemesanan barang yang cepat, berdasarkan stok minimum.
+- Selisih antara barang yang dikirim Yuli dan yang diterima mudah dicatat.
 - Semua data otomatis terbatas pada outletnya.
 
 **Wewenang:** semua wewenang supervisor di outletnya, plus approval stok dan HR level outlet. Tidak bisa melihat outlet lain kecuali diberi role di outlet itu.
 
 ---
 
-## 4. Persona Central Kitchen dan Kantor
+## 4. Persona Yuli dan Kantor
 
-### 4.1 Staf Gudang / Central Kitchen (`GDG`)
+### 4.1 Staf Gudang Yuli (`GDG`)
 
 | | |
 |---|---|
-| **Peran** | Menerima barang dari supplier, menyimpan, memproduksi barang setengah jadi, dan mengirim ke outlet |
+| **Peran** | Menerima barang dari supplier, menyimpan di gudang Yuli, menyiapkan dan mengirim pesanan customer |
+| **Company** | Yuli |
 | **Perangkat** | Backoffice di PC atau tablet di gudang |
-| **Frekuensi** | Harian (penerimaan, produksi, pengiriman), berkala (opname) |
-| **Kondisi kerja** | Gudang dan dapur produksi, sambil memegang barang, sering menghitung dan menimbang |
+| **Frekuensi** | Harian (penerimaan, picking, pengiriman), berkala (opname) |
+| **Kondisi kerja** | Gudang, sambil memegang barang, sering menghitung dan memindahkan karton |
 
 **Tugas utama**
 - Mencatat penerimaan barang dari supplier sesuai PO.
-- Mencatat produksi: bahan yang dipakai dan hasil.
-- Memproses permintaan barang outlet menjadi transfer stok.
-- Stock opname central kitchen, mencatat waste.
+- Menyiapkan barang sesuai sales order dan mencetak surat jalan.
+- Mencatat pengiriman barang ke customer.
+- Stock opname gudang, mencatat barang rusak.
 
 **Kebutuhan**
-- Form input yang cepat dengan satuan yang sesuai (beli per karton, simpan per gram).
-- Daftar permintaan outlet yang jelas prioritasnya.
+- Daftar sales order yang harus disiapkan hari ini, jelas prioritasnya.
+- Input cepat per satuan jual (karton, pack).
 - Kartu stok untuk melacak selisih.
 
-**Wewenang:** mutasi stok di lokasi central kitchen. Penyesuaian stok butuh approval.
+**Wewenang:** mutasi stok di gudang Yuli. Penyesuaian stok butuh approval. Tidak melihat data Seduhan Jodi.
 
-> **Konfirmasi:** apakah staf gudang dan staf produksi central kitchen orang yang berbeda dengan wewenang berbeda?
-
-### 4.2 Purchasing (`PUR`)
+### 4.2 Admin Penjualan Yuli (`SLS`)
 
 | | |
 |---|---|
-| **Peran** | Mengelola supplier dan pembelian |
+| **Peran** | Mengelola customer Yuli, sales order, invoice penjualan, dan penagihan |
+| **Company** | Yuli |
+| **Perangkat** | Backoffice di laptop |
+| **Frekuensi** | Harian |
+
+**Tugas utama**
+- Mengelola data customer dan daftar harga.
+- Menerima pesanan dari cafe lain dan membuat sales order. Mengonfirmasi sales order yang masuk otomatis dari PO Seduhan Jodi.
+- Menerbitkan invoice penjualan dan memantau piutang customer.
+- Menangani retur penjualan B2B.
+
+**Kebutuhan**
+- Pesanan dari Seduhan Jodi langsung muncul tanpa input ulang.
+- Status setiap sales order terlihat: dikonfirmasi, disiapkan, dikirim, ditagih, lunas.
+- Daftar piutang jatuh tempo per customer.
+
+**Wewenang:** penjualan B2B Yuli. Perubahan daftar harga dan penjualan di atas batas kredit butuh approval (konfirmasi).
+
+> **Konfirmasi:** apakah admin penjualan, penagihan, dan finance Yuli orang yang berbeda?
+
+### 4.3 Purchasing (`PUR`)
+
+| | |
+|---|---|
+| **Peran** | Mengelola supplier dan pembelian untuk company-nya. Di Seduhan Jodi termasuk memesan ke Yuli; di Yuli memesan ke supplier Yuli |
 | **Perangkat** | Backoffice di laptop |
 | **Frekuensi** | Harian sampai mingguan |
 
 **Tugas utama**
-- Mengelola data supplier dan harga beli.
+- Mengelola data supplier, harga beli, dan mapping barang supplier (termasuk mapping barang Seduhan Jodi ke barang Yuli).
 - Membuat purchase order berdasarkan stok minimum dan permintaan.
 - Mencatat retur pembelian dan tagihan supplier.
 
@@ -222,13 +250,13 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 
 **Wewenang:** membuat PO. Approval PO di atas nilai tertentu oleh owner (konfirmasi).
 
-> **Konfirmasi:** apakah purchasing peran terpisah, atau dirangkap staf gudang, finance, atau owner?
+> **Konfirmasi:** apakah purchasing peran terpisah, atau dirangkap outlet manager, staf gudang, finance, atau owner? Di Seduhan Jodi, apakah pembelian dilakukan per outlet atau terpusat?
 
-### 4.3 Finance (`FNC`)
+### 4.4 Finance (`FNC`)
 
 | | |
 |---|---|
-| **Peran** | Mengelola pembukuan, hutang, pajak, dan laporan keuangan company |
+| **Peran** | Mengelola pembukuan, hutang, piutang, pajak, dan laporan keuangan satu company |
 | **Perangkat** | Backoffice di laptop/PC, layar lebar |
 | **Frekuensi** | Harian (cek penjualan dan setoran), bulanan (tutup buku, pajak) |
 | **Kondisi kerja** | Kantor, sesi kerja panjang, banyak angka |
@@ -245,9 +273,9 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 - Penelusuran dari laporan ke jurnal ke transaksi sumbernya.
 - Angka yang konsisten antara POS, Warehouse, dan Finance tanpa input ulang.
 
-**Wewenang:** role company (semua outlet) untuk area Finance. Tutup buku.
+**Wewenang:** role company untuk area Finance di company-nya. Tutup buku. Tidak melihat pembukuan company lain.
 
-### 4.4 HR (`HRD`)
+### 4.5 HR (`HRD`)
 
 | | |
 |---|---|
@@ -267,34 +295,35 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 
 **Wewenang:** role company untuk area HRIS. Data gaji hanya bisa dilihat HR dan owner.
 
-### 4.5 Owner (`OWN`)
+### 4.6 Owner (`OWN`)
 
 | | |
 |---|---|
-| **Peran** | Pemilik bisnis dan approver requirement |
+| **Peran** | Pemilik Seduhan Jodi dan Yuli, dan approver requirement |
 | **Perangkat** | Backoffice di laptop dan ponsel |
 | **Frekuensi** | Harian (cek ringkas), mingguan sampai bulanan (laporan, approval) |
 | **Kondisi kerja** | Tidak selalu di outlet, sering membuka dari ponsel |
 
 **Tugas utama**
-- Memantau penjualan, food cost, dan kinerja semua outlet.
+- Memantau penjualan, food cost, dan kinerja semua outlet Seduhan Jodi.
+- Memantau penjualan, piutang, dan stok Yuli.
 - Menyetujui hal bernilai besar (PO besar, payroll, perubahan harga) sesuai aturan yang ditetapkan.
-- Membaca laporan keuangan konsolidasi.
+- Membaca laporan keuangan per company dan laporan gabungan owner.
 
 **Kebutuhan**
 - Dashboard ringkas yang nyaman di ponsel.
 - Perbandingan antar outlet dan antar periode.
 - Notifikasi untuk kejadian penting (selisih kas besar, void berlebihan).
 
-**Wewenang:** role company dengan akses penuh.
+**Wewenang:** role dengan akses penuh di kedua company, diberikan terpisah per company.
 
 > **Konfirmasi:** approval apa saja yang harus lewat owner? Apakah owner perlu notifikasi real-time?
 
-### 4.6 Admin Sistem (`ADM`)
+### 4.7 Admin Sistem (`ADM`)
 
 | | |
 |---|---|
-| **Peran** | Mengelola pengaturan sistem: outlet, meja, perangkat, user, role, dan konfigurasi |
+| **Peran** | Mengelola pengaturan sistem: company, outlet, gudang, meja, perangkat, user, role, dan konfigurasi |
 | **Perangkat** | Backoffice di laptop |
 | **Frekuensi** | Jarang, terutama saat setup awal dan saat ada perubahan |
 
@@ -350,7 +379,8 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 | Dapur dan bar | | Utama | | Ya |
 | Supervisor | Utama | | | Ya |
 | Outlet manager | Ya | | Utama | Ya |
-| Staf gudang / CK | | | Utama | Ya |
+| Staf gudang Yuli | | | Utama | Ya |
+| Admin penjualan Yuli | | | Utama | Ya |
 | Purchasing | | | Utama | Ya |
 | Finance | | | Utama | Ya |
 | HR | | | Utama | Ya |
@@ -370,8 +400,10 @@ Usulan awal sebagai bahan diskusi. Batas nilai dan approver final ditetapkan di 
 | Ambil alih bill | Kasir, waiter | Supervisor | POS |
 | Tutup shift dengan antrian upload | Kasir | Supervisor | POS |
 | Selisih kas di atas batas | Kasir | Outlet manager | POS |
-| Penyesuaian stok | Outlet manager, staf gudang | Outlet manager atau owner | Warehouse |
+| Penyesuaian stok | Outlet manager, staf gudang Yuli | Outlet manager, atau owner untuk Yuli | Warehouse |
 | Purchase order di atas batas | Purchasing | Owner | Warehouse |
+| Sales order di atas batas kredit customer | Admin penjualan Yuli | Owner | Distribution |
+| Perubahan daftar harga Yuli | Admin penjualan Yuli | Owner | Distribution |
 | Cuti, izin, lembur | Karyawan | Outlet manager atau atasan, lalu HR | HRIS |
 | Finalisasi payroll | HR | Owner | HRIS |
 | Tutup buku | Finance | Owner | Finance |
@@ -387,8 +419,9 @@ Usulan awal sebagai bahan diskusi. Batas nilai dan approver final ditetapkan di 
 | P2 | Apakah semua outlet memakai waiter, atau sebagian self-service? Apakah waiter boleh menerima pembayaran di meja? | Waiter | Terbuka | |
 | P3 | Apakah semua outlet memakai KDS, atau sebagian cukup printer dapur? | Dapur dan bar | Terbuka | |
 | P4 | Apakah ada jabatan supervisor / kepala shift di setiap shift kerja? | Supervisor | Terbuka | |
-| P5 | Apakah staf gudang dan staf produksi central kitchen dibedakan wewenangnya? | Staf gudang / CK | Terbuka | |
+| ~~P5~~ | ~~Apakah staf gudang dan staf produksi central kitchen dibedakan wewenangnya?~~ Tidak berlaku: gudang pusat ternyata Yuli, tanpa produksi | Staf gudang Yuli | Ditutup | |
 | P6 | Siapa yang mengurus pembelian: purchasing khusus, staf gudang, finance, atau owner? | Purchasing | Terbuka | |
 | P7 | Approval apa saja yang harus lewat owner, dan berapa batas nilainya? | Owner | Terbuka | |
 | P8 | Siapa yang mengelola pengaturan sistem (user, perangkat, role) di client? | Admin sistem | Terbuka | |
 | P9 | Apakah outlet manager bisa memegang lebih dari satu outlet (area manager)? | Outlet manager | Terbuka | |
+| P10 | Di Yuli, apakah admin penjualan, penagihan, dan finance dijalankan orang yang berbeda? | Admin penjualan Yuli, finance | Terbuka | |

@@ -1,6 +1,6 @@
 # Seduhan Jodi: Agent Guidelines
 
-Seduhan Jodi is an ERP for a multi-outlet F&B (cafe) client covering **POS, Office, Finance, HRIS, and Warehouse**. This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity). See [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md).
+Seduhan Jodi is an ERP for a multi-outlet F&B (cafe) client covering **POS, Office, Finance, HRIS, Warehouse, and Distribution** (the owner's B2B distributor business). This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity). See [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md).
 
 > **Current status:** documentation phase. The monorepo is **not scaffolded yet**: no `apps/`, `packages/`, `go.mod`, or `package.json` exist. Do not assume code exists; check before referencing it.
 
@@ -17,7 +17,7 @@ Seduhan Jodi is an ERP for a multi-outlet F&B (cafe) client covering **POS, Offi
 | API contract | Single OpenAPI spec, codegen to Go, TypeScript, Dart | `api-spec/` | - |
 | Docs | Markdown + Mermaid, written in Indonesian | `docs/` | - |
 
-Backend modules: `sales`, `catalog`, `inventory`, `procurement`, `finance`, `hr`, `org`.
+Backend modules: `sales`, `catalog`, `inventory`, `procurement`, `distribution`, `finance`, `hr`, `org`. The system hosts two companies under one owner (Seduhan Jodi cafes and Yuli, a B2B distributor); see [ADR-0009](docs/architecture/adr/0009-multi-company-and-distribution-module.md).
 
 **Go path convention:** Go paths in rules and skills (`cmd/`, `internal/`, `pkg/`, `migrations/`) are relative to the Go module root, whose exact location is finalized at scaffold time. `<go-module>` in code samples means the module path from `go.mod`.
 

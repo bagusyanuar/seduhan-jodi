@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -14,6 +14,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal |
+| 0.2 | 2026-12-25 | Tech lead project | Dua company (Seduhan Jodi dan Yuli), istilah Distribution, central kitchen diganti gudang Yuli, format nama event (ADR-0009) |
 
 ---
 
@@ -32,7 +33,7 @@ Glossary ini adalah **kamus resmi** proyek. Setiap istilah punya satu arti yang 
 |---|---|
 | **Final** | Sudah ditetapkan di overview atau ADR. Ubah hanya lewat ADR atau revisi overview |
 | **Usulan** | Definisi usulan tim. Difinalkan saat PRD area terkait ditulis |
-| **Konfirmasi** | Perlu jawaban client (owner) dulu. Pertanyaannya dikumpulkan di [bagian 13](#13-pertanyaan-terbuka) |
+| **Konfirmasi** | Perlu jawaban client (owner) dulu. Pertanyaannya dikumpulkan di [bagian 14](#14-pertanyaan-terbuka) |
 
 Nama di kode di dokumen ini masih **usulan** sampai tabelnya dibuat lewat migration. Format `schema.tabel` mengikuti modul backend (ADR-0008).
 
@@ -47,9 +48,12 @@ Kata-kata berikut paling sering menimbulkan salah paham. Selalu pakai bentuk len
 | **Shift** | Shift kasir: sesi uang kas di satu POS (modal awal sampai tutup shift) | Shift kerja: jadwal jam kerja karyawan di HRIS | Tulis **shift kasir** atau **shift kerja**. Di kode: `cashier_shift` vs `work_shift` |
 | **Transfer** | Transfer stok antar lokasi | Pembayaran via transfer bank | Tulis **transfer stok** atau **transfer bank** |
 | **Order** vs **Bill** | Order: pesanan satu kunjungan pelanggan | Bill: tagihan yang dibayar | Lihat [bagian 4](#4-pos-pesanan-dan-pembayaran) |
-| **Outlet** vs **Lokasi** | Outlet: tempat jualan ke pelanggan | Lokasi: tempat menyimpan stok (outlet atau central kitchen) | Stok memakai **lokasi**, penjualan memakai **outlet** |
+| **Outlet** vs **Lokasi** | Outlet: tempat jualan ke pelanggan | Lokasi: tempat menyimpan stok (outlet atau gudang Yuli) | Stok memakai **lokasi**, penjualan memakai **outlet** |
 | **Void** vs **Refund** | Void: membatalkan item sebelum bill dibayar | Refund: mengembalikan uang setelah bill dibayar | Jangan pakai "cancel" untuk keduanya |
-| **Gudang** | Gudang pusat (central kitchen) | Ruang simpan di outlet | Tulis **central kitchen** atau **gudang outlet** |
+| **Gudang** | Gudang Yuli (lokasi stok company Yuli) | Ruang simpan di outlet | Tulis **gudang Yuli** atau **gudang outlet** |
+| **Delivery** vs **Pengiriman** | Delivery: tipe order POS lewat ojol | Pengiriman barang: Yuli mengirim barang ke customer B2B | Tulis **delivery** hanya untuk ojol. Di kode: `delivery` vs `shipment` |
+| **Penjualan** | Penjualan POS ke pelanggan cafe | Penjualan B2B Yuli ke customer-nya | Tulis **penjualan POS** atau **penjualan B2B**. Modul `sales` vs `distribution` |
+| **Transfer stok** vs **Jual-beli antar company** | Pindah barang antar lokasi dalam satu company | Yuli menjual ke Seduhan Jodi dengan PO dan invoice | Barang yang berpindah company **selalu** jual-beli, tidak pernah transfer stok |
 | **Harga** | Harga jual menu | Harga beli bahan dari supplier | Tulis **harga jual** atau **harga beli** |
 | **Diskon** | Diskon di POS (ke pelanggan) | Diskon dari supplier di pembelian | Tulis **diskon penjualan** atau **diskon pembelian** |
 
@@ -59,17 +63,20 @@ Kata-kata berikut paling sering menimbulkan salah paham. Selalu pakai bentuk len
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Company** | Perusahaan pemilik semua outlet. Saat ini hanya satu | `org.companies`, `company_id` | Perusahaan induk, tenant | Final |
+| **Company** | Satu bisnis dengan manajemen, data, dan pembukuan sendiri. Saat ini ada dua: Seduhan Jodi dan Yuli (ADR-0009) | `org.companies`, `company_id` | Perusahaan induk, tenant, cabang | Final |
+| **Seduhan Jodi** | Company jaringan kafe dengan banyak outlet | company | | Final |
+| **Yuli** | Company distributor yang membeli lalu menjual kembali bahan dan perlengkapan ke outlet Seduhan Jodi dan cafe lain. Saat ini hanya B2B, tanpa produksi | company | Central kitchen, gudang pusat | Final |
+| **Company terkait** | Company lain milik owner yang sama. Supplier atau customer yang merupakan company terkait ditandai `linked_company_id`, sehingga pesanan di antara keduanya bisa mengalir otomatis | `linked_company_id` | Intercompany, afiliasi | Final |
 | **Outlet** | Tempat usaha yang melayani pelanggan dan memakai POS | `org.outlets`, `outlet_id` | Cabang, toko, store | Final |
-| **Central kitchen (CK)** | Gudang pusat yang menerima barang dari supplier, menyimpan stok, memproduksi barang setengah jadi, dan mengirim ke outlet | lokasi bertipe `central_kitchen` | Gudang utama, commissary | Final |
-| **Lokasi** | Tempat stok disimpan dan dihitung: outlet atau central kitchen. Dasar scoping data Warehouse | `inventory.locations`, `location_id` | Gudang (tanpa keterangan) | Usulan |
+| **Gudang Yuli** | Lokasi stok milik Yuli tempat barang dari supplier disimpan sebelum dijual | lokasi bertipe `warehouse` | Central kitchen, gudang pusat | Final |
+| **Lokasi** | Tempat stok disimpan dan dihitung, milik satu company: outlet (Seduhan Jodi) atau gudang (Yuli). Dasar scoping data Warehouse | `inventory.locations`, `location_id`, `location_type`: `outlet`, `warehouse` | Gudang (tanpa keterangan) | Final |
 | **Area meja** | Pengelompokan meja di outlet, misalnya indoor, outdoor, lantai 2 | `sales.table_areas` | Zona, section | Usulan |
 | **Meja** | Meja pelanggan di outlet. Dine-in selalu terikat ke meja | `sales.tables` | | Usulan |
 | **Perangkat (device)** | Tablet yang terdaftar ke satu outlet (POS atau KDS) | `org.devices`, `device_id` | Terminal, mesin kasir | Final |
 | **Registrasi perangkat** | Proses mendaftarkan tablet ke satu outlet sebelum bisa dipakai | `device_session` | Aktivasi | Final |
 | **Station** | Bagian dapur yang menerima pesanan tertentu, misalnya bar (minuman) dan kitchen (makanan). Menentukan printer dan layar KDS tujuan | `sales.stations` | Departemen dapur | Usulan |
 
-> Hubungan lokasi dan outlet (outlet sebagai lokasi stok, CK sebagai lokasi tanpa POS) difinalkan di PRD Warehouse, lalu aturan `multi-outlet.md` diperbarui.
+> Apakah Seduhan Jodi punya gudang atau dapur produksi sendiri belum dikonfirmasi (overview, pertanyaan 11). Jika ada, gudang itu menjadi lokasi bertipe `warehouse` milik Seduhan Jodi.
 
 ---
 
@@ -171,10 +178,10 @@ flowchart LR
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Barang** | Semua yang dicatat stoknya: bahan baku, barang setengah jadi, barang dagang, dan perlengkapan | `inventory.items` | Material, produk | Usulan |
+| **Barang** | Semua yang dicatat stoknya: bahan baku, barang setengah jadi, barang dagang, dan perlengkapan. Setiap company punya master barang sendiri, kode unik per company (ADR-0009) | `inventory.items` | Material, produk | Final |
 | **Bahan baku** | Barang dari supplier yang dipakai di resep, misalnya biji kopi, susu, gula | `item_type`: `raw` | Raw material, RM | Usulan |
-| **Barang setengah jadi** | Hasil produksi central kitchen yang dipakai lagi di resep outlet, misalnya sirup gula aren, saus | `item_type`: `semi_finished` | WIP, prep | Usulan |
-| **Barang dagang** | Barang yang dijual apa adanya tanpa diolah, misalnya air mineral botol | `item_type`: `merchandise` | Retail item | Konfirmasi |
+| **Barang setengah jadi** | Barang olahan yang dibuat sendiri lalu dipakai lagi di resep, misalnya sirup gula aren yang dibuat di outlet | `item_type`: `semi_finished` | WIP, prep | Konfirmasi |
+| **Barang dagang** | Barang yang dijual apa adanya tanpa diolah: semua barang Yuli, dan di outlet misalnya air mineral botol | `item_type`: `merchandise` | Retail item | Usulan |
 | **Perlengkapan** | Barang habis pakai non-makanan, misalnya cup, sedotan, tisu. Bisa ikut resep (cup per minuman) | `item_type`: `supply` | Packaging, consumable | Konfirmasi |
 | **Satuan (UoM)** | Unit ukuran barang, misalnya gram, ml, pcs, kg, liter, karton | `inventory.uoms` | Unit | Usulan |
 | **Satuan dasar** | Satuan terkecil barang untuk menyimpan stok dan resep, misalnya gram | `base_uom` | Satuan stok | Usulan |
@@ -187,10 +194,10 @@ flowchart LR
 | **Mutasi stok** | Setiap perubahan stok, dengan sumber (penjualan, penerimaan, transfer, produksi, opname, waste, penyesuaian). Append-only | `inventory.stock_movements` | Kartu stok, log stok | Usulan |
 | **Kartu stok** | Laporan mutasi stok satu barang di satu lokasi dalam satu periode | laporan | | Usulan |
 | **Pemakaian resep** | Pengurangan stok outlet otomatis dari penjualan, sesuai resep menu. Dibuat di server, tidak di tablet | mutasi `sale_consumption` | Backflush | Final |
-| **Produksi** | Mengolah bahan baku menjadi barang setengah jadi di central kitchen. Mengurangi bahan dan menambah hasil | `inventory.productions` | Batch masak | Usulan |
-| **Permintaan barang** | Permintaan outlet ke central kitchen untuk dikirimi barang | `inventory.stock_requests` | Requisition, order gudang | Usulan |
-| **Transfer stok** | Pengiriman barang antar lokasi. Stok keluar saat dikirim dan masuk saat diterima | `inventory.stock_transfers` | Mutasi gudang, DO | Usulan |
-| **Dalam perjalanan** | Barang yang sudah dikirim tapi belum diterima lokasi tujuan | status `in_transit` | | Usulan |
+| **Produksi** | Mengolah bahan baku menjadi barang setengah jadi. Mengurangi bahan dan menambah hasil. Yuli tidak memproduksi; perlu tidaknya di outlet Seduhan Jodi belum dikonfirmasi | `inventory.productions` | Batch masak | Konfirmasi |
+| **Permintaan barang** | Permintaan outlet ke purchasing Seduhan Jodi untuk dibelikan barang, jika pembelian dilakukan terpusat (overview, pertanyaan 4) | `procurement.purchase_requests` | Requisition, order gudang | Konfirmasi |
+| **Transfer stok** | Pemindahan barang antar lokasi **dalam satu company**, misalnya antar outlet Seduhan Jodi. Stok keluar saat dikirim dan masuk saat diterima | `inventory.stock_transfers` | Mutasi gudang, DO | Usulan |
+| **Dalam perjalanan** | Barang transfer stok yang sudah dikirim tapi belum diterima lokasi tujuan | status `in_transit` | | Usulan |
 | **Selisih terima** | Beda jumlah dikirim dan diterima pada transfer stok | `received_variance` | | Usulan |
 | **Stock opname** | Penghitungan fisik stok di satu lokasi, lalu sistem menyesuaikan stok ke hasil hitung | `inventory.stock_counts` | Stock take, SO | Usulan |
 | **Penyesuaian stok** | Koreksi stok manual di luar opname, dengan alasan dan approval | `adjustment` | Adjust | Usulan |
@@ -205,21 +212,40 @@ flowchart LR
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Supplier** | Pihak yang menjual barang ke company | `procurement.suppliers` | Vendor, pemasok | Usulan |
+| **Supplier** | Pihak yang menjual barang ke company. Bagi Seduhan Jodi, Yuli adalah supplier dengan `linked_company_id` | `procurement.suppliers` | Vendor, pemasok | Final |
+| **Mapping barang supplier** | Hubungan barang company dengan barang yang dijual supplier: satuan beli, faktor konversi, harga beli terakhir. Untuk Yuli, juga ID barang di company Yuli (ADR-0009) | `procurement.supplier_items`, `linked_item_id` | Konversi supplier | Final |
 | **Purchase order (PO)** | Dokumen pesanan pembelian ke supplier | `procurement.purchase_orders` | Order pembelian | Usulan |
-| **Penerimaan barang** | Pencatatan barang yang diterima dari supplier, berdasarkan PO atau tanpa PO. Menambah stok | `procurement.goods_receipts` | GR, GRN, barang masuk | Usulan |
+| **Penerimaan barang** | Pencatatan barang yang diterima dari supplier, berdasarkan PO atau tanpa PO. Menambah stok. Untuk kiriman Yuli, dibuat otomatis sebagai draft lalu dikonfirmasi staf penerima | `procurement.goods_receipts` | GR, GRN, barang masuk | Usulan |
 | **Harga beli** | Harga barang dari supplier per satuan beli | `unit_cost` | Harga (tanpa keterangan), modal | Usulan |
 | **Retur pembelian** | Pengembalian barang ke supplier, misalnya karena rusak | `procurement.purchase_returns` | Retur | Usulan |
 | **Tagihan supplier** | Invoice dari supplier yang menjadi hutang di Finance | `procurement.supplier_invoices` | Faktur | Usulan |
-| **Pembelian langsung outlet** | Pembelian yang dilakukan outlet sendiri ke supplier tanpa lewat central kitchen | | Beli sendiri | Konfirmasi |
+| **Pembelian langsung outlet** | Pembelian yang dilakukan outlet sendiri ke supplier, bukan oleh purchasing kantor | | Beli sendiri | Konfirmasi |
 
 ---
 
-## 9. Finance
+## 9. Distribution (Penjualan B2B Yuli)
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Chart of accounts (COA)** | Daftar akun keuangan company | `finance.accounts` | Daftar perkiraan, bagan akun | Usulan |
+| **Customer** | Pihak yang membeli dari Yuli: outlet Seduhan Jodi (customer dengan `linked_company_id`) dan cafe lain | `distribution.customers` | Pelanggan (itu istilah POS), klien, toko | Final |
+| **Sales order** | Pesanan customer ke Yuli. Untuk Seduhan Jodi dibuat otomatis sebagai draft dari PO yang disetujui | `distribution.sales_orders` | SO, order (tanpa keterangan) | Usulan |
+| **Pengiriman barang** | Pengiriman barang dari gudang Yuli ke customer. Mengurangi stok Yuli | `distribution.shipments` | Delivery (itu tipe order POS), DO | Usulan |
+| **Surat jalan** | Dokumen cetak yang menyertai pengiriman barang | dokumen dari `shipment` | Delivery order | Usulan |
+| **Invoice penjualan** | Tagihan Yuli ke customer atas barang yang dikirim. Menjadi piutang di Yuli | `distribution.sales_invoices` | Faktur, nota | Usulan |
+| **Piutang customer** | Tagihan Yuli yang belum dibayar customer | `receivable` | AR | Usulan |
+| **Pembayaran customer** | Pembayaran dari customer atas invoice penjualan | `distribution.customer_payments` | Pelunasan (itu istilah POS) | Usulan |
+| **Daftar harga** | Harga jual Yuli per barang, bisa berbeda per customer atau kelompok customer | `distribution.price_lists` | Pricelist | Konfirmasi |
+| **Termin pembayaran** | Jangka waktu bayar invoice, misalnya tunai atau 30 hari | `payment_terms` | TOP | Konfirmasi |
+| **Batas kredit** | Nilai piutang maksimal yang diizinkan untuk satu customer | `credit_limit` | Plafon | Konfirmasi |
+| **Retur penjualan B2B** | Barang yang dikembalikan customer ke Yuli, misalnya karena rusak saat pengiriman | `distribution.sales_returns` | Refund (itu istilah POS) | Konfirmasi |
+
+---
+
+## 10. Finance
+
+| Istilah | Definisi | Di kode | Dihindari | Status |
+|---|---|---|---|---|
+| **Chart of accounts (COA)** | Daftar akun keuangan, satu set per company | `finance.accounts` | Daftar perkiraan, bagan akun | Usulan |
 | **Akun** | Satu pos di COA, misalnya Kas, Persediaan, Pendapatan Penjualan | `account` | Perkiraan, rekening | Usulan |
 | **Jurnal** | Catatan transaksi keuangan dengan debit dan kredit yang seimbang | `finance.journal_entries`, `finance.journal_lines` | Entry | Usulan |
 | **Jurnal otomatis** | Jurnal yang dibuat sistem dari event area lain (penjualan, penerimaan barang, payroll) | `source_type` | Auto posting | Final |
@@ -228,8 +254,8 @@ flowchart LR
 | **Periode akuntansi** | Rentang waktu pembukuan, biasanya bulanan | `finance.periods` | | Usulan |
 | **Tutup buku** | Mengunci periode akuntansi sehingga jurnal di periode itu tidak bisa diubah | `period close` | Closing | Usulan |
 | **Hutang (AP)** | Kewajiban bayar ke supplier dari tagihan supplier | `payable` | Payable | Usulan |
-| **Piutang (AR)** | Tagihan yang belum diterima company, misalnya dana dari platform ojol | `receivable` | Receivable | Konfirmasi |
-| **HPP** | Harga pokok penjualan: biaya bahan dari menu yang terjual, dihitung dari resep dan nilai stok | `cogs` | COGS, modal menu | Usulan |
+| **Piutang (AR)** | Tagihan yang belum diterima company: di Yuli dari invoice penjualan ke customer, di Seduhan Jodi misalnya dana dari platform ojol | `receivable` | Receivable | Usulan |
+| **HPP** | Harga pokok penjualan. Di Seduhan Jodi: biaya bahan dari menu yang terjual, dihitung dari resep dan nilai stok. Di Yuli: nilai beli barang yang terjual | `cogs` | COGS, modal menu | Usulan |
 | **Food cost** | HPP dibagi penjualan, dalam persen. Ukuran efisiensi dapur | laporan | | Usulan |
 | **Kas kecil** | Uang tunai operasional outlet atau kantor untuk pengeluaran kecil, dicatat di Finance | `petty_cash` | Kas keluar (itu istilah POS) | Konfirmasi |
 | **Rekonsiliasi bank** | Mencocokkan mutasi bank dengan catatan sistem | | | Konfirmasi |
@@ -239,13 +265,15 @@ flowchart LR
 | **Laporan laba rugi** | Pendapatan dikurangi biaya dalam satu periode | laporan | P&L, income statement | Usulan |
 | **Neraca** | Posisi aset, kewajiban, dan modal pada satu tanggal | laporan | Balance sheet | Usulan |
 | **Laporan arus kas** | Pergerakan kas masuk dan keluar dalam satu periode | laporan | Cash flow | Konfirmasi |
-| **Konsolidasi** | Laporan gabungan semua outlet dan central kitchen di level company | laporan | | Final |
+| **Konsolidasi** | Laporan gabungan semua outlet dalam satu company | laporan | | Final |
+| **Laporan gabungan owner** | Laporan yang menggabungkan Seduhan Jodi dan Yuli untuk owner, setelah eliminasi antar company | laporan | Konsolidasi grup | Usulan |
+| **Eliminasi antar company** | Menghapus transaksi Yuli ke Seduhan Jodi dari laporan gabungan, supaya penjualan dan pembelian di antara keduanya tidak terhitung dua kali | | | Usulan |
 | **Saldo awal** | Saldo akun dan stok saat sistem mulai dipakai | `opening_balance` | | Final |
 | **Aset tetap** | Peralatan bernilai besar (mesin kopi, kulkas) yang disusutkan | | Inventaris | Konfirmasi |
 
 ---
 
-## 10. Pajak dan Biaya Tambahan
+## 11. Pajak dan Biaya Tambahan
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
@@ -258,11 +286,11 @@ flowchart LR
 
 ---
 
-## 11. HRIS
+## 12. HRIS
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Karyawan** | Orang yang bekerja di company, di kantor, outlet, atau central kitchen | `hr.employees` | Pegawai, staff, crew | Usulan |
+| **Karyawan** | Orang yang bekerja di salah satu company, di kantor, outlet, atau gudang Yuli | `hr.employees` | Pegawai, staff, crew | Usulan |
 | **User** | Akun login ke sistem. Satu karyawan bisa punya satu user. Tidak semua user harus karyawan | `org.users` | Akun | Usulan |
 | **PIN staff** | PIN pendek untuk berganti kasir dan memberi approval di POS, bekerja offline | `pin_hash` | Password POS | Final |
 | **Jabatan** | Posisi kerja, misalnya barista, kasir, cook, outlet manager | `hr.positions` | Posisi, title | Usulan |
@@ -290,27 +318,27 @@ flowchart LR
 
 ---
 
-## 12. Akses dan Sistem
+## 13. Akses dan Sistem
 
 | Istilah | Definisi | Di kode | Dihindari | Status |
 |---|---|---|---|---|
-| **Role** | Kumpulan permission, misalnya kasir, supervisor, outlet manager, finance | `org.roles` | Jabatan (itu istilah HR), level | Final |
+| **Role** | Kumpulan permission, misalnya kasir, supervisor, outlet manager, finance. Diberikan per company | `org.roles` | Jabatan (itu istilah HR), level | Final |
 | **Permission** | Hak melakukan satu aksi, misalnya `sales.order.void` | `permission code` | Akses, hak | Final |
 | **Penugasan role** | Role user di satu outlet. User bisa jadi kasir di outlet A dan supervisor di outlet B | `user_outlet_roles` | | Final |
-| **Role company** | Role yang berlaku di semua outlet, misalnya owner, finance, HR. Diberikan secara eksplisit | | | Final |
+| **Role company** | Role yang berlaku di semua outlet satu company, misalnya finance, HR. Akses ke company lain (misalnya owner) diberikan terpisah secara eksplisit | | | Final |
 | **Approval** | Persetujuan atasan untuk aksi sensitif. Di POS memakai PIN supervisor | `approved_by` | Otorisasi | Usulan |
 | **Audit log** | Catatan aksi sensitif beserta pelaku, approver, waktu, dan nilai sebelum/sesudah | `audit_logs` | History | Final |
 | **Online / offline** | Status koneksi tablet ke server. POS tetap jalan saat offline (ADR-0004) | | | Final |
 | **Sync** | Penyelarasan data antara server dan SQLite di tablet lewat PowerSync | | | Final |
 | **Antrian upload** | Perubahan di tablet yang belum terkirim ke server | `upload queue` | Pending | Final |
 | **Idempotency key** | ID unik per operasi sehingga kiriman ulang tidak menggandakan data | UUID operasi | | Final |
-| **Event** | Kabar bahwa sesuatu sudah terjadi di satu modul, misalnya `OrderPaid`, lalu ditangani modul lain | `<Entity><PastTense>` | | Final |
+| **Event** | Kabar bahwa sesuatu sudah terjadi di satu modul, misalnya pesanan lunas, lalu ditangani modul lain | `<module>.<entity>_<past_tense_verb>`, misalnya `sales.order_paid` | | Final |
 | **Outbox** | Tabel tempat event disimpan di transaksi yang sama dengan datanya, lalu dikirim oleh worker | `outbox` | | Final |
-| **Data awal** | Master data dan saldo awal yang diisi sebelum go-live | | Migrasi data | Final |
+| **Data awal** | Master data dan saldo awal per company yang diisi sebelum go-live | | Migrasi data | Final |
 
 ---
 
-## 13. Pertanyaan Terbuka
+## 14. Pertanyaan Terbuka
 
 Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. Jawabannya menentukan definisi final dan dicatat di PRD area terkait. Pertanyaan yang sama dengan [overview](./overview.md#12-pertanyaan-terbuka) tidak diulang.
 
@@ -332,3 +360,5 @@ Istilah berstatus **Konfirmasi** dikelompokkan menjadi pertanyaan untuk owner. J
 | G14 | Status kerja karyawan apa saja yang ada, dan apakah karyawan bisa bekerja di lebih dari satu outlet? | Status kerja, penempatan | HR | Terbuka | |
 | G15 | Komponen gaji apa saja yang dipakai (tunjangan, uang makan, lembur, potongan terlambat, BPJS, PPh 21, THR, kasbon)? | Komponen gaji, lembur, BPJS, PPh 21, THR, kasbon | HR | Terbuka | |
 | G16 | Aturan absensi: radius geofence, toleransi terlambat, dan jenis izin apa saja? | Geofence, terlambat, izin | HR | Terbuka | |
+| G17 | Apakah Yuli memakai daftar harga, termin pembayaran, dan batas kredit per customer? | Daftar harga, termin pembayaran, batas kredit | DST | Terbuka | |
+| G18 | Bagaimana penanganan barang rusak atau kurang saat pengiriman Yuli: retur, potong invoice, atau kirim ulang? | Retur penjualan B2B, penerimaan barang | DST, WH | Terbuka | |

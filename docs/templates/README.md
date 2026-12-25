@@ -50,6 +50,7 @@ Kode area:
 | `WH` | Warehouse: stok, resep dan bahan baku, transfer, opname, pembelian |
 | `FIN` | Finance: COA, jurnal, hutang/piutang, pajak, laporan keuangan |
 | `HR` | HRIS: karyawan, absensi, jadwal, cuti, payroll, ESS |
+| `DST` | Distribution: penjualan B2B distributor Yuli (customer, sales order, pengiriman, invoice, piutang) |
 | `OFC` | Office: company, outlet, perangkat, user, role, pengaturan |
 | `SYS` | Lintas area: sync, audit, notifikasi, integrasi |
 

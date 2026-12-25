@@ -1,6 +1,6 @@
 # Dokumentasi Seduhan Jodi
 
-Pusat dokumentasi untuk **Seduhan Jodi**, sistem ERP untuk bisnis F&B: POS, Office, Finance, HRIS, dan Warehouse.
+Pusat dokumentasi untuk **Seduhan Jodi**, sistem ERP untuk bisnis F&B: POS, Office, Finance, HRIS, Warehouse, dan Distribution. Sistem melayani dua company milik owner yang sama: Seduhan Jodi (kafe) dan Yuli (distributor B2B).
 
 Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap perubahan requirement atau keputusan teknis ditulis di sini dan direview lewat pull request, sehingga riwayatnya selalu bisa dilacak.
 
@@ -10,7 +10,7 @@ Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap p
 
 | Folder | Isi | Pembaca utama | Status |
 |---|---|---|---|
-| [`prd/`](./prd/) | Requirement produk: overview, glossary, persona, integrasi, PRD dan user story per area (POS, Warehouse, Finance, HRIS, Office) | Product, client, semua tim | Draft (index tersedia) |
+| [`prd/`](./prd/) | Requirement produk: overview, glossary, persona, integrasi, PRD dan user story per area (POS, Warehouse, Distribution, Finance, HRIS, Office) | Product, client, semua tim | Draft (index tersedia) |
 | [`architecture/`](./architecture/) | Gambaran sistem, batas modul dan event, data model, Architecture Decision Records (ADR) | Engineer | Draft (ADR tersedia) |
 | [`api/`](./api/) | Panduan dan konvensi API (spec OpenAPI ada di `api-spec/` di root repo) | Engineer BE, FE, dan mobile | Direncanakan |
 | [`guides/`](./guides/) | Onboarding developer, setup lokal, konvensi kode, alur kerja git | Engineer baru | Direncanakan |
@@ -40,7 +40,7 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 | Database | PostgreSQL | Satu database, schema dan migration per modul. Lihat ADR-0008 |
 | POS, KDS, ESS | Flutter | Aplikasi tablet Android dan iPad. Lihat ADR-0003 |
 | Offline-first POS | PowerSync | Sync Postgres ke SQLite di setiap tablet, upload lewat Go API. Lihat ADR-0004 |
-| Backoffice | SvelteKit | Office, Finance, Warehouse, dan admin HRIS |
+| Backoffice | SvelteKit | Office, Finance, Warehouse, Distribution, dan admin HRIS |
 | Monorepo | pnpm workspace + Turborepo | Ditambah `go.mod`/`go.work` untuk Go dan pub workspace untuk Dart. Lihat ADR-0001 |
 | Kontrak API | OpenAPI | Satu spec, di-generate ke server Go, client TypeScript, dan client Dart |
 
