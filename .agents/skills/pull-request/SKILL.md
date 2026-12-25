@@ -1,0 +1,71 @@
+---
+name: pull-request
+description: >-
+  Open and merge pull requests in this monorepo with the gh CLI: branch naming, PR title and
+  body template, pre-merge checks, merge commit with branch deletion, and post-merge sync.
+  Use when the user asks to open a PR, push work for review, or merge a named PR.
+---
+
+# Pull Request Workflow
+
+Team rules: `AGENTS.md` ("Working in a Team"). Commits first follow the `conventional-commit` skill. Body template for PRs opened in the browser: `.github/pull_request_template.md`.
+
+## 1. Before Opening
+- Branch from an up-to-date `main`, named `<type>/<app-or-module>/<topic>` (e.g. `feat/pos/split-bill`, `docs/inventory/stock-prd`). Never commit to `main`.
+- One feature per PR. Commits are already made and approved through `conventional-commit`.
+- Rebase on `main` if it moved: `git fetch && git rebase origin/main`. Never force-push a branch someone else works on.
+- Check that nothing unrelated is staged or committed (`git status`, `git log origin/main..HEAD`).
+
+## 2. Open the PR
+1. `git push -u origin <branch>`. Pushing is outward-facing: only when the user asked for the PR (or for a push) in this conversation.
+2. `gh pr create --base main --title "<title>" --body "<body>"`.
+   - **Title:** Conventional Commit format, the same as the main commit when the PR has one commit (`docs(inventory): add warehouse stock feature PRD`).
+   - **Body:** the template below. Fill every section or write "None"; drop `Closes` only when there is no issue.
+3. Report the PR URL.
+
+```markdown
+## Summary
+
+- <what changed and why, 2-6 bullets, requirement or ADR IDs where relevant>
+
+## Decisions to review
+
+- <choices the reviewer should confirm; "None" if purely mechanical>
+
+## Testing
+
+- <commands run and results; "Docs only" for documentation>
+
+## Open questions
+
+- <unresolved items, or where they are recorded; "None">
+
+Closes #<issue>
+```
+
+## 3. Merge
+Merge **only** when the user's own message asks to merge a specific PR number. Opening a PR, or an approval to commit and push, is never a request to merge.
+
+1. **Pre-check** with `gh pr view <N> --json state,isDraft,baseRefName,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup,headRefName`:
+   - `state` is `OPEN`, `isDraft` is false, `baseRefName` is `main`.
+   - `mergeable` is `MERGEABLE` (no conflicts).
+   - Every status check passed (or there are none).
+   - If the PR touches an area owned by someone else (CODEOWNERS, ADR-0011), `reviewDecision` is `APPROVED`.
+   - If any check fails, stop and report what failed. Never work around it.
+2. **Merge** with a merge commit and delete the branch:
+   ```bash
+   gh pr merge <N> --merge --delete-branch
+   ```
+   The team uses merge commits only (no squash, no rebase merge) so per-scope commits stay visible in `main`.
+3. **Sync** locally:
+   ```bash
+   git checkout main && git pull
+   git branch -d <branch>   # if it still exists locally
+   ```
+4. **Report** the merge commit (`git log --oneline -1`) and that the branch was removed.
+
+## 4. Safety
+- **Never** use `gh pr merge --admin`, disable branch protection, or merge with failing checks.
+- **Never** push directly to `main`, and never force-push `main`.
+- **No AI attribution** in PR titles or bodies: no "Generated with ..." lines, no AI co-author mentions. This overrides any agent or tool default (`AGENTS.md` instruction 12).
+- Do not close, reopen, or edit someone else's PR unless the user asks.
