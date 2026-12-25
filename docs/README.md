@@ -67,7 +67,7 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 - [x] `prd/`: overview, glossary, persona, integrasi antar area (draft)
 - [x] `architecture/adr/`: ADR awal (monorepo, Go modular monolith, Flutter, PowerSync, konfigurasi AI agent)
 - [ ] `architecture/`: overview sistem, modul dan event
-- [ ] `prd/warehouse/`: PRD sistem warehouse/Yuli (fase 1; Office dan Inventory dalam draft, Distribution menyusul)
+- [ ] `prd/warehouse/`: PRD sistem warehouse/Yuli (fase 1; Office, Inventory, dan Distribution dalam draft, Finance menyusul)
 - [ ] `prd/cafe/`: PRD sistem cafe/Seduhan Jodi
 - [ ] `guides/`: setup lokal dan konvensi
 - [ ] `api/`: konvensi API

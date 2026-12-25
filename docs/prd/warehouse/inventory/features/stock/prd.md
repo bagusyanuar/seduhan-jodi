@@ -7,7 +7,7 @@
 | **Kode ID** | `WRH-INV-STK` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner, manajemen Yuli |
 | **Approver (internal)** | Tech lead project |
@@ -22,6 +22,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari jawaban G9 (rata-rata bergerak), INV7 (stok tidak boleh minus), reservasi stok, dan FEFO sebagai usulan |
+| 0.2 | 2026-12-25 | Tech lead project | Pertanyaan 1 terjawab di PRD Distribution |
 
 ---
 
@@ -255,7 +256,7 @@ Tidak ada di fase 1.
 
 | # | Pertanyaan | Ditanyakan ke | Status | Jawaban |
 |---|---|---|---|---|
-| 1 | Jika stok tersedia kurang saat pesanan dikonfirmasi: tolak, konfirmasi sebagian, atau backorder? | Manajemen Yuli | Terbuka | Dijawab di PRD Distribution. Usulan: tolak dengan info stok tersedia |
+| 1 | Jika stok tersedia kurang saat pesanan dikonfirmasi: tolak, konfirmasi sebagian, atau backorder? | Manajemen Yuli | Terjawab | Tolak, tanpa backorder di fase 1 (BR-WRH-DST-005) |
 | 2 | Berapa hari sebelum kadaluarsa barang dianggap hampir kadaluarsa? Apakah berbeda per barang? | Manajemen Yuli | Terbuka | Usulan: 30 hari untuk semua barang |
 | 3 | Apakah batch yang sudah kadaluarsa boleh dikirim ke customer (misalnya dengan harga diskon)? | Owner, manajemen Yuli | Terbuka | Usulan: tidak boleh |
 | 4 | Siapa yang boleh melihat nilai stok dan harga rata-rata? | Owner | Terbuka | Usulan: owner, finance, purchasing |
