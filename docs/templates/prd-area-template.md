@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Area** | POS / Warehouse / Finance / HRIS / Office |
-| **Kode area** | `POS` / `WH` / `FIN` / `HR` / `OFC` |
+| **Kode area** | `POS` / `WH` / `DST` / `FIN` / `HR` / `OFC` |
 | **Permukaan (app)** | Contoh: `pos` (tablet), `kds`, layar laporan di `backoffice` |
 | **Modul backend** | Contoh: `sales`, `catalog` |
 | **Status** | Draft / Review / Approved / Deprecated |

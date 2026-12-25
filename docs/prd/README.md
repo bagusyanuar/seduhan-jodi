@@ -1,6 +1,8 @@
 # Product Requirements (PRD)
 
-Requirement produk Seduhan Jodi, dibagi per **area produk** sesuai cara client melihat sistemnya: POS, Warehouse, Finance, HRIS, dan Office.
+Requirement produk Seduhan Jodi, dibagi per **area produk** sesuai cara client melihat sistemnya: POS, Warehouse, Distribution, Finance, HRIS, dan Office.
+
+Sistem melayani dua company milik owner yang sama (ADR-0009): **Seduhan Jodi** (cafe, banyak outlet) dan **Yuli** (distributor B2B yang juga memasok cafe lain).
 
 Satu area bisa mencakup beberapa aplikasi teknis. Contohnya, HRIS mencakup layar admin di backoffice **dan** aplikasi ESS di ponsel karyawan. PRD sebuah area mencakup semua permukaan (surface) untuk area itu.
 
@@ -12,9 +14,9 @@ Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.m
 
 | Dokumen | Isi | Status |
 |---|---|---|
-| [`overview.md`](./overview.md) | Gambaran produk, scope, stakeholder, struktur organisasi client (company, outlet, central kitchen), fase rilis | Draft |
+| [`overview.md`](./overview.md) | Gambaran produk, scope, stakeholder, struktur organisasi client (Seduhan Jodi, Yuli, outlet), fase rilis | Draft |
 | [`glossary.md`](./glossary.md) | Istilah F&B, gudang, akuntansi, dan HR yang dipakai di semua area | Draft |
-| [`personas.md`](./personas.md) | Persona pengguna lintas area (kasir, waiter, supervisor, dapur, staf gudang, finance, HR, owner) | Draft |
+| [`personas.md`](./personas.md) | Persona pengguna lintas area (kasir, waiter, supervisor, dapur, outlet manager, staf gudang dan admin penjualan Yuli, purchasing, finance, HR, owner) | Draft |
 | [`integrations.md`](./integrations.md) | Alur antar area: penjualan → stok → jurnal, penerimaan barang → hutang, payroll → jurnal | Direncanakan |
 
 ## Area Produk
@@ -23,12 +25,15 @@ Template: [`../templates/prd-area-template.md`](../templates/prd-area-template.m
 |---|---|---|---|---|---|
 | POS | [`pos/`](./pos/) | `POS` | `pos` (tablet), `kds`, laporan penjualan di `backoffice` | `sales`, `catalog` | Direncanakan |
 | Warehouse | [`warehouse/`](./warehouse/) | `WH` | `backoffice` | `inventory`, `procurement` | Direncanakan |
+| Distribution | [`distribution/`](./distribution/) | `DST` | `backoffice` (company Yuli) | `distribution` | Direncanakan |
 | Finance | [`finance/`](./finance/) | `FIN` | `backoffice` | `finance` | Direncanakan |
 | HRIS | [`hris/`](./hris/) | `HR` | `backoffice` (admin), `ess` (ponsel karyawan) | `hr` | Direncanakan |
 | Office | [`office/`](./office/) | `OFC` | `backoffice` (outlet, perangkat, user, role, pengaturan) | `org` | Direncanakan |
 | Lintas area | dokumen di root `prd/` | `SYS` | semua | sync, audit, notifikasi, integrasi | - |
 
 **Pembagian catalog:** menu, kategori, harga, modifier, dan promo masuk **POS** (fitur `CAT`). Resep, bahan baku, dan konversi satuan masuk **Warehouse** (fitur `RCP`). Keduanya berhubungan lewat resep: menu POS merujuk resep yang dikelola Warehouse.
+
+**Pembagian Warehouse dan Distribution:** Warehouse mencakup stok, resep, dan pembelian ke supplier, dipakai **kedua** company (outlet Seduhan Jodi dan gudang Yuli). Distribution mencakup penjualan B2B Yuli ke customer-nya, termasuk ke Seduhan Jodi.
 
 Status: **Direncanakan**, **Draft**, **Review**, **Approved**. Status rinci ada di header setiap PRD.
 
