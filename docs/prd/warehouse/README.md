@@ -15,7 +15,7 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 | Area | Folder | Kode area | Modul backend | Spek modul bersama | Status |
 |---|---|---|---|---|---|
 | Office | [`office/`](./office/prd.md) | `OFC` | `org` | [`org.md`](../../architecture/modules/org.md) | Draft |
-| Inventory | [`inventory/`](./inventory/prd.md) | `INV` | `inventory`, `procurement` | [`inventory.md`](../../architecture/modules/inventory.md) (Draft), `procurement.md` (direncanakan) | Draft |
+| Inventory | [`inventory/`](./inventory/prd.md) | `INV` | `inventory`, `procurement` | [`inventory.md`](../../architecture/modules/inventory.md) (Draft), [`procurement.md`](../../architecture/modules/procurement.md) (Draft) | Draft |
 | Distribution | `distribution/` | `DST` | `distribution` | Tidak ada (khusus sistem ini) | Direncanakan |
 | Finance | `finance/` | `FIN` | `finance` | `finance.md` (direncanakan) | Direncanakan |
 
@@ -31,6 +31,9 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 | `WRH-INV-STK` | [Stok dan kartu stok](./inventory/features/stock/prd.md) | Inventory | Draft |
 | `WRH-INV-OPN` | [Stock opname](./inventory/features/stock-count/prd.md) | Inventory | Draft |
 | `WRH-INV-ADJ` | [Penyesuaian stok dan waste](./inventory/features/stock-adjustment/prd.md) | Inventory | Draft |
-| `WRH-INV-SUP`, `PRC`, `RCV`, `SIN`, `RTN` | Lihat peta fitur [PRD Inventory](./inventory/prd.md#5-peta-fitur) | Inventory | Direncanakan |
+| `WRH-INV-SUP` | [Supplier](./inventory/features/supplier/prd.md) | Inventory | Draft |
+| `WRH-INV-PRC` | [Purchase order](./inventory/features/purchase-order/prd.md) | Inventory | Draft |
+| `WRH-INV-RCV` | [Penerimaan barang](./inventory/features/goods-receipt/prd.md) | Inventory | Draft |
+| `WRH-INV-SIN`, `RTN` | Lihat peta fitur [PRD Inventory](./inventory/prd.md#5-peta-fitur) | Inventory | Direncanakan |
 
 Status rinci ada di peta fitur setiap PRD area.
