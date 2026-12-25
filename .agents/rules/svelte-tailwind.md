@@ -1,9 +1,10 @@
 ---
 description: Tailwind v4 and design tokens for the backoffice and packages/ui. Semantic color roles, density tokens, type and icon scale, radius, shadow, motion, cn/cva.
 trigger: glob
-globs: "apps/backoffice/**,packages/ui/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/ui/**"
 paths:
   - "apps/backoffice/**"
+  - "apps/warehouse/**"
   - "packages/ui/**"
 ---
 

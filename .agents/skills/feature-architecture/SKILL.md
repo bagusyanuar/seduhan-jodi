@@ -1,7 +1,7 @@
 ---
 name: feature-architecture
 description: >-
-  Build a backoffice feature with Clean Architecture + DDD layering in apps/backoffice/src/features:
+  Build a backoffice feature with Clean Architecture + DDD layering in apps/<app>/src/features (apps/warehouse or apps/backoffice):
   entity, repository interface, form schema, mapper over generated API types, repository impl and mock,
   container, use-cases, store, TanStack Query hooks, route wiring. Use when creating a feature, wiring an
   endpoint into the backoffice, or deciding which layer a file belongs in.
@@ -9,7 +9,7 @@ description: >-
 
 # Feature Architecture (Backoffice)
 
-Rules: `svelte-architecture.md`, `svelte-type-safety.md`, `svelte-naming.md`. API wiring details: `api-integration` skill. Forms: `superforms` skill. Paths are relative to `apps/backoffice/`.
+Rules: `svelte-architecture.md`, `svelte-type-safety.md`, `svelte-naming.md`. API wiring details: `api-integration` skill. Forms: `superforms` skill. Paths are relative to the app root (`apps/warehouse/` or `apps/backoffice/`). When a second app needs the same logic, move the non-UI layers to `packages/domain/<module>` (`svelte-architecture.md` section 7).
 
 ```
 src/features/<feature>/

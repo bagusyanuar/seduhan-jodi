@@ -1,9 +1,10 @@
 ---
 description: Visual design principles (anti AI slop) for the backoffice and shared UI. Roles over palette, restraint, dark mode, focus states, no dashed borders or decorative monospace.
 trigger: glob
-globs: "apps/backoffice/**,packages/ui/**,packages/design-tokens/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/ui/**,packages/design-tokens/**"
 paths:
   - "apps/backoffice/**"
+  - "apps/warehouse/**"
   - "packages/ui/**"
   - "packages/design-tokens/**"
 ---
