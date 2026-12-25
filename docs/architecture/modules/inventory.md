@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-INVENTORY` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-25 |
 | **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md), [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Stock opname](../../prd/warehouse/inventory/features/stock-count/prd.md), dan [Penyesuaian stok dan waste](../../prd/warehouse/inventory/features/stock-adjustment/prd.md), [Integrasi](../../prd/integrations.md) |
@@ -19,6 +19,7 @@
 | 0.2 | 2026-12-25 | Tech lead project | Bagian stok: mutasi, kebijakan stok minus, reservasi, valuasi rata-rata bergerak, batch dan FEFO, tampilan satuan campuran. Opname dan penyesuaian menyusul bersama `OPN` dan `ADJ` |
 | 0.3 | 2026-12-25 | Tech lead project | Bagian stock opname (snapshot, pembekuan, hitung buta, saldo awal) dan penyesuaian stok dan waste (alasan, approval) |
 | 0.4 | 2026-12-25 | Tech lead project | Konsumsi event pembatalan penerimaan dari modul `procurement` |
+| 0.5 | 2026-12-25 | Tech lead project | Koreksi nilai stok dari selisih harga tagihan supplier (mutasi `cost_adjustment`) dan retur pembelian |
 
 ---
 
@@ -93,7 +94,7 @@ Versi ini mencakup barang, satuan, stok, stock opname, serta penyesuaian stok da
 | ID | Aturan | Contoh |
 |---|---|---|
 | BR-CORE-INVENTORY-022 | Stok disimpan per **barang per lokasi**, dalam satuan dasar. Untuk barang yang dilacak kadaluarsa, stok juga dirinci per **batch** (nomor batch + tanggal kadaluarsa). | Susu UHT di gudang: batch `A12` kadaluarsa 2027-03-01 = 48 `pcs`, batch `B07` kadaluarsa 2027-04-15 = 72 `pcs`, total 120 `pcs`. |
-| BR-CORE-INVENTORY-023 | Setiap perubahan stok adalah **mutasi** dengan jenis, jumlah bertanda (+ masuk, − keluar) dalam satuan dasar, nilai rupiah, dokumen sumber (modul, jenis, ID, nomor), dan waktu. Jenis mutasi: `goods_receipt`, `purchase_return`, `sales_issue`, `sales_return`, `count_adjustment`, `adjustment`, `waste`, `transfer_out`, `transfer_in`, `sale_consumption`. Jenis yang dipakai bergantung sistem. | |
+| BR-CORE-INVENTORY-023 | Setiap perubahan stok adalah **mutasi** dengan jenis, jumlah bertanda (+ masuk, − keluar) dalam satuan dasar, nilai rupiah, dokumen sumber (modul, jenis, ID, nomor), dan waktu. Jenis mutasi: `goods_receipt`, `purchase_return`, `sales_issue`, `sales_return`, `count_adjustment`, `adjustment`, `waste`, `transfer_out`, `transfer_in`, `sale_consumption`, `cost_adjustment` (jumlah 0, hanya nilai). Jenis yang dipakai bergantung sistem. | |
 | BR-CORE-INVENTORY-024 | Mutasi **append-only**: tidak pernah diedit atau dihapus. Koreksi berupa mutasi baru yang membalik atau menyesuaikan (BR-SYS-005). Saldo stok selalu sama dengan jumlah mutasinya. | |
 | BR-CORE-INVENTORY-025 | Satu dokumen sumber menghasilkan mutasinya **tepat sekali**. Event yang terkirim ulang tidak menggandakan mutasi (BR-SYS-008). | |
 | BR-CORE-INVENTORY-026 | Waktu mutasi mengikuti **waktu kejadian bisnis** dari dokumen sumber (BR-SYS-004). Tanggal di dokumen fisik (misalnya surat jalan supplier) disimpan sebagai informasi di dokumen sumber. | |
@@ -117,6 +118,8 @@ Versi ini mencakup barang, satuan, stok, stock opname, serta penyesuaian stok da
 | BR-CORE-INVENTORY-034 | Mutasi masuk yang bukan pembelian (penyesuaian plus, opname plus, retur penjualan) dinilai dengan harga rata-rata saat itu. Jika stok nol dan belum pernah punya nilai, nilainya Rp0 dan ditandai di laporan. | |
 | BR-CORE-INVENTORY-035 | Saat stok minus, mutasi keluar dinilai dengan harga rata-rata terakhir. Mutasi masuk berikutnya yang membuat stok kembali positif menghitung ulang rata-rata dari saldo setelah masuk. | |
 | BR-CORE-INVENTORY-036 | Valuasi dicatat per barang per lokasi, tidak per batch. Batch hanya untuk jumlah dan kadaluarsa. | |
+| BR-CORE-INVENTORY-058 | **Koreksi nilai dari selisih harga** tagihan supplier: bagian yang masih di stok = `selisih × min(stok saat ini, jumlah ditagih dalam satuan dasar) ÷ jumlah ditagih dalam satuan dasar`, dibulatkan ke rupiah (half up), dicatat sebagai mutasi `cost_adjustment` (jumlah 0). Sisanya diteruskan ke `finance` sebagai selisih harga beli. Jika stok saat ini nol atau minus, seluruh selisih ke `finance`. | Selisih Rp96.000 untuk 48 `ktn` (576 `pcs`), stok saat ini 300 `pcs`: 96.000 × 300 ÷ 576 = Rp50.000 ke nilai stok (rata-rata naik), Rp46.000 ke Finance. |
+| BR-CORE-INVENTORY-059 | Mutasi `purchase_return` (−) dinilai dengan harga rata-rata seperti mutasi keluar lain (BR-CORE-INVENTORY-033). Selisih antara nilai rata-rata dan harga retur ke supplier diteruskan ke `finance`. | |
 
 ### 2.10 Batch dan kadaluarsa
 
@@ -219,7 +222,8 @@ Nama event masih usulan, katalog lengkap di `docs/architecture/modules-and-event
 |---|---|---|
 | `procurement.goods_received` | Konsumsi | Mutasi `goods_receipt` (+), dengan nilai beli dan batch |
 | `procurement.goods_receipt_cancelled` | Konsumsi | Mutasi pembalik `goods_receipt` (−) dengan nilai yang sama |
-| `procurement.purchase_return_dispatched` | Konsumsi | Mutasi `purchase_return` (−) |
+| `procurement.purchase_return_dispatched` | Konsumsi | Mutasi `purchase_return` (−) per batch |
+| `procurement.supplier_invoice_posted`, `procurement.supplier_invoice_cancelled` | Konsumsi | Mutasi `cost_adjustment` dari selisih harga (BR-CORE-INVENTORY-058) dan pembaliknya |
 | `distribution.sales_order_confirmed`, `distribution.sales_order_cancelled` | Konsumsi | Membuat dan melepas reservasi (sistem warehouse) |
 | `distribution.shipment_dispatched` | Konsumsi | Mutasi `sales_issue` (−) per batch, melepas reservasi terkait |
 | `sales.order_paid` | Konsumsi | Mutasi `sale_consumption` (−) sesuai resep (sistem cafe, detail di PRD cafe) |

@@ -7,7 +7,7 @@
 | **Kode ID** | `WRH-INV-RCV` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner, manajemen Yuli |
 | **Approver (internal)** | Tech lead project |
@@ -22,6 +22,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari jawaban INV10 (penerimaan wajib merujuk PO) |
+| 0.2 | 2026-12-25 | Tech lead project | Penerimaan barang pengganti dari retur (`RTN`) |
 
 ---
 
@@ -111,7 +112,7 @@ Aturan penerimaan mengikuti [spek modul `procurement`](../../../../../architectu
 
 | ID | Aturan | Contoh |
 |---|---|---|
-| BR-WRH-INV-RCV-001 | Penerimaan **wajib merujuk PO** yang disetujui (INV10, konfigurasi BR-CORE-PROCUREMENT-019). Barang yang datang tanpa PO ditahan sampai purchasing membuat PO dan owner menyetujuinya; barang bonus dicatat lewat baris PO Rp0 (BR-WRH-INV-PRC-002). | |
+| BR-WRH-INV-RCV-001 | Penerimaan **wajib merujuk PO** yang disetujui (INV10, konfigurasi BR-CORE-PROCUREMENT-019). Barang yang datang tanpa PO ditahan sampai purchasing membuat PO dan owner menyetujuinya; barang bonus dicatat lewat baris PO Rp0 (BR-WRH-INV-PRC-002). Satu-satunya pengecualian: barang pengganti dari retur yang disetujui diterima dengan merujuk retur (BR-CORE-PROCUREMENT-044). | |
 | BR-WRH-INV-RCV-002 | Usulan: **toleransi kelebihan 0%** (konfigurasi BR-CORE-PROCUREMENT-021). Kelebihan kiriman tidak diterima ke stok kecuali PO direvisi atau dibuat PO tambahan. | PO 50 `ktn`, datang 52: terima 50, 2 dikembalikan ke sopir atau dibuatkan PO tambahan. |
 | BR-WRH-INV-RCV-003 | Barang yang ditolak tidak masuk stok dan tidak menambah nilai. Jumlah ditolak tetap menjadi sisa PO sampai diganti supplier atau PO ditutup. | Lihat contoh BR-CORE-PROCUREMENT-021. |
 | BR-WRH-INV-RCV-004 | Usulan nomor dokumen: `GR-YYMM-NNNN` untuk penerimaan dan `GRC-YYMM-NNNN` untuk pembatalan penerimaan, nomor urut per bulan. | `GR-2701-0004` |

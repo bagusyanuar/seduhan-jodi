@@ -35,7 +35,7 @@ Perilaku modul `packages/go-core` yang sama di kedua sistem ada di [`../architec
 |---|---|---|
 | [`org.md`](../architecture/modules/org.md) | Auth, user, role, permission, company, lokasi | Draft |
 | [`inventory.md`](../architecture/modules/inventory.md) | Barang, satuan, stok | Draft (barang, satuan, stok, opname, penyesuaian) |
-| [`procurement.md`](../architecture/modules/procurement.md) | Supplier, purchase order, penerimaan barang | Draft (tagihan dan retur menyusul) |
+| [`procurement.md`](../architecture/modules/procurement.md) | Supplier, purchase order, penerimaan barang, tagihan supplier, retur pembelian | Draft |
 
 ## Level Dokumen
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.8 |
+| **Versi** | 0.9 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-25 |
@@ -21,6 +21,7 @@
 | 0.6 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 | 0.7 | 2026-12-25 | Tech lead project | G8 terjawab sebagian (kadaluarsa opsional per barang) |
 | 0.8 | 2026-12-25 | Tech lead project | G9 terjawab untuk sistem warehouse; istilah stok direservasi dan stok tersedia |
+| 0.9 | 2026-12-25 | Tech lead project | Istilah uang muka pembelian, pencocokan tiga arah, jadwal pembayaran, nota retur, selisih harga beli |
 
 ---
 
@@ -228,7 +229,12 @@ flowchart LR
 | **Purchase order (PO)** | Dokumen pesanan pembelian ke supplier, untuk satu lokasi tujuan: dibuat tiap outlet Seduhan Jodi untuk outletnya, atau oleh Yuli untuk gudangnya | `procurement.purchase_orders`, `location_id` | Order pembelian | Usulan |
 | **Penerimaan barang** | Pencatatan barang yang diterima dari supplier, berdasarkan PO atau tanpa PO. Menambah stok. Setelah integrasi fase 2, kiriman Yuli dibuat otomatis sebagai draft lalu dikonfirmasi staf penerima | `procurement.goods_receipts` | GR, GRN, barang masuk | Usulan |
 | **Harga beli** | Harga barang dari supplier per satuan beli | `unit_cost` | Harga (tanpa keterangan), modal | Usulan |
-| **Retur pembelian** | Pengembalian barang ke supplier, misalnya karena rusak | `procurement.purchase_returns` | Retur | Usulan |
+| **Retur pembelian** | Pengembalian barang yang sudah masuk stok ke supplier, diselesaikan dengan potong tagihan, barang diganti, atau uang kembali. Barang yang ditolak saat datang bukan retur, melainkan dicatat di penerimaan | `procurement.purchase_returns`, `settlement` | Retur | Usulan |
+| **Nota retur** | Nilai retur yang mengurangi hutang ke supplier (penyelesaian potong tagihan setelah tagihan dicatat) | `credit` | Debit note, nota debit | Usulan |
+| **Uang muka pembelian** | Sebagian pembayaran ke supplier sebelum barang diterima, tercantum di PO dan dipotong di tagihan | `down_payment_amount` | DP | Usulan |
+| **Pencocokan tiga arah** | Pemeriksaan tagihan supplier terhadap PO (harga) dan penerimaan (jumlah) sebelum menjadi hutang | | 3-way matching | Usulan |
+| **Jadwal pembayaran** | Satu atau beberapa termin (jatuh tempo, nominal) untuk melunasi satu tagihan supplier | `procurement.supplier_invoice_schedules` | Cicilan | Usulan |
+| **Selisih harga beli** | Beda harga di tagihan supplier dengan harga di PO. Bagian untuk barang yang masih di stok mengoreksi nilai stok, sisanya dicatat Finance | `price_variance` | | Usulan |
 | **Tagihan supplier** | Invoice dari supplier yang menjadi hutang di Finance | `procurement.supplier_invoices` | Faktur | Usulan |
 | **Pembelian outlet** | Cara beli Seduhan Jodi: setiap outlet memesan dan menerima barangnya sendiri, ke Yuli maupun supplier lain. Outlet bebas memilih supplier, PO disetujui manajemen Seduhan Jodi | | Beli sendiri | Final |
 | **Master supplier** | Daftar supplier dan mapping barang supplier satu company. Di Seduhan Jodi dikelola kantor dan dipakai semua outlet | `procurement.suppliers`, `procurement.supplier_items` | Daftar vendor | Usulan |
