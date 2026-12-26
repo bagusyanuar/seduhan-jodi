@@ -45,6 +45,21 @@ It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents)
 
 Keep this table and `skills_of` in `scripts/review-scope.sh` in sync.
 
+### Reviewer model
+The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the reasons. Most findings here are breaches of written rules, which the lighter tier catches; the stronger tier pays off where bugs need multi-step reasoning (concurrent requests, partial failures, rounding chains).
+
+| Suggests opus when the change touches | Why |
+|---|---|
+| `**/migrations/**` | Locks, backfills, and irreversible schema changes |
+| `packages/go-core/platform/**` | Outbox, events, transactions, document numbers: shared by every module |
+| Paths naming money, pricing, tax, rounding, UoM, or conversion | Precision and rounding chains (`money-precision.md`) |
+| Paths naming sync, upload, offline, or PowerSync | Idempotent replay and ordering (`offline-sync.md`) |
+| Paths naming auth, RBAC, permission, middleware, JWT, or session | Access control and outlet scoping (`multi-outlet.md`) |
+| Two or more `packages/go-core/modules/*` | Module boundaries and cross-module events |
+| More than 400 changed lines | Too much to hold for a lighter pass |
+
+Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author. Keep this table and `risk_of` in `scripts/review-scope.sh` in sync.
+
 ## 3. Review Passes (in this order)
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
 2. **Correctness.** Logic errors, wrong error mapping, nil or empty handling, off-by-one, wrong scope filter, broken edge cases from the acceptance criteria.
