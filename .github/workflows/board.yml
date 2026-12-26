@@ -1,0 +1,90 @@
+name: Board
+
+# Moves issues on the GitHub Project board (.github/project.json) by running scripts/project-status.sh.
+# For places without a local gh that has the `project` scope: the GitHub Mobile app (Actions > Board >
+# Run workflow) or a Claude Code cloud session, whose GitHub proxy blocks GraphQL (Projects v2 is
+# GraphQL only) but allows this REST call:
+#   gh api repos/{owner}/{repo}/actions/workflows/board.yml/dispatches -f ref=main \
+#     -f 'inputs[action]=move' -f 'inputs[issue]=30' -f 'inputs[status]=In progress'
+# Needs the repository secret PROJECT_TOKEN: a classic PAT with the `repo` and `project` scopes
+# (fine-grained tokens and GITHUB_TOKEN cannot reach a user-owned project).
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "move: set one issue's status; promote-ready: Backlog tasks with merged blockers and a plan -> Ready"
+        type: choice
+        options:
+          - move
+          - promote-ready
+        default: move
+      issue:
+        description: "Issue number (move only)"
+        type: string
+        required: false
+      status:
+        description: "Target status (move only)"
+        type: choice
+        options:
+          - Backlog
+          - Ready
+          - In progress
+          - In review
+          - Done
+        default: In progress
+      dry_run:
+        description: "promote-ready only: list, do not move"
+        type: boolean
+        default: false
+      force:
+        description: "move to Ready without an implementation plan"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: board
+  cancel-in-progress: false
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update board
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ACTION: ${{ inputs.action }}
+          ISSUE: ${{ inputs.issue }}
+          STATUS: ${{ inputs.status }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Repository secret PROJECT_TOKEN is not set (classic PAT with repo and project scopes)"
+            exit 1
+          fi
+          args=(--repo "$GITHUB_REPOSITORY")
+          case "$ACTION" in
+            move)
+              if ! [[ "$ISSUE" =~ ^[0-9]+$ ]]; then
+                echo "::error::move needs a numeric issue, got \"$ISSUE\""
+                exit 1
+              fi
+              if [ "$FORCE" = "true" ]; then args+=(--force); fi
+              scripts/project-status.sh "${args[@]}" "$ISSUE" "$STATUS" | tee -a "$GITHUB_STEP_SUMMARY"
+              ;;
+            promote-ready)
+              if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+              scripts/project-status.sh "${args[@]}" --promote-ready | tee -a "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              echo "::error::unknown action \"$ACTION\""
+              exit 1
+              ;;
+          esac
