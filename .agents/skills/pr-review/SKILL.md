@@ -128,6 +128,12 @@ Write "None" under empty severities. The hidden marker line is what the merge ga
 - `majors` above 0: merge only after the user explicitly accepts those majors in this conversation.
 - Any commit after the review (new head) needs a re-review first.
 
+**Exemption, tooling and docs only** (the user's standing rule): when every changed file is under `.agents/`, `.claude/`, `scripts/`, `docs/`, `.github/ISSUE_TEMPLATE/`, or is `AGENTS.md`, `CLAUDE.md`, `.github/labels.yml`, `.github/project.json`, or `.github/pull_request_template.md`, the PR may merge without a review when the user asks to merge it. Before merging, post a PR comment saying it was merged without `pr-review` under this exemption. Any other file (product code, migrations, `api-spec/`, `.github/workflows/`) means the review is required. Check with:
+```bash
+gh pr diff <N> --name-only | grep -vE '^(\.agents/|\.claude/|scripts/|docs/|\.github/ISSUE_TEMPLATE/)|^(AGENTS\.md|CLAUDE\.md|\.github/labels\.yml|\.github/project\.json|\.github/pull_request_template\.md)$'
+```
+No output means the PR qualifies.
+
 ## 9. Safety
 - Reviewing never edits code, pushes, or merges. Fixes go back to the author (for example Antigravity reads the comment and pushes fixes).
 - No AI attribution and no client-sensitive data in review comments.
