@@ -8,7 +8,7 @@ description: >-
 
 # Feature Breakdown
 
-Flow: **PRD → user stories → technical design → plan (discussed) → tasks → GitHub issues → PRs**. Team rules: `AGENTS.md` ("Working in a Team"). Issue forms: `.github/ISSUE_TEMPLATE/`. Labels: `.github/labels.yml`. PRs: `pull-request` skill.
+Flow: **PRD → user stories → technical design → plan (discussed) → tasks → GitHub issues → implementation plans → PRs**. Team rules: `AGENTS.md` ("Working in a Team"). Issue forms: `.github/ISSUE_TEMPLATE/`. Labels: `.github/labels.yml`. PRs: `pull-request` skill.
 
 Progress lives in GitHub Issues and Projects, never in repo files. The plan is discussed in a document **outside the repo** before anything is published.
 
@@ -70,20 +70,50 @@ Plan the feature as **slices**: one slice = one usable piece end to end (for exa
 - Every task has exactly one **Layer** in the task form, matching its `layer:*` label (Fullstack = both labels).
 - One task = one branch = one PR (`Closes #N`), finishable in 1–2 days.
 - Every task states: context with PRD and story IDs, scope, out of scope, acceptance criteria (story IDs or Given/When/Then), technical notes (endpoints, tables, events), dependencies (`Blocked by #N`), and the Definition of Done from the task form.
+- Every task except design tasks gets an **implementation plan** before it is handed off (section 7).
 - Respect ownership (ADR-0011, CODEOWNERS): tasks touching another owner's module, migration folder, or shared package name that owner as reviewer.
 
-## 7. Publish to GitHub (outward-facing: confirm first)
+## 7. Implementation Plans (planner plans, executor types)
+Tasks may be executed by a cheaper agent (for example Antigravity) that should make no design decisions. The planning agent (Claude Code with a strong model, or a human) therefore writes an implementation plan into each task, and the executor only follows it.
+
+**When**
+- At publish time for every task whose design inputs are final: no unmerged design task among its blockers, and the contract it builds on is on `main`.
+- Right after a design task merges, for the tasks that waited on it. Never write a plan against a contract that is not merged; it goes stale.
+
+**Content** (markdown in the plan's `implementation` field; bold labels, no level 1-3 headings, no full code):
+1. **Current state**: what was checked in the repo just before writing (existing files, config, passing commands), so the executor does not rediscover it.
+2. **Files**: table of paths to create or change, and paths that must not change.
+3. **Public API**: exact type and function signatures, copied from the contract.
+4. **Steps**: ordered, each small enough to verify.
+5. **Tests**: required test names and scenarios, including failure and concurrency cases.
+6. **Verify**: local commands and the expected result.
+7. **Pitfalls**: traps specific to the task, and what to stop and ask about.
+8. **PR**: branch name and Conventional Commit title.
+
+**Publishing**: plans go in with `--apply`, or later with `--update-plans` (`publish-issues` skill, section 5). A task reaches **Ready** only with no open blockers and a plan; `scripts/project-status.sh --promote-ready` and `scripts/project-status.sh <n> Ready` enforce it (`--force` only when the user says so).
+
+**Handoff prompt** for the executing agent, one issue per new conversation:
+```text
+Work GitHub issue #<n> in this repo. Read it with `gh issue view <n>` and follow its
+"Implementation plan" and "How to work on this task". Follow AGENTS.md and the rules it names.
+Check blockers first and stop if any is open. Do not commit before I approve, never push to
+main, never run Docker. If something is not covered by the plan or the contract, ask me
+instead of guessing.
+```
+
+## 8. Publish to GitHub (outward-facing: confirm first)
 Use the `publish-issues` skill: write the approved plan to `.plans/<feature-id>.json`, run `scripts/publish-issues.sh` as a dry run, show the result, and run `--apply` (and `--create-labels` if needed) only after the user approves. The script creates the epic and tasks in wave order, attaches sub-issues, records native `blocked by` dependencies, and is safe to re-run.
 
-## 8. During Implementation
+## 9. During Implementation
 - **Board status** (GitHub Project, `.github/project.json`): pick tasks only from **Ready**. Move them with `scripts/project-status.sh <issue> "<status>"`: `In progress` when work starts (branch created), `In review` when the PR opens; the board's workflows move merged or closed items to `Done`. After a merge, run `scripts/project-status.sh --promote-ready` so tasks whose blockers are now all closed move from `Backlog` to `Ready`.
-- Before starting a task, check its blockers (section 5, start rule).
+- Before starting a task, check its blockers (section 5, start rule) and that it has an implementation plan (section 7).
+- When a design task merges, write the implementation plans of the tasks it unblocks and run `--update-plans` before promoting them.
 - A new dependency found while coding is added natively and in the body, and the dependent task waits.
 - A PR that changes behavior updates the PRD, stories, or event catalog in the same PR (`docs.md`).
 - New requirements found while coding become new tasks under the same epic, after the user agrees.
 - Close the epic when all sub-issues are closed and the feature's acceptance criteria hold.
 
-## 9. Safety
-- Never publish issues, labels, or milestones without explicit approval in this conversation.
+## 10. Safety
+- Never publish issues, labels, milestones, or implementation plan updates without explicit approval in this conversation.
 - No AI attribution in issue titles or bodies.
 - Keep client-sensitive data (prices, contracts, personal data) out of issues; refer to the PRD instead.
