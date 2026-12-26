@@ -112,10 +112,16 @@ Reviewed commit `<short sha>` · lenses: go, migrations · blockers: 0 · majors
 ```
 Write "None" under empty severities. The hidden marker line is what the merge gate reads; keep its format exactly.
 
+**Board status after posting** (for every issue the PR closes):
+- `changes_requested`: move the issue back to **In progress** (`scripts/project-status.sh <issue> "In progress"`). The author fixes on the same branch and PR; never close the PR and never move the issue to Ready, which would invite a second PR for the same task.
+- `pass`: leave it in **In review** until the merge.
+- If your `gh` token cannot edit the board (no `project` scope, for example in a cloud VM), say so in your reply so the user or another session moves it.
+
 ## 7. Re-review After Fixes
 - Read the previous review comments. For every earlier finding, state whether it is fixed (with the commit) or still open.
 - Review the new commits in full (`git diff <previous reviewed sha>..<head>`), plus anything they interact with.
 - Post a new comment with a new marker for the new head. The newest marker counts; older ones are history.
+- Board status follows the new verdict (section 6).
 
 ## 8. Merge Gate (read by the `pull-request` skill)
 - Find the newest comment containing `<!-- pr-review:`. Merge only when its `sha` equals the PR's current `headRefOid` and `verdict=pass`.
