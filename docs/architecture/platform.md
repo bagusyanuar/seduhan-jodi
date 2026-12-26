@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-26 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
@@ -16,6 +16,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-26 | Tech lead project | Draft awal: struktur paket, konfigurasi, migration, outbox, eventbus, audit, nomor dokumen, helper server dan worker (issue #28) |
+| 0.2 | 2026-12-26 | Developer warehouse | Index `platform.outbox` disesuaikan dengan migration (`(created_at) WHERE published_at IS NULL`), PR #49 |
 
 ---
 
@@ -225,7 +226,7 @@ func Module(name string) migrate.Module
 | `created_at` | `TIMESTAMPTZ` NOT NULL DEFAULT `now()` | |
 | `published_at` | `TIMESTAMPTZ` NULL | Diisi relay setelah delivery per consumer dibuat |
 
-Index: `(published_at, created_at) WHERE published_at IS NULL` untuk klaim relay.
+Index: `(created_at) WHERE published_at IS NULL` untuk klaim relay.
 
 ### 5.2 API
 
