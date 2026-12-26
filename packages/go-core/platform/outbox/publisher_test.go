@@ -199,3 +199,28 @@ func TestPublish_OutletIDNullable(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, outletID)
 }
+
+func TestPublish_LargeBatchChunks(t *testing.T) {
+	db, txMgr := openMigratedDB(t)
+	pub := outbox.NewPublisher(db)
+
+	const totalEvents = 1200
+	events := make([]outbox.Event, totalEvents)
+	ids := make([]string, totalEvents)
+	for i := range events {
+		events[i] = validTestEvent(t)
+		ids[i] = events[i].ID
+	}
+	cleanupOutboxRows(t, db, ids...)
+
+	ctx := context.Background()
+	err := txMgr.Execute(ctx, func(txCtx context.Context) error {
+		return pub.Publish(txCtx, events...)
+	})
+	require.NoError(t, err)
+
+	var count int64
+	err = db.WithContext(ctx).Raw("SELECT COUNT(*) FROM platform.outbox WHERE id IN ?", ids).Scan(&count).Error
+	require.NoError(t, err)
+	assert.Equal(t, int64(totalEvents), count)
+}

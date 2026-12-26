@@ -225,7 +225,7 @@ func Module(name string) migrate.Module
 | `created_at` | `TIMESTAMPTZ` NOT NULL DEFAULT `now()` | |
 | `published_at` | `TIMESTAMPTZ` NULL | Diisi relay setelah delivery per consumer dibuat |
 
-Index: `(published_at, created_at) WHERE published_at IS NULL` untuk klaim relay.
+Index: `(created_at) WHERE published_at IS NULL` untuk klaim relay.
 
 ### 5.2 API
 

@@ -77,8 +77,18 @@ func (p *gormPublisher) Publish(ctx context.Context, events ...Event) error {
 		})
 	}
 
-	if err := trx.GetDB(ctx, p.db).Create(&rows).Error; err != nil {
-		return fmt.Errorf("outbox: publish: %w", err)
+	const publishChunkSize = 500
+
+	txDB := trx.GetDB(ctx, p.db)
+	for start := 0; start < len(rows); start += publishChunkSize {
+		end := start + publishChunkSize
+		if end > len(rows) {
+			end = len(rows)
+		}
+		chunk := rows[start:end]
+		if err := txDB.Create(&chunk).Error; err != nil {
+			return fmt.Errorf("outbox: publish: %w", err)
+		}
 	}
 	return nil
 }
