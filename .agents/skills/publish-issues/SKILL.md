@@ -37,6 +37,7 @@ Write the approved plan to `.plans/<feature-id>.json` (gitignored). Format:
       "context": "...", "scope": "...", "out_of_scope": "...",
       "acceptance": "...",                         // required except chore and docs
       "technical": "...",
+      "implementation": "...",                     // implementation plan (`feature-breakdown` section 7); required before handoff
       "dependency_notes": "...",                   // optional: open questions, owner reviews
       "blocked_by": ["design"],                    // task keys, not issue numbers
       "size": "M",                                 // board Size: S | M
@@ -59,15 +60,15 @@ Layer rules (`feature-breakdown` section 6):
 | `design` | `[DESIGN]` | `type:design` |
 | `chore` / `docs` | none | `type:chore` / `type:docs` |
 
-Board fields are derived automatically: **Status** = `Ready` for tasks with no `blocked_by`, otherwise `Backlog` (the epic starts in `Backlog`); **System** and **Area** from the `system:*` and `area:*` labels; **Layer** from `layer`; **Size**, **Priority**, and **Iteration** from the plan. Values must exist on the board; the dry run rejects unknown ones.
+Board fields are derived automatically: **Status** = `Ready` for tasks with no `blocked_by` **and** an `implementation` plan (design tasks need no plan), otherwise `Backlog` (the epic starts in `Backlog`); **System** and **Area** from the `system:*` and `area:*` labels; **Layer** from `layer`; **Size**, **Priority**, and **Iteration** from the plan. Values must exist on the board; the dry run rejects unknown ones.
 
-The script renders each issue body in the shape of the issue forms (`.github/ISSUE_TEMPLATE/`), including the Epic link, Layer, `Blocked by #N` lines, and the Definition of Done checklist.
+The script renders each issue body in the shape of the issue forms (`.github/ISSUE_TEMPLATE/`), including the Epic link, Layer, `Blocked by #N` lines, the `### Implementation plan` section (when the task has one), and the Definition of Done checklist.
 
 ## 2. Validate and Dry Run (no changes)
 ```bash
 scripts/publish-issues.sh .plans/<feature-id>.json
 ```
-It checks: required fields, unique keys, known layers, title prefixes, `blocked_by` keys, acceptance criteria, labels against `.github/labels.yml`, and dependency cycles. It then prints the epic and the tasks grouped in **waves** (tasks in one wave can run in parallel), with labels, plus labels or the milestone missing on GitHub.
+It checks: required fields, unique keys, known layers, title prefixes, `blocked_by` keys, acceptance criteria, no level 1-3 headings inside `implementation`, labels against `.github/labels.yml`, and dependency cycles. It then prints the epic and the tasks grouped in **waves** (tasks in one wave can run in parallel), with labels, whether each task has an implementation plan, plus labels or the milestone missing on GitHub.
 
 Fix the plan until the dry run is clean. Show the dry-run output to the user.
 
@@ -89,10 +90,15 @@ Report the epic URL and the waves to the user.
 
 ## 5. Changing a Published Plan
 - New task: add it to the plan file with `number: null` and re-run `--apply`; existing issues are untouched.
-- Edits to titles or bodies of existing issues: edit them on GitHub (`gh issue edit`); the script does not update existing issues.
+- Implementation plans added or changed later (for example after the design task merges): set `implementation` on the tasks in the plan file and run the command below. It replaces only the `### Implementation plan` section of each published issue (inserted before `### Dependencies` when missing), skips tasks without a plan, and reports `unchanged` when the body already matches. It is an edit of issues on GitHub, so it needs the user's approval like `--apply`.
+  ```bash
+  scripts/publish-issues.sh .plans/<feature-id>.json --update-plans
+  scripts/project-status.sh --promote-ready
+  ```
+- Other edits to titles or bodies of existing issues: edit them on GitHub (`gh issue edit`); the script does not update other sections.
 - Removed task: close the issue on GitHub with a comment; remove it from the plan file.
 
 ## 6. Safety
-- `--apply` and `--create-labels` only after explicit approval; the default run changes nothing.
+- `--apply`, `--create-labels`, and `--update-plans` only after explicit approval; the default run changes nothing.
 - No AI attribution and no client-sensitive data (prices, contracts, personal data) in titles or bodies.
 - Plan files stay in `.plans/` and are never committed.
