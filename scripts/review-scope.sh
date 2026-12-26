@@ -9,7 +9,8 @@
 #
 # Rules are matched through the `paths:` list in each .agents/rules/*.md frontmatter; rules with
 # `trigger: always_on` always apply. Lenses and their skills are mapped below (keep in sync with
-# .agents/skills/pr-review/SKILL.md, section 2).
+# .agents/skills/pr-review/SKILL.md, section 2). It also suggests the model tier for the reviewer
+# (sonnet or opus, see risk_of below and the skill's "Reviewer model" table).
 # Requires: bash 3.2+, git; gh for PR mode.
 
 set -euo pipefail
@@ -32,12 +33,15 @@ done
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 
+CHANGED_LINES=""
 case "$MODE" in
   pr)
     command -v gh >/dev/null || die "gh is required for PR mode"
-    FILES="$(gh pr diff "$PR" ${REPO:+--repo "$REPO"} --name-only)" ;;
+    FILES="$(gh pr diff "$PR" ${REPO:+--repo "$REPO"} --name-only)"
+    CHANGED_LINES="$(gh pr view "$PR" ${REPO:+--repo "$REPO"} --json additions,deletions --jq '.additions + .deletions')" ;;
   base)
-    FILES="$(cd "$ROOT" && git diff --name-only "$BASE"...HEAD)" ;;
+    FILES="$(cd "$ROOT" && git diff --name-only "$BASE"...HEAD)"
+    CHANGED_LINES="$(cd "$ROOT" && git diff --numstat "$BASE"...HEAD | awk '{a += $1 + $2} END {print a + 0}')" ;;
 esac
 FILES="$(printf '%s\n' "$FILES" | sed '/^$/d' | sort -u)"
 [ -n "$FILES" ] || { echo "No changed files."; exit 0; }
@@ -76,6 +80,27 @@ skills_of() {
     ci) echo "none: check bash 3.2 compatibility, that every action tag exists, pinned tool versions" ;;
     agents) echo "none: keep AGENTS.md, .agents/ and the dual rule frontmatter in sync" ;;
     *) echo "none" ;;
+  esac
+}
+
+# High-risk area of a file, where subtle bugs need the stronger reviewer model (empty when none).
+# Keep in sync with the "Reviewer model" table in .agents/skills/pr-review/SKILL.md.
+risk_of() {
+  case "$1" in
+    *.md) ;;
+    */migrations/*|migrations/*) echo "migrations" ;;
+    packages/go-core/platform/*) echo "platform (outbox, events, transactions, docnumber)" ;;
+    *money*|*pricing*|*tax*|*rounding*|*uom*|*conversion*) echo "money or quantity math" ;;
+    *powersync*|*sync*|*upload*|*offline*) echo "offline sync and upload idempotency" ;;
+    *auth*|*rbac*|*permission*|*middleware*|*jwt*|*session*) echo "auth, permissions, outlet scoping" ;;
+  esac
+}
+
+# Backend module a file belongs to, for the cross-module check (wiring in apps/*-api does not count).
+unit_of() {
+  case "$1" in
+    *.md) ;;
+    packages/go-core/modules/*) echo "$1" | cut -d/ -f1-4 ;;
   esac
 }
 
@@ -122,3 +147,20 @@ echo
 echo "Rules, always:${ALWAYS:- none}"
 echo "Rules, matched by path:"
 if [ -n "$MATCHED" ]; then printf '%s' "$MATCHED"; else echo "  none"; fi
+
+RISKS="$(printf '%s\n' "$FILES" | while read -r f; do risk_of "$f"; done | sed '/^$/d' | sort -u)"
+UNITS="$(printf '%s\n' "$FILES" | while read -r f; do unit_of "$f"; done | sed '/^$/d' | sort -u | wc -l | tr -d ' ')"
+REASONS=""
+if [ -n "$RISKS" ]; then REASONS="$(printf '%s\n' "$RISKS" | sed 's/^/    - /')"$'\n'; fi
+if [ "$UNITS" -gt 1 ]; then REASONS="${REASONS}    - touches $UNITS backend modules"$'\n'; fi
+if [ -n "$CHANGED_LINES" ] && [ "$CHANGED_LINES" -gt 400 ]; then
+  REASONS="${REASONS}    - large diff ($CHANGED_LINES changed lines)"$'\n'
+fi
+
+echo
+if [ -n "$REASONS" ]; then
+  echo "Reviewer model: opus"
+  printf '%s' "$REASONS"
+else
+  echo "Reviewer model: sonnet${CHANGED_LINES:+ ($CHANGED_LINES changed lines, no high-risk area)}"
+fi
