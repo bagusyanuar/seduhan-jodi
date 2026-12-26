@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata"
 )
 
 // Config holds shared platform configuration for a backend process.
@@ -80,11 +81,11 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 
 	appName := requiredString(lookup, "APP_NAME", &errs)
 	appTimezone := locationOrDefault(lookup, "APP_TIMEZONE", "Asia/Jakarta", &errs)
-	shutdownTimeout, _ := durationOrDefault(lookup, "SHUTDOWN_TIMEOUT", 15*time.Second, &errs)
+	shutdownTimeout, _ := durationOrDefault(lookup, "SHUTDOWN_TIMEOUT", 15*time.Second, false, &errs)
 
 	httpAddr := stringOrDefault(lookup, "HTTP_ADDR", ":8080")
-	httpReadTimeout, _ := durationOrDefault(lookup, "HTTP_READ_TIMEOUT", 15*time.Second, &errs)
-	httpWriteTimeout, _ := durationOrDefault(lookup, "HTTP_WRITE_TIMEOUT", 30*time.Second, &errs)
+	httpReadTimeout, _ := durationOrDefault(lookup, "HTTP_READ_TIMEOUT", 15*time.Second, false, &errs)
+	httpWriteTimeout, _ := durationOrDefault(lookup, "HTTP_WRITE_TIMEOUT", 30*time.Second, false, &errs)
 	httpBodyLimit, _ := positiveIntOrDefault(lookup, "HTTP_BODY_LIMIT", 4194304, &errs)
 
 	dbURL := requiredString(lookup, "DATABASE_URL", &errs)
@@ -93,15 +94,20 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 	if openOK && idleOK && dbMaxIdleConns > dbMaxOpenConns {
 		errs = append(errs, fmt.Errorf("config: DB_MAX_IDLE_CONNS (%d) must not exceed DB_MAX_OPEN_CONNS (%d)", dbMaxIdleConns, dbMaxOpenConns))
 	}
-	dbConnMaxLifetime, _ := durationOrDefault(lookup, "DB_CONN_MAX_LIFETIME", 30*time.Minute, &errs)
+	dbConnMaxLifetime, _ := durationOrDefault(lookup, "DB_CONN_MAX_LIFETIME", 30*time.Minute, true, &errs)
 
 	logLevel := stringOrDefault(lookup, "LOG_LEVEL", "")
+	switch logLevel {
+	case "", "debug", "info", "warn", "error":
+	default:
+		errs = append(errs, fmt.Errorf("config: LOG_LEVEL: must be debug, info, warn, or error, got %q", logLevel))
+	}
 
-	outboxPollInterval, _ := durationOrDefault(lookup, "OUTBOX_POLL_INTERVAL", time.Second, &errs)
+	outboxPollInterval, _ := durationOrDefault(lookup, "OUTBOX_POLL_INTERVAL", time.Second, false, &errs)
 	outboxBatchSize, _ := positiveIntOrDefault(lookup, "OUTBOX_BATCH_SIZE", 100, &errs)
 	outboxMaxAttempts, _ := positiveIntOrDefault(lookup, "OUTBOX_MAX_ATTEMPTS", 10, &errs)
-	outboxBackoffBase, baseOK := durationOrDefault(lookup, "OUTBOX_BACKOFF_BASE", 2*time.Second, &errs)
-	outboxBackoffMax, maxOK := durationOrDefault(lookup, "OUTBOX_BACKOFF_MAX", 10*time.Minute, &errs)
+	outboxBackoffBase, baseOK := durationOrDefault(lookup, "OUTBOX_BACKOFF_BASE", 2*time.Second, false, &errs)
+	outboxBackoffMax, maxOK := durationOrDefault(lookup, "OUTBOX_BACKOFF_MAX", 10*time.Minute, false, &errs)
 	if baseOK && maxOK && outboxBackoffBase > outboxBackoffMax {
 		errs = append(errs, fmt.Errorf("config: OUTBOX_BACKOFF_BASE (%s) must not exceed OUTBOX_BACKOFF_MAX (%s)", outboxBackoffBase, outboxBackoffMax))
 	}
@@ -176,7 +182,7 @@ func positiveIntOrDefault(lookup func(string) (string, bool), key string, def in
 	return val, true
 }
 
-func durationOrDefault(lookup func(string) (string, bool), key string, def time.Duration, errs *[]error) (time.Duration, bool) {
+func durationOrDefault(lookup func(string) (string, bool), key string, def time.Duration, allowZero bool, errs *[]error) (time.Duration, bool) {
 	raw, ok := lookup(key)
 	if !ok || strings.TrimSpace(raw) == "" {
 		return def, true
@@ -184,6 +190,14 @@ func durationOrDefault(lookup func(string) (string, bool), key string, def time.
 	val, err := time.ParseDuration(raw)
 	if err != nil {
 		*errs = append(*errs, fmt.Errorf("config: %s: invalid duration %q: %w", key, raw, err))
+		return 0, false
+	}
+	if allowZero && val < 0 {
+		*errs = append(*errs, fmt.Errorf("config: %s: must not be negative, got %s", key, val))
+		return 0, false
+	}
+	if !allowZero && val <= 0 {
+		*errs = append(*errs, fmt.Errorf("config: %s: must be greater than 0, got %s", key, val))
 		return 0, false
 	}
 	return val, true

@@ -179,6 +179,42 @@ func TestLoadFrom_InvalidValues(t *testing.T) {
 			wantVar: "DB_MAX_IDLE_CONNS",
 		},
 		{
+			name: "zero duration",
+			env: map[string]string{
+				"APP_NAME":             "warehouse-api",
+				"DATABASE_URL":         "postgres://u:p@h/db",
+				"OUTBOX_POLL_INTERVAL": "0s",
+			},
+			wantVar: "OUTBOX_POLL_INTERVAL",
+		},
+		{
+			name: "negative duration",
+			env: map[string]string{
+				"APP_NAME":         "warehouse-api",
+				"DATABASE_URL":     "postgres://u:p@h/db",
+				"SHUTDOWN_TIMEOUT": "-5s",
+			},
+			wantVar: "SHUTDOWN_TIMEOUT",
+		},
+		{
+			name: "negative DB_CONN_MAX_LIFETIME",
+			env: map[string]string{
+				"APP_NAME":             "warehouse-api",
+				"DATABASE_URL":         "postgres://u:p@h/db",
+				"DB_CONN_MAX_LIFETIME": "-1m",
+			},
+			wantVar: "DB_CONN_MAX_LIFETIME",
+		},
+		{
+			name: "unknown LOG_LEVEL",
+			env: map[string]string{
+				"APP_NAME":     "warehouse-api",
+				"DATABASE_URL": "postgres://u:p@h/db",
+				"LOG_LEVEL":    "verbose",
+			},
+			wantVar: "LOG_LEVEL",
+		},
+		{
 			name: "backoff base greater than max",
 			env: map[string]string{
 				"APP_NAME":            "warehouse-api",
@@ -199,6 +235,18 @@ func TestLoadFrom_InvalidValues(t *testing.T) {
 			assert.Contains(t, err.Error(), tc.wantVar)
 		})
 	}
+}
+
+func TestLoadFrom_ZeroConnMaxLifetimeAllowed(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := config.LoadFrom(mapLookup(map[string]string{
+		"APP_NAME":             "warehouse-api",
+		"DATABASE_URL":         "postgres://u:p@h/db",
+		"DB_CONN_MAX_LIFETIME": "0s",
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, time.Duration(0), cfg.DB.ConnMaxLifetime)
 }
 
 func TestLoadFrom_DoesNotLeakDatabaseURL(t *testing.T) {
