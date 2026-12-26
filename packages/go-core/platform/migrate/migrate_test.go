@@ -271,5 +271,8 @@ func TestRunner_DoesNotCloseSharedDB(t *testing.T) {
 
 	ctx := context.Background()
 	require.NoError(t, runner.Up(ctx))
+	_, err = runner.Status(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, 0, db.Stats().InUse)
 	require.NoError(t, db.PingContext(ctx))
 }

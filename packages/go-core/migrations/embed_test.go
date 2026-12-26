@@ -48,13 +48,6 @@ func TestPlatformMigration_CreatesSchema(t *testing.T) {
 	defer cancel()
 	require.NoError(t, db.PingContext(ctx))
 
-	t.Cleanup(func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cleanupCancel()
-		_, _ = db.ExecContext(cleanupCtx, "DROP SCHEMA IF EXISTS platform CASCADE")
-		_, _ = db.ExecContext(cleanupCtx, "DROP TABLE IF EXISTS public.schema_migrations_platform")
-	})
-
 	runner, err := migrate.New(db, []migrate.Module{migrations.Module("platform")}, zap.NewNop())
 	require.NoError(t, err)
 	require.NoError(t, runner.Up(ctx))

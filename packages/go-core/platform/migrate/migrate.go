@@ -10,7 +10,7 @@ import (
 	"regexp"
 
 	"github.com/golang-migrate/migrate/v4"
-	pgx5 "github.com/golang-migrate/migrate/v4/database/pgx/v5"
+	pg "github.com/golang-migrate/migrate/v4/database/postgres"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"go.uber.org/zap"
 )
@@ -78,24 +78,24 @@ func (r *Runner) Up(ctx context.Context) error {
 			return fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
 
-		m, closeSrc, err := r.newMigrate(mod)
+		m, cleanup, err := r.newMigrate(ctx, mod)
 		if err != nil {
 			return fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
 
 		before, _, err := versionOf(m)
 		if err != nil {
-			closeSrc()
+			cleanup()
 			return fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
 
 		if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
-			closeSrc()
+			cleanup()
 			return fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
 
 		after, _, err := versionOf(m)
-		closeSrc()
+		cleanup()
 		if err != nil {
 			return fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
@@ -123,11 +123,11 @@ func (r *Runner) Down(ctx context.Context, module string, steps int) error {
 		return fmt.Errorf("migrate: unknown module %q", module)
 	}
 
-	m, closeSrc, err := r.newMigrate(mod)
+	m, cleanup, err := r.newMigrate(ctx, mod)
 	if err != nil {
 		return fmt.Errorf("migrate: module %s: %w", module, err)
 	}
-	defer closeSrc()
+	defer cleanup()
 
 	if err := m.Steps(-steps); err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return fmt.Errorf("migrate: module %s: %w", module, err)
@@ -151,11 +151,11 @@ func (r *Runner) Force(ctx context.Context, module string, version int) error {
 		return fmt.Errorf("migrate: unknown module %q", module)
 	}
 
-	m, closeSrc, err := r.newMigrate(mod)
+	m, cleanup, err := r.newMigrate(ctx, mod)
 	if err != nil {
 		return fmt.Errorf("migrate: module %s: %w", module, err)
 	}
-	defer closeSrc()
+	defer cleanup()
 
 	if err := m.Force(version); err != nil {
 		return fmt.Errorf("migrate: module %s: %w", module, err)
@@ -176,13 +176,13 @@ func (r *Runner) Status(ctx context.Context) ([]Status, error) {
 			return nil, fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
 
-		m, closeSrc, err := r.newMigrate(mod)
+		m, cleanup, err := r.newMigrate(ctx, mod)
 		if err != nil {
 			return nil, fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
 
 		v, dirty, err := versionOf(m)
-		closeSrc()
+		cleanup()
 		if err != nil {
 			return nil, fmt.Errorf("migrate: module %s: %w", mod.Name, err)
 		}
@@ -196,32 +196,53 @@ func (r *Runner) Status(ctx context.Context) ([]Status, error) {
 	return statuses, nil
 }
 
-func (r *Runner) newMigrate(mod Module) (*migrate.Migrate, func(), error) {
+func (r *Runner) newMigrate(ctx context.Context, mod Module) (*migrate.Migrate, func(), error) {
 	src, err := iofs.New(mod.FS, ".")
 	if err != nil {
 		return nil, nil, err
 	}
 
-	drv, err := pgx5.WithInstance(r.db, &pgx5.Config{
+	conn, err := r.db.Conn(ctx)
+	if err != nil {
+		_ = src.Close()
+		return nil, nil, err
+	}
+
+	drv, err := pg.WithConnection(ctx, conn, &pg.Config{
 		MigrationsTable: "schema_migrations_" + mod.Name,
 	})
 	if err != nil {
+		_ = conn.Close()
 		_ = src.Close()
 		return nil, nil, err
 	}
 
-	m, err := migrate.NewWithInstance("iofs", src, "pgx5", drv)
+	m, err := migrate.NewWithInstance("iofs", src, "postgres", drv)
 	if err != nil {
+		_ = drv.Close()
 		_ = src.Close()
 		return nil, nil, err
 	}
 
-	// Do not call m.Close(): pgx5's Close() closes the shared *sql.DB passed to WithInstance.
-	// Only close the iofs source driver when finished.
-	closeSrc := func() {
-		_ = src.Close()
+	stopDone := make(chan struct{})
+	go func() {
+		select {
+		case <-ctx.Done():
+			select {
+			case m.GracefulStop <- true:
+			default:
+			}
+		case <-stopDone:
+		}
+	}()
+
+	// WithConnection leaves the driver's internal *sql.DB nil, so m.Close() returns
+	// conn to r.db's pool without closing r.db itself.
+	cleanup := func() {
+		close(stopDone)
+		_, _ = m.Close()
 	}
-	return m, closeSrc, nil
+	return m, cleanup, nil
 }
 
 func versionOf(m *migrate.Migrate) (uint, bool, error) {

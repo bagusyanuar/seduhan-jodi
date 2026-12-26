@@ -27,7 +27,8 @@ func Open(ctx context.Context, cfg config.DB, log *zap.Logger) (*gorm.DB, error)
 	}
 
 	db, err := gorm.Open(postgres.Open(cfg.URL), &gorm.Config{
-		Logger: newZapGormLogger(log),
+		Logger:               newZapGormLogger(log),
+		DisableAutomaticPing: true,
 	})
 	if err != nil {
 		return nil, sanitizeError("database: open", err, cfg.URL)
@@ -167,4 +168,9 @@ func (l *zapGormLogger) Trace(_ context.Context, begin time.Time, fc func() (sql
 			zap.String("sql", sql),
 		)
 	}
+}
+
+// ParamsFilter strips bound parameter values so secrets and PII are never written to SQL logs.
+func (l *zapGormLogger) ParamsFilter(_ context.Context, sql string, _ ...any) (string, []any) {
+	return sql, nil
 }
