@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Print which review lenses, rules, and skills apply to a change (pr-review skill, step 2).
+#
+# Usage:
+#   scripts/review-scope.sh <pr-number>          # files changed in a GitHub PR
+#   scripts/review-scope.sh --base <ref>         # files committed on this branch since <ref> (default origin/main)
+#   scripts/review-scope.sh --files <f1> <f2>..  # explicit file list
+#   Options: --repo owner/name (default: current repo, PR mode only)
+#
+# Rules are matched through the `paths:` list in each .agents/rules/*.md frontmatter; rules with
+# `trigger: always_on` always apply. Lenses and their skills are mapped below (keep in sync with
+# .agents/skills/pr-review/SKILL.md, section 2).
+# Requires: bash 3.2+, git; gh for PR mode.
+
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+RULES_DIR="$ROOT/.agents/rules"
+
+MODE="base"; PR=""; BASE="origin/main"; REPO=""; FILES=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --base) shift; MODE="base"; BASE="${1:-origin/main}" ;;
+    --files) shift; MODE="files"; while [ $# -gt 0 ]; do FILES="${FILES}${1}"$'\n'; shift; done; break ;;
+    --repo) shift; REPO="${1:-}" ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -*) echo "Unknown option: $1" >&2; exit 2 ;;
+    *) MODE="pr"; PR="$1" ;;
+  esac
+  shift
+done
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+case "$MODE" in
+  pr)
+    command -v gh >/dev/null || die "gh is required for PR mode"
+    FILES="$(gh pr diff "$PR" ${REPO:+--repo "$REPO"} --name-only)" ;;
+  base)
+    FILES="$(cd "$ROOT" && git diff --name-only "$BASE"...HEAD)" ;;
+esac
+FILES="$(printf '%s\n' "$FILES" | sed '/^$/d' | sort -u)"
+[ -n "$FILES" ] || { echo "No changed files."; exit 0; }
+
+# Glob from a rule's paths: list -> bash [[ ]] pattern (where * also matches /).
+to_pattern() {
+  local p="$1"
+  p="${p//\*\*\//*}"
+  p="${p//\*\*/*}"
+  printf '%s' "$p"
+}
+
+# Lens of a file (one per file; "other" when nothing specific applies).
+lens_of() {
+  case "$1" in
+    */migrations/*|migrations/*) echo "migrations" ;;
+    *.go|go.work|go.work.sum|*/go.mod|*/go.sum) echo "go" ;;
+    api-spec/*) echo "api" ;;
+    apps/backoffice/*|apps/warehouse/*|packages/ui/*|packages/backoffice-core/*|packages/domain/*|packages/design-tokens/*) echo "svelte" ;;
+    apps/pos/*|apps/kds/*|apps/ess/*|packages/dart/*|*.dart) echo "flutter" ;;
+    docs/*) echo "docs" ;;
+    .github/*|scripts/*|*.sh) echo "ci" ;;
+    .agents/*|.claude/*|AGENTS.md|CLAUDE.md) echo "agents" ;;
+    *) echo "other" ;;
+  esac
+}
+
+skills_of() {
+  case "$1" in
+    go) echo "go-best-practices, go-security-audit (handlers, auth, SQL, secrets), go-test-generator, rbac-lookup (permissions), observability-health (health/metrics)" ;;
+    migrations) echo "db-migration" ;;
+    api) echo "add-endpoint" ;;
+    svelte) echo "svelte-runes, feature-architecture, api-integration, tanstack-svelte (tables), superforms (forms), interaction-states, cva-tailwind, ux-audit (visible UI)" ;;
+    flutter) echo "flutter-feature-testing, offline-schema-and-sync (synced tables), flutter-api-integration, flutter-build-check" ;;
+    docs) echo "new-prd, new-adr, new-user-story (structure and IDs)" ;;
+    ci) echo "none: check bash 3.2 compatibility, that every action tag exists, pinned tool versions" ;;
+    agents) echo "none: keep AGENTS.md, .agents/ and the dual rule frontmatter in sync" ;;
+    *) echo "none" ;;
+  esac
+}
+
+echo "Changed files: $(printf '%s\n' "$FILES" | wc -l | tr -d ' ')"
+
+LENSES="$(printf '%s\n' "$FILES" | while read -r f; do lens_of "$f"; done | sort -u)"
+echo
+echo "Lenses:"
+for l in $LENSES; do
+  n="$(printf '%s\n' "$FILES" | while read -r f; do if [ "$(lens_of "$f")" = "$l" ]; then echo x; fi; done | wc -l | tr -d ' ')"
+  echo "  - $l ($n files); skills: $(skills_of "$l")"
+done
+
+ALWAYS=""; MATCHED=""
+for rule in "$RULES_DIR"/*.md; do
+  name="$(basename "$rule" .md)"
+  front="$(awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {exit} f {print}' "$rule")"
+  if printf '%s\n' "$front" | grep -qE '^trigger: *always_on'; then
+    ALWAYS="$ALWAYS $name"; continue
+  fi
+  paths="$(printf '%s\n' "$front" | awk '/^paths:/ {f=1; next} f && /^  - / {sub(/^  - /, ""); gsub(/"/, ""); print; next} f {exit}')"
+  [ -n "$paths" ] || continue
+  hits=""; count=0
+  while read -r f; do
+    while read -r p; do
+      pat="$(to_pattern "$p")"
+      # shellcheck disable=SC2053
+      if [[ "$f" == $pat ]]; then
+        count=$((count + 1)); if [ -z "$hits" ]; then hits="$f"; fi; break
+      fi
+    done <<EOF
+$paths
+EOF
+  done <<EOF
+$FILES
+EOF
+  if [ "$count" -gt 0 ]; then
+    more=""; if [ "$count" -gt 1 ]; then more=" (+$((count - 1)) more)"; fi
+    MATCHED="${MATCHED}  - ${name} <- ${hits}${more}"$'\n'
+  fi
+done
+
+echo
+echo "Rules, always:${ALWAYS:- none}"
+echo "Rules, matched by path:"
+if [ -n "$MATCHED" ]; then printf '%s' "$MATCHED"; else echo "  none"; fi

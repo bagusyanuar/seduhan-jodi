@@ -55,6 +55,10 @@ Merge **only** when the user's own message asks to merge a specific PR number. O
    - If the PR touches an area owned by someone else (CODEOWNERS, ADR-0011), `reviewDecision` is `APPROVED`.
    - **No open blockers**: for each issue the PR closes (`gh pr view <N> --json closingIssuesReferences`), `gh api repos/{owner}/{repo}/issues/<issue>/dependencies/blocked_by` returns only closed issues, and no `Blocked by #M` line in the issue body points to an open issue. Otherwise stop: merging first would put code on `main` before what it depends on.
    - The branch is up to date with `main` (rebase if `main` moved), so the merged result is what was reviewed and tested.
+   - **Passing review of the current head** (`pr-review` skill, section 8): the newest PR comment with `<!-- pr-review:` has `verdict=pass` and `sha` equal to `headRefOid`. No such comment, an older sha, or `changes_requested`: stop and run the `pr-review` skill (by an agent that did not write the PR), or ask the user. If `majors` is above 0, merge only after the user explicitly accepts them.
+     ```bash
+     gh pr view <N> --json headRefOid,comments --jq '.headRefOid, ([.comments[].body | select(contains("<!-- pr-review:"))] | last)'
+     ```
    - If any check fails, stop and report what failed. Never work around it.
 2. **Merge** with a merge commit and delete the branch:
    ```bash

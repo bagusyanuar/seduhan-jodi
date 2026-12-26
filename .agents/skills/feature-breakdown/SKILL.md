@@ -110,6 +110,7 @@ Use the `publish-issues` skill: write the approved plan to `.plans/<feature-id>.
 - When a design task merges, write the implementation plans of the tasks it unblocks and run `--update-plans` before promoting them.
 - A new dependency found while coding is added natively and in the body, and the dependent task waits.
 - A PR that changes behavior updates the PRD, stories, or event catalog in the same PR (`docs.md`).
+- Before merge, every PR gets a `pr-review` (stack-routed review with a robustness hunt) by an agent that did not write it; the author fixes the findings and the review is repeated for the new head.
 - New requirements found while coding become new tasks under the same epic, after the user agrees.
 - Close the epic when all sub-issues are closed and the feature's acceptance criteria hold.
 
