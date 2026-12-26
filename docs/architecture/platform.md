@@ -130,7 +130,7 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error)
 | `OUTBOX_BACKOFF_MAX` | Tidak | `10m` | Batas atas backoff |
 | `TEST_DATABASE_URL` | Tidak | - | Hanya untuk test integrasi; test dilewati (`t.Skip`) bila kosong |
 
-- Durasi memakai format `time.ParseDuration`.
+- Durasi memakai format `time.ParseDuration`; semua durasi harus lebih dari `0`, kecuali `DB_CONN_MAX_LIFETIME` yang boleh `0` (tanpa batas).
 - Implementasi memakai library standar (`os.LookupEnv`), tanpa dependensi baru.
 - Rahasia (password database) tidak pernah dicetak ke log, termasuk di pesan error `Load`.
 
