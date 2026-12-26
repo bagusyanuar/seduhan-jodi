@@ -22,8 +22,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: go-${{ github.ref }}
-  cancel-in-progress: true
+  group: go-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   modules:
@@ -35,6 +35,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.work
+          cache: false
       - id: discover
         run: echo "list=$(go work edit -json | jq -c '[.Use[].DiskPath | ltrimstr("./")]')" >> "$GITHUB_OUTPUT"
 
@@ -74,7 +75,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
       - name: Check go.work sync
         run: |
           go work sync
-          git diff --exit-code
+          test -z "$(git status --porcelain)" || { git status --short; git diff; exit 1; }
