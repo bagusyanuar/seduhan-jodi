@@ -204,7 +204,7 @@ func TestPublish_LargeBatchChunks(t *testing.T) {
 	db, txMgr := openMigratedDB(t)
 	pub := outbox.NewPublisher(db)
 
-	const totalEvents = 1200
+	const totalEvents = 6000
 	events := make([]outbox.Event, totalEvents)
 	ids := make([]string, totalEvents)
 	for i := range events {
