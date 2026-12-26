@@ -5,12 +5,15 @@
 #   scripts/publish-issues.sh <plan.json>                    # validate + dry run (default, changes nothing)
 #   scripts/publish-issues.sh <plan.json> --apply            # create issues, sub-issues, dependencies
 #   scripts/publish-issues.sh <plan.json> --create-labels    # create missing labels and milestone, then exit
+#   scripts/publish-issues.sh <plan.json> --update-plans     # write each task's "implementation" into its existing
+#                                                            # issue as the "### Implementation plan" section
 #   Options: --repo owner/name (default: current repo)
 #
 # The plan format is described in .agents/skills/publish-issues/SKILL.md. Issue numbers are written back
 # into the plan file, so re-running --apply never creates duplicates. Issues are added to the GitHub
 # Project board in .github/project.json (fields Status, Size, Priority, System, Area, Layer, Iteration)
-# unless the plan sets "project": false.
+# unless the plan sets "project": false. A task without an implementation plan starts in Backlog even when it has
+# no blockers (design tasks excepted): executing agents only take Ready tasks, and Ready means planned.
 # Requires: bash 3.2+, jq, gh (authenticated). Compatible with macOS bash 3.2 (no associative arrays).
 
 set -euo pipefail
@@ -23,8 +26,9 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --apply) MODE="apply" ;;
     --create-labels) MODE="create-labels" ;;
+    --update-plans) MODE="update-plans" ;;
     --repo) shift; REPO="${1:-}" ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $1" >&2; exit 2 ;;
     *) PLAN="$1" ;;
   esac
@@ -88,6 +92,8 @@ VALIDATION="$(jq -r --argjson known "$KNOWN_LABELS" --argjson layers "$LAYER_MAP
             | err("task " + $task.key + ": blocked_by \"" + . + "\" is not a task key")),
       ($t[] | select(((.acceptance // "") == "") and ((.layer // "") | IN("chore","docs") | not))
             | err("task " + .key + ": acceptance is required")),
+      ($t[] | select((.implementation // "") | test("(^|\n)#{1,3} "))
+            | err("task " + .key + ": implementation must not contain level 1-3 headings (use bold labels)")),
       ((($p.labels // []) + ($p.epic.labels // []) + ([$t[].labels // []] | add // []))
             | unique | map(select(. as $l | $known | index($l) | not))
             | map(err("label not in .github/labels.yml: " + .)) | .[])
@@ -138,7 +144,10 @@ board_values() {
     | ([$labels[] | select(startswith("area:")) | ltrimstr("area:") | area_name] | first) as $area
     | ([$labels[] | select(startswith("priority:")) | ltrimstr("priority:") | cap] | first) as $prio
     | {
-        Status: (if $k == "" then "Backlog" elif (($t.blocked_by // []) | length) == 0 then "Ready" else "Backlog" end),
+        Status: (if $k == "" then "Backlog"
+                 elif (($t.blocked_by // []) | length) == 0
+                      and ((($t.implementation // "") != "") or $t.layer == "design") then "Ready"
+                 else "Backlog" end),
         Size: ($t.size // ""),
         Priority: ($t.priority // $prio // ""),
         System: ($system // ""),
@@ -182,6 +191,42 @@ board_add() { # $1 = issue number, $2 = key ("" = epic); sets fields only when t
   done
   echo "  added #$1 to the board ($(board_summary "$2"))"
 }
+
+# Replace or insert the "### Implementation plan" section of an issue body.
+# $1 = current body file, $2 = plan text file, $3 = output file. Inserted before "### Dependencies" (or at the end).
+set_plan_section() {
+  awk -v planf="$2" '
+    BEGIN { while ((getline l < planf) > 0) plan = plan l "\n" }
+    { sub(/\r$/, "") }
+    /^### Implementation plan[[:space:]]*$/ { skip = 1; next }
+    skip && /^### / { skip = 0 }
+    skip { next }
+    /^### Dependencies[[:space:]]*$/ && !done { printf "### Implementation plan\n\n%s\n", plan; done = 1 }
+    { print }
+    END { if (!done) printf "\n### Implementation plan\n\n%s", plan }' "$1" >"$3"
+}
+
+# ---------- update plans of existing issues ----------
+if [ "$MODE" = "update-plans" ]; then
+  CUR="$(mktemp)"; NEW="$(mktemp)"; TXT="$(mktemp)"
+  trap 'rm -f "$CUR" "$NEW" "$TXT"' EXIT
+  for key in $(jq -r '.tasks[].key' "$PLAN"); do
+    num="$(jq -r --arg k "$key" '.tasks[] | select(.key == $k) | .number // empty' "$PLAN")"
+    jq -r --arg k "$key" '.tasks[] | select(.key == $k) | .implementation // empty' "$PLAN" >"$TXT"
+    if [ ! -s "$TXT" ]; then echo "  - $key: no implementation in the plan, skipped"; continue; fi
+    if [ -z "$num" ]; then echo "  - $key: not published yet (run --apply), skipped"; continue; fi
+    gh issue view "$num" --repo "$REPO" --json body --jq .body >"$CUR"
+    set_plan_section "$CUR" "$TXT" "$NEW"
+    if cmp -s <(tr -d '\r' <"$CUR") "$NEW"; then
+      echo "  - #$num ($key): unchanged"
+    else
+      gh issue edit "$num" --repo "$REPO" --body-file "$NEW" >/dev/null
+      echo "  - #$num ($key): implementation plan written"
+    fi
+  done
+  echo "Done. Run scripts/project-status.sh --promote-ready to move unblocked, planned tasks to Ready."
+  exit 0
+fi
 
 # ---------- remote checks (read-only) ----------
 REMOTE_LABELS="$(gh label list --repo "$REPO" --limit 500 --json name --jq '[.[].name]')"
@@ -235,7 +280,10 @@ for key in $ORDER; do
   jq -r --arg k "$key" '
     .tasks[] | select(.key == $k)
     | "  - " + .title + (if .number then "  (exists #" + (.number|tostring) + ")" else "" end)
-      + (if ((.blocked_by // []) | length) > 0 then "\n      blocked by: " + (.blocked_by | join(", ")) else "" end)' "$PLAN"
+      + (if ((.blocked_by // []) | length) > 0 then "\n      blocked by: " + (.blocked_by | join(", ")) else "" end)
+      + "\n      implementation plan: " + (if (.implementation // "") != "" then "yes"
+                                          elif .layer == "design" then "not needed (design)"
+                                          else "MISSING (stays in Backlog; add before handing off)" end)' "$PLAN"
   echo "      labels: $(all_labels_for "$key")"
   if [ "$USE_BOARD" = "yes" ]; then echo "      board: $(board_summary "$key")"; fi
 done
@@ -307,6 +355,7 @@ for key in $ORDER; do
         "\n\n### Out of scope\n\n" + ($t.out_of_scope // "_None_") +
         "\n\n### Acceptance criteria\n\n" + ($t.acceptance // "") +
         "\n\n### Technical notes\n\n" + ($t.technical // "_None_") +
+        (if ($t.implementation // "") != "" then "\n\n### Implementation plan\n\n" + $t.implementation else "" end) +
         "\n\n### Dependencies\n\n" + (if $deps == "" then "None" else ($deps | gsub("\\\\n"; "\n") | rtrimstr("\n")) end)
         + (if ($t.dependency_notes // "") != "" then "\n" + $t.dependency_notes else "" end) +
         "\n\n### Definition of Done\n\n" +

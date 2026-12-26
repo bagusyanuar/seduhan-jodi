@@ -56,6 +56,11 @@ body:
       label: Technical notes
       description: Endpoints (api-spec), tables and migrations, events published or consumed, permissions, screens
   - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation plan
+      description: "Written by the planning agent before handoff (feature-breakdown skill, section 7): current state, files, public API, steps, tests, verify commands, pitfalls, branch and PR title. Leave empty for design tasks or when the design it depends on is not merged yet; the task stays in Backlog until it has a plan."
+  - type: textarea
     id: dependencies
     attributes:
       label: Dependencies
