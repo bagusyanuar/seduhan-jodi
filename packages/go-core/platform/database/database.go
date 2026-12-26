@@ -19,6 +19,14 @@ import (
 
 const slowQueryThreshold = 200 * time.Millisecond
 
+func init() {
+	// GORM's Scan() temporarily replaces db.Logger with logger.Recorder, which delegates
+	// parameter filtering to RecorderParamsFilter.
+	gormlogger.RecorderParamsFilter = func(_ context.Context, sql string, _ ...any) (string, []any) {
+		return sql, nil
+	}
+}
+
 // Open opens a PostgreSQL connection via GORM, configures the connection pool from cfg,
 // attaches a Zap-backed GORM logger, and verifies connectivity with PingContext.
 func Open(ctx context.Context, cfg config.DB, log *zap.Logger) (*gorm.DB, error) {
