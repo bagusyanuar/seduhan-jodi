@@ -72,6 +72,8 @@ func New(db *sql.DB, modules []Module, log *zap.Logger) (*Runner, error) {
 }
 
 // Up applies pending migrations for every module in order, stopping at the first error.
+// Context cancellation is checked before each module and when acquiring a connection;
+// an already-running SQL migration is not interrupted mid-flight.
 func (r *Runner) Up(ctx context.Context) error {
 	for _, mod := range r.modules {
 		if err := ctx.Err(); err != nil {
@@ -110,6 +112,8 @@ func (r *Runner) Up(ctx context.Context) error {
 }
 
 // Down rolls back steps migrations for a single module.
+// Context cancellation is checked before acquiring a connection;
+// an already-running rollback is not interrupted mid-flight.
 func (r *Runner) Down(ctx context.Context, module string, steps int) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("migrate: module %s: %w", module, err)
@@ -224,22 +228,9 @@ func (r *Runner) newMigrate(ctx context.Context, mod Module) (*migrate.Migrate, 
 		return nil, nil, err
 	}
 
-	stopDone := make(chan struct{})
-	go func() {
-		select {
-		case <-ctx.Done():
-			select {
-			case m.GracefulStop <- true:
-			default:
-			}
-		case <-stopDone:
-		}
-	}()
-
 	// WithConnection leaves the driver's internal *sql.DB nil, so m.Close() returns
 	// conn to r.db's pool without closing r.db itself.
 	cleanup := func() {
-		close(stopDone)
 		_, _ = m.Close()
 	}
 	return m, cleanup, nil

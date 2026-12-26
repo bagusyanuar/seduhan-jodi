@@ -189,6 +189,7 @@ func TestUp_StopsAtFailingModule(t *testing.T) {
 	err = runner.Up(ctx)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), modB)
+	assert.Equal(t, 0, db.Stats().InUse)
 
 	statuses, err := runner.Status(ctx)
 	require.NoError(t, err)
@@ -197,6 +198,7 @@ func TestUp_StopsAtFailingModule(t *testing.T) {
 		{Module: modB, Version: 1, Dirty: true},
 		{Module: modC, Version: 0, Dirty: false},
 	}, statuses)
+	assert.Equal(t, 0, db.Stats().InUse)
 }
 
 func TestDown_OneModuleOnly(t *testing.T) {
@@ -225,6 +227,7 @@ func TestDown_OneModuleOnly(t *testing.T) {
 	ctx := context.Background()
 	require.NoError(t, runner.Up(ctx))
 	require.NoError(t, runner.Down(ctx, modB, 1))
+	assert.Equal(t, 0, db.Stats().InUse)
 
 	statuses, err := runner.Status(ctx)
 	require.NoError(t, err)
@@ -258,15 +261,24 @@ func TestForce_ClearsDirty(t *testing.T) {
 
 func TestRunner_DoesNotCloseSharedDB(t *testing.T) {
 	db := openTestSQLDB(t)
+	db.SetMaxOpenConns(1)
 	modA := randomModuleName(t)
-	registerCleanup(t, db, modA)
+	modB := randomModuleName(t)
+	registerCleanup(t, db, modA, modB)
 
 	fsA := fstest.MapFS{
 		"1_init.up.sql":   {Data: []byte(fmt.Sprintf("CREATE SCHEMA %s;", modA))},
 		"1_init.down.sql": {Data: []byte(fmt.Sprintf("DROP SCHEMA IF EXISTS %s CASCADE;", modA))},
 	}
+	fsB := fstest.MapFS{
+		"1_init.up.sql":   {Data: []byte(fmt.Sprintf("CREATE SCHEMA %s;", modB))},
+		"1_init.down.sql": {Data: []byte(fmt.Sprintf("DROP SCHEMA IF EXISTS %s CASCADE;", modB))},
+	}
 
-	runner, err := migrate.New(db, []migrate.Module{{Name: modA, FS: fsA}}, zap.NewNop())
+	runner, err := migrate.New(db, []migrate.Module{
+		{Name: modA, FS: fsA},
+		{Name: modB, FS: fsB},
+	}, zap.NewNop())
 	require.NoError(t, err)
 
 	ctx := context.Background()
@@ -275,4 +287,14 @@ func TestRunner_DoesNotCloseSharedDB(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, db.Stats().InUse)
 	require.NoError(t, db.PingContext(ctx))
+
+	// When the only connection in the pool is held elsewhere, Status respects ctx deadline.
+	heldConn, err := db.Conn(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = heldConn.Close() })
+
+	statusCtx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	_, err = runner.Status(statusCtx)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
 }
