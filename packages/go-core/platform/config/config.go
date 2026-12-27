@@ -226,8 +226,9 @@ func locationOrDefault(lookup func(string) (string, bool), key, def string, errs
 const databaseURLHint = "percent-encode reserved characters in the user name and password " +
 	"(for example @ as %40, : as %3A, / as %2F, ? as %3F, # as %23, % as %25, space as %20)"
 
-// validateDatabaseURL checks that raw is a postgres:// URL with a host. Its errors never include
-// raw or any part of it, because the URL holds the database password.
+// validateDatabaseURL checks that raw is a postgres:// URL with a host (in the authority, or a
+// unix socket directory in the host query parameter). Its errors never include raw or any part
+// of it, because the URL holds the database password.
 func validateDatabaseURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -237,13 +238,24 @@ func validateDatabaseURL(raw string) error {
 	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
 		return errors.New("config: DATABASE_URL: scheme must be postgres:// or postgresql://")
 	}
-	if u.Host == "" {
-		return errors.New("config: DATABASE_URL: host is missing")
-	}
-	// An unencoded / ? or # in the password ends the authority early, so the rest of the
-	// credentials (and the real @host) lands in the path, query, or fragment.
-	if strings.Contains(u.Path, "@") || strings.Contains(u.RawQuery, "@") || strings.Contains(u.Fragment, "@") {
+	if u.User == nil && credentialsSpilled(u) {
 		return fmt.Errorf("config: DATABASE_URL: credentials are not encoded; %s", databaseURLHint)
 	}
+	if u.Host == "" && u.Query().Get("host") == "" {
+		return errors.New("config: DATABASE_URL: host is missing")
+	}
 	return nil
+}
+
+// credentialsSpilled reports whether an unencoded / ? or # in the password ended the authority
+// early, which leaves no user info and pushes the rest of the credentials and the real @host into
+// the path, query, or fragment. An @ after = in the first query parameter is a parameter value
+// (for example application_name=a@b), not spilled credentials.
+func credentialsSpilled(u *url.URL) bool {
+	if strings.Contains(u.EscapedPath(), "@") || strings.Contains(u.Fragment, "@") {
+		return true
+	}
+	first, _, _ := strings.Cut(u.RawQuery, "&")
+	at := strings.Index(first, "@")
+	return at >= 0 && !strings.Contains(first[:at], "=")
 }

@@ -99,9 +99,14 @@ func sanitizeError(prefix string, err error, dsn string) error {
 	}
 
 	if parsed, parseErr := url.Parse(dsn); parseErr == nil && parsed.User != nil {
-		// Redact both the decoded password and its percent-encoded form as written in dsn.
+		// Redact both the decoded password and its percent-encoded form as written in dsn,
+		// longer first: one can contain the other (password Xy9%2 is written Xy9%252).
 		if pass, hasPass := parsed.User.Password(); hasPass && pass != "" {
-			for _, secret := range []string{pass, rawPassword(dsn)} {
+			secrets := []string{pass, rawPassword(dsn)}
+			if len(secrets[1]) > len(secrets[0]) {
+				secrets[0], secrets[1] = secrets[1], secrets[0]
+			}
+			for _, secret := range secrets {
 				if secret != "" && strings.Contains(msg, secret) {
 					msg = strings.ReplaceAll(msg, secret, "[REDACTED]")
 					redacted = true
