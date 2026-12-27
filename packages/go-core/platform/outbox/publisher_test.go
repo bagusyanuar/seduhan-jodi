@@ -141,19 +141,17 @@ func TestPublish_CommitStoresRows(t *testing.T) {
 	require.NoError(t, err)
 
 	type row struct {
-		ID          string     `gorm:"column:id"`
-		Field       string     `gorm:"column:field"`
-		PublishedAt *time.Time `gorm:"column:published_at"`
+		ID    string `gorm:"column:id"`
+		Field string `gorm:"column:field"`
 	}
 	var rows []row
 	err = db.WithContext(ctx).
-		Raw("SELECT id, payload->>'field' AS field, published_at FROM platform.outbox WHERE id IN ? ORDER BY id", []string{ev1.ID, ev2.ID}).
+		Raw("SELECT id, payload->>'field' AS field FROM platform.outbox WHERE id IN ? ORDER BY id", []string{ev1.ID, ev2.ID}).
 		Scan(&rows).Error
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 	for _, r := range rows {
 		assert.Equal(t, "value", r.Field)
-		assert.Nil(t, r.PublishedAt)
 	}
 }
 

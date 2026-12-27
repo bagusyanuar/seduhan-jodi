@@ -17,7 +17,6 @@ type claimedDelivery struct {
 	Consumer       string    `gorm:"column:consumer"`
 	AggregateID    string    `gorm:"column:aggregate_id"`
 	EventCreatedAt time.Time `gorm:"column:event_created_at"`
-	Attempts       int       `gorm:"column:attempts"`
 }
 
 type dispatchOutboxRow struct {
@@ -69,12 +68,12 @@ func (b *Bus) dispatchOne(ctx context.Context) (bool, error) {
 	var wasClaimed bool
 	var eventType string
 
-	txErr := b.tx.Execute(ctx, func(txCtx context.Context) error {
+	txErr := b.tx.Execute(context.WithoutCancel(ctx), func(txCtx context.Context) error {
 		txDB := trx.GetDB(txCtx, b.db)
 
 		var rows []claimedDelivery
 		if err := txDB.Raw(
-			`SELECT d.event_id, d.consumer, d.aggregate_id, d.event_created_at, d.attempts
+			`SELECT d.event_id, d.consumer, d.aggregate_id, d.event_created_at
 			 FROM platform.event_deliveries d
 			 WHERE d.status = 'pending'
 			   AND d.next_attempt_at <= now()
@@ -170,30 +169,40 @@ func (b *Bus) recordFailure(ctx context.Context, delivery claimedDelivery, event
 	failCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 
-	newAttempts := delivery.Attempts + 1
 	maxAttempts := b.cfg.MaxAttempts
 	if maxAttempts <= 0 {
 		maxAttempts = 1
 	}
 	errMsg := cause.Error()
 
+	var newAttempts int
 	err := b.tx.Execute(failCtx, func(txCtx context.Context) error {
 		txDB := trx.GetDB(txCtx, b.db)
+		if err := txDB.Raw(
+			`UPDATE platform.event_deliveries
+			 SET attempts = attempts + 1, last_error = ?, updated_at = now()
+			 WHERE event_id = ? AND consumer = ?
+			 RETURNING attempts`,
+			errMsg, delivery.EventID, delivery.Consumer,
+		).Scan(&newAttempts).Error; err != nil {
+			return err
+		}
+
 		if newAttempts >= maxAttempts {
 			return txDB.Exec(
 				`UPDATE platform.event_deliveries
-				 SET status = 'dead', attempts = ?, last_error = ?, updated_at = now()
+				 SET status = 'dead', updated_at = now()
 				 WHERE event_id = ? AND consumer = ?`,
-				newAttempts, errMsg, delivery.EventID, delivery.Consumer,
+				delivery.EventID, delivery.Consumer,
 			).Error
 		}
 
 		backoff := backoffDuration(b.cfg.BackoffBase, b.cfg.BackoffMax, newAttempts)
 		return txDB.Exec(
 			`UPDATE platform.event_deliveries
-			 SET attempts = ?, last_error = ?, next_attempt_at = now() + (? * interval '1 microsecond'), updated_at = now()
+			 SET next_attempt_at = now() + (? * interval '1 microsecond'), updated_at = now()
 			 WHERE event_id = ? AND consumer = ?`,
-			newAttempts, errMsg, backoff.Microseconds(), delivery.EventID, delivery.Consumer,
+			backoff.Microseconds(), delivery.EventID, delivery.Consumer,
 		).Error
 	})
 	if err != nil {

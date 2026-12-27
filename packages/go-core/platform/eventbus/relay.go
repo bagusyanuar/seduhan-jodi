@@ -57,7 +57,7 @@ func (b *Bus) relayBatch(ctx context.Context) (bool, error) {
 	}
 
 	var fullBatch bool
-	err := b.tx.Execute(ctx, func(txCtx context.Context) error {
+	err := b.tx.Execute(context.WithoutCancel(ctx), func(txCtx context.Context) error {
 		txDB := trx.GetDB(txCtx, b.db)
 
 		var locked bool

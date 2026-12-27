@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -37,10 +38,59 @@ func testOutboxConfig() config.Outbox {
 	}
 }
 
+var isolatedEventbusDSN string
+
+func TestMain(m *testing.M) {
+	baseDSN := os.Getenv("TEST_DATABASE_URL")
+	if baseDSN == "" {
+		os.Exit(m.Run())
+	}
+
+	u, err := url.Parse(baseDSN)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "eventbus_test: parse TEST_DATABASE_URL: %v\n", err)
+		os.Exit(1)
+	}
+
+	dbName := fmt.Sprintf("test_eventbus_%d", time.Now().UnixNano())
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+
+	adminDB, err := database.Open(ctx, config.DB{
+		URL:             baseDSN,
+		MaxOpenConns:    2,
+		MaxIdleConns:    1,
+		ConnMaxLifetime: time.Minute,
+	}, zap.NewNop())
+	if err != nil {
+		cancel()
+		fmt.Fprintf(os.Stderr, "eventbus_test: open admin db: %v\n", err)
+		os.Exit(1)
+	}
+
+	if err := adminDB.WithContext(ctx).Exec("CREATE DATABASE " + dbName).Error; err != nil {
+		cancel()
+		_ = database.Close(adminDB)
+		fmt.Fprintf(os.Stderr, "eventbus_test: create isolated db: %v\n", err)
+		os.Exit(1)
+	}
+	cancel()
+
+	u.Path = "/" + dbName
+	isolatedEventbusDSN = u.String()
+
+	code := m.Run()
+
+	dropCtx, dropCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	_ = adminDB.WithContext(dropCtx).Exec("DROP DATABASE IF EXISTS " + dbName + " WITH (FORCE)").Error
+	dropCancel()
+	_ = database.Close(adminDB)
+
+	os.Exit(code)
+}
+
 func openMigratedDB(t *testing.T) (*gorm.DB, trx.Manager) {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
+	if isolatedEventbusDSN == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
 	}
 
@@ -48,7 +98,7 @@ func openMigratedDB(t *testing.T) (*gorm.DB, trx.Manager) {
 	defer cancel()
 
 	db, err := database.Open(ctx, config.DB{
-		URL:             dsn,
+		URL:             isolatedEventbusDSN,
 		MaxOpenConns:    10,
 		MaxIdleConns:    2,
 		ConnMaxLifetime: 5 * time.Minute,
@@ -722,4 +772,52 @@ func TestBus_TwoRelaysNoDuplicateDeliveries(t *testing.T) {
 	require.NoError(t, db.Raw("SELECT COUNT(*) FROM platform.event_deliveries WHERE event_id IN ?", ids).Scan(&totalDeliveries).Error)
 	assert.Equal(t, int64(total), totalDeliveries)
 	assert.Equal(t, int32(total), calls.Load())
+}
+
+func TestBus_InFlightHandlerFinishesOnCancel(t *testing.T) {
+	db, txMgr := openMigratedDB(t)
+	bus := eventbus.New(db, txMgr, testOutboxConfig(), zap.NewNop())
+
+	eventType := "test_inflight.order_paid"
+	consumer := "inventory.inflight_consumer"
+
+	inHandler := make(chan struct{})
+	releaseHandler := make(chan struct{})
+
+	bus.Subscribe(eventType, consumer, func(txCtx context.Context, _ outbox.Event) error {
+		close(inHandler)
+		<-releaseHandler
+		return txCtx.Err()
+	})
+
+	runCtx, runCancel := context.WithCancel(context.Background())
+	runDone := make(chan error, 1)
+	go func() {
+		runDone <- bus.Run(runCtx)
+	}()
+
+	ev := publishOne(t, db, txMgr, eventType, idgen.New())
+
+	select {
+	case <-inHandler:
+	case <-time.After(5 * time.Second):
+		runCancel()
+		t.Fatal("handler did not start in time")
+	}
+
+	runCancel()
+	time.Sleep(50 * time.Millisecond)
+	close(releaseHandler)
+
+	select {
+	case err := <-runDone:
+		require.NoError(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("bus.Run did not finish in time")
+	}
+
+	row, ok := getDelivery(t, db, ev.ID, consumer)
+	require.True(t, ok)
+	assert.Equal(t, "done", row.Status)
+	assert.Equal(t, 0, row.Attempts)
 }
