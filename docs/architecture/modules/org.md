@@ -6,10 +6,10 @@
 | **Kode ID** | `CORE-ORG` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014); ekstensi khusus cafe oleh developer sistem cafe; setiap perubahan direview developer lainnya |
 | **Terakhir diperbarui** | 2026-12-27 |
-| **Dokumen terkait** | [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0011](../adr/0011-team-split-and-module-ownership.md), [ADR-0014](../adr/0014-org-module-built-by-warehouse-developer.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `go-authentication.md`, rule `rbac-lookup.md`, PRD Office [warehouse](../../prd/warehouse/office/prd.md) dan cafe (menyusul) |
+| **Dokumen terkait** | [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0011](../adr/0011-team-split-and-module-ownership.md), [ADR-0014](../adr/0014-org-module-built-by-warehouse-developer.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `go-authentication.md`, rule `rbac-lookup.md`, [kontrak teknis `org-contract.md`](./org-contract.md), PRD Office [warehouse](../../prd/warehouse/office/prd.md) dan cafe (menyusul) |
 
 ## Riwayat Perubahan
 
@@ -17,6 +17,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari keputusan auth A1–A11 dengan owner |
 | 0.2 | 2026-12-27 | Tech lead project | Company dan lokasi: BR-CORE-ORG-026 sampai 029, atribut company dan lokasi, permission `org.company_tax.manage` (dari PRD `WRH-OFC-CMP`), ditambahkan ke BR-CORE-ORG-024 |
+| 0.3 | 2026-12-27 | Developer warehouse | Login dengan email atau username (BR-CORE-ORG-001, 004, 006, 007, 011, NFR-CORE-ORG-003, data user dan percobaan login); kontrak teknis di [`org-contract.md`](./org-contract.md) (issue #65) |
 
 ---
 
@@ -37,13 +38,13 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 
 | ID | Aturan | Contoh |
 |---|---|---|
-| BR-CORE-ORG-001 | Login memakai **email**, unik di dalam satu sistem. Email dibandingkan tanpa membedakan huruf besar-kecil dan tanpa spasi di awal atau akhir. | ` Budi@Yuli.id ` = `budi@yuli.id` |
+| BR-CORE-ORG-001 | Login memakai **username atau email** di satu isian. Setiap user wajib punya username (3 sampai 50 karakter: huruf kecil, angka, titik, garis bawah, strip; diawali huruf atau angka); email opsional. Isian yang memuat `@` dicari sebagai email, selain itu sebagai username. Keduanya dibandingkan tanpa membedakan huruf besar-kecil dan tanpa spasi di awal atau akhir. | ` Budi@Yuli.id ` = `budi@yuli.id`; staf gudang tanpa email login dengan `andi.gudang` |
 | BR-CORE-ORG-002 | Password minimal 8 karakter, maksimal 72 byte (batas bcrypt), mengandung minimal 1 huruf besar, 1 angka, dan 1 karakter spesial. Password baru tidak boleh sama dengan password saat ini. | `Gudang#2026` valid. `gudang2026` tidak valid. |
 | BR-CORE-ORG-003 | Access token berlaku 15 menit. Sesi berakhir jika tidak dipakai 7 hari, atau 30 hari sejak login. Angka ini konfigurasi server dengan nilai bawaan tersebut. | Login lalu tidak dibuka 8 hari: harus login ulang. |
-| BR-CORE-ORG-004 | Penguncian dihitung per email: gagal ke-5 berturut-turut mengunci 15 menit. Login berhasil mereset hitungan. Selama terkunci, percobaan berikutnya tidak memperpanjang kunci dan password tidak dicek. Angka ini konfigurasi server. | Gagal 5 kali pukul 10.00: terkunci sampai 10.15. |
+| BR-CORE-ORG-004 | Penguncian dihitung per user (username dan email milik user yang sama berbagi hitungan), atau per isian bila tidak dikenali: gagal ke-5 berturut-turut mengunci 15 menit. Login berhasil mereset hitungan. Selama terkunci, percobaan berikutnya tidak memperpanjang kunci dan password tidak dicek. Angka ini konfigurasi server. | Gagal 5 kali pukul 10.00: terkunci sampai 10.15. |
 | BR-CORE-ORG-005 | Satu user boleh punya beberapa sesi aktif sekaligus. | Laptop dan tablet gudang |
-| BR-CORE-ORG-006 | Menonaktifkan user, mereset password-nya oleh admin, atau mengubah email-nya mencabut semua sesi user itu. Mengganti password sendiri mencabut semua sesi lain, kecuali sesi yang sedang dipakai. | |
-| BR-CORE-ORG-007 | Pesan gagal login selalu sama ("Email atau password salah") untuk email tidak terdaftar, password salah, dan user nonaktif. Pengecualian: akun terkunci menampilkan waktu buka kunci. | |
+| BR-CORE-ORG-006 | Menonaktifkan user, mereset password-nya oleh admin, atau mengubah username atau email-nya mencabut semua sesi user itu. Mengganti password sendiri mencabut semua sesi lain, kecuali sesi yang sedang dipakai. | |
+| BR-CORE-ORG-007 | Pesan gagal login selalu sama ("Email/username atau password salah") untuk username atau email tidak terdaftar, password salah, dan user nonaktif. Pengecualian: akun terkunci menampilkan waktu buka kunci. | |
 | BR-CORE-ORG-008 | Setiap refresh mengganti refresh token (rotasi). Refresh token lama yang dipakai lagi ditolak, dan seluruh sesi itu dicabut. | Deteksi token dicuri |
 | BR-CORE-ORG-009 | Identitas login disimpan terpisah dari user (`org.user_identities`), sehingga cara login lain (SSO) bisa ditambahkan tanpa mengubah user (rule `go-authentication.md` bagian 6). | |
 
@@ -52,7 +53,7 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 | ID | Aturan | Contoh |
 |---|---|---|
 | BR-CORE-ORG-010 | User dan sesinya milik satu sistem. Akun di satu sistem tidak berlaku di sistem lain. | Owner punya akun terpisah di setiap sistem. |
-| BR-CORE-ORG-011 | Email unik di dalam satu sistem, termasuk terhadap user nonaktif. | Email staf yang keluar tidak bisa dipakai user baru; aktifkan kembali user lama jika orangnya sama. |
+| BR-CORE-ORG-011 | Username dan email (bila diisi) masing-masing unik di dalam satu sistem, termasuk terhadap user nonaktif. | Username atau email staf yang keluar tidak bisa dipakai user baru; aktifkan kembali user lama jika orangnya sama. |
 | BR-CORE-ORG-012 | User tidak pernah dihapus, hanya dinonaktifkan, supaya riwayat dokumen dan audit tetap merujuk user yang sama. | |
 | BR-CORE-ORG-013 | Password sementara (saat user dibuat atau direset admin) dibuat acak oleh sistem, minimal 12 karakter, memenuhi BR-CORE-ORG-002, ditampilkan sekali, dan menandai user wajib ganti password. | |
 | BR-CORE-ORG-014 | User yang wajib ganti password tidak bisa memakai fitur lain sebelum menggantinya. | |
@@ -88,7 +89,7 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 |---|---|---|
 | NFR-CORE-ORG-001 | Keamanan | Password dan password sementara disimpan dengan bcrypt (cost 10 atau lebih), tidak pernah dicatat di log, dikirim balik, atau disimpan dalam bentuk asli. |
 | NFR-CORE-ORG-002 | Keamanan | Refresh token hanya di cookie `HttpOnly`, `Secure`, `SameSite=Strict` untuk aplikasi web, dan disimpan di database sebagai hash. Access token di memori aplikasi web saja. |
-| NFR-CORE-ORG-003 | Keamanan | Waktu respons login gagal tidak membocorkan apakah email terdaftar (verifikasi hash tetap dijalankan untuk email yang tidak ada). |
+| NFR-CORE-ORG-003 | Keamanan | Waktu respons login gagal tidak membocorkan apakah username atau email terdaftar (verifikasi hash tetap dijalankan untuk isian yang tidak dikenali). |
 | NFR-CORE-ORG-004 | Keamanan | Endpoint refresh dan logout memeriksa header `Origin` terhadap daftar origin aplikasi web sistem itu. Token tidak pernah dicatat di log. |
 | NFR-CORE-ORG-005 | Audit | Login berhasil dan gagal, logout, ganti dan reset password, perubahan user (nilai sebelum dan sesudah), penugasan role, serta perubahan role dan permission tercatat dengan pelaku, waktu, IP, dan perangkat. |
 | NFR-CORE-ORG-006 | Privasi | Lookup user hanya berisi ID dan nama (rule `rbac-lookup.md`). |
@@ -101,10 +102,10 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 |---|---|---|
 | Company (`org.companies`) | `id`, `name` (nama tampilan), `legal_name`, `address`, `city`, `postal_code`, `phone`, `email`, `npwp` (angka saja), `is_pkp`, `pkp_since`, `created_at`, `updated_at`, `updated_by` | Satu company per sistem (BR-CORE-ORG-026). Logo menyusul setelah ADR penyimpanan file |
 | Lokasi (`org.locations`) | `id`, `company_id`, `type` (`warehouse`, `outlet`), `code`, `name`, `address`, `city`, `postal_code`, `phone`, `status`, `updated_at`, `updated_by` | Di schema `org` supaya tabel stok modul lain boleh merujuknya (ADR-0008). Kode unik per company |
-| User (`org.users`) | `id`, `company_id`, `name`, `email`, `status` (`active`, `inactive`), `must_change_password`, `last_login_at`, `created_by`, `updated_by` | Email unik per company, tidak peka huruf besar-kecil |
+| User (`org.users`) | `id`, `company_id`, `name`, `username`, `email` (opsional), `status` (`active`, `inactive`), `must_change_password`, `last_login_at`, `created_by`, `updated_by` | Username dan email unik per company, tidak peka huruf besar-kecil |
 | Identitas login (`org.user_identities`) | `user_id`, `provider` (`password`, kelak `oidc`), `subject`, `password_hash`, `password_changed_at` | Unik per (`provider`, `subject`) |
 | Sesi (`org.sessions`) | `id`, `user_id`, `refresh_token_hash`, `user_agent`, `ip`, `created_at`, `last_used_at`, `expires_at`, `revoked_at`, `revoked_reason` | |
-| Percobaan login (`org.login_attempts`) | `email`, `user_id`, `succeeded`, `failure_reason`, `ip`, `user_agent`, `created_at` | Masa simpan: pertanyaan 2 |
+| Percobaan login (`org.login_attempts`) | `identifier` (username atau email yang dicoba), `user_id`, `succeeded`, `failure_reason`, `ip`, `user_agent`, `created_at` | Masa simpan: pertanyaan 2 |
 | Role (`org.roles`) | `id`, `company_id`, `code` (role bawaan), `name`, `description`, `is_system`, `status` | |
 | Permission (`org.permissions`) | `code`, `module`, `label`, `description`, `group` | Di-seed migration setiap modul |
 | Role-permission (`org.role_permissions`) | `role_id`, `permission_code` | |

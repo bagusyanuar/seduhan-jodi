@@ -7,11 +7,11 @@
 | **Kode ID** | `WRH-OFC-AUT` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-27 |
 | **Fase rilis** | Fase 0–1 |
 | **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [User](../user/prd.md), [Role dan permission](../role/prd.md), rule `go-authentication.md` |
 
@@ -20,6 +20,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
+| 0.2 | 2026-12-27 | Developer warehouse | Login dengan email atau username (BR-CORE-ORG-001, keputusan epic #64) |
 
 ---
 
@@ -27,7 +28,7 @@
 
 Aplikasi `warehouse` butuh cara masuk yang aman. Pengguna gudang dan kantor sering bergantian memakai perangkat, ada staf yang keluar-masuk, dan sistem menyimpan data harga beli dan keuangan yang tidak boleh terlihat orang lain.
 
-Fitur ini mengatur login dengan email dan password, sesi, logout, penguncian setelah gagal berulang, ganti password, dan riwayat login. Keputusan produk diambil bersama owner pada 2026-12-25. Aturan yang sama di kedua sistem ada di [spek modul `org`](../../../../../architecture/modules/org.md); PRD ini berisi kebutuhan pengguna sistem warehouse.
+Fitur ini mengatur login dengan username atau email dan password, sesi, logout, penguncian setelah gagal berulang, ganti password, dan riwayat login. Keputusan produk diambil bersama owner pada 2026-12-25. Aturan yang sama di kedua sistem ada di [spek modul `org`](../../../../../architecture/modules/org.md); PRD ini berisi kebutuhan pengguna sistem warehouse.
 
 ## 2. Tujuan dan Ukuran Keberhasilan
 
@@ -56,7 +57,7 @@ Fitur ini mengatur login dengan email dan password, sesi, logout, penguncian set
 
 | Fitur | Deskripsi singkat | Prioritas | Fase |
 |---|---|---|---|
-| Login | Email dan password, pesan gagal yang tidak membocorkan informasi | Must | 1 |
+| Login | Username atau email, dan password; pesan gagal yang tidak membocorkan informasi | Must | 1 |
 | Wajib ganti password pertama | User dengan password sementara harus mengganti sebelum memakai fitur lain | Must | 1 |
 | Sesi | Access token pendek, refresh token di cookie, batas sesi | Must | 1 |
 | Logout dan logout semua perangkat | Mengakhiri sesi saat ini atau semua sesi | Must | 1 |
@@ -74,11 +75,11 @@ Fitur ini mengatur login dengan email dan password, sesi, logout, penguncian set
 flowchart TD
     A[Buka aplikasi] --> B{Masih punya sesi?}
     B -- Ya --> H[Masuk ke dashboard]
-    B -- Tidak --> C[Halaman login: email + password]
+    B -- Tidak --> C[Halaman login: username atau email + password]
     C --> D{Akun terkunci?}
     D -- Ya --> E[Pesan: coba lagi setelah waktu tertentu]
-    D -- Tidak --> F{Email dan password benar, user aktif?}
-    F -- Tidak --> G[Pesan umum: email atau password salah. Hitung gagal]
+    D -- Tidak --> F{Username/email dan password benar, user aktif?}
+    F -- Tidak --> G[Pesan umum: email/username atau password salah. Hitung gagal]
     F -- Ya --> I{Wajib ganti password?}
     I -- Ya --> J[Halaman ganti password]
     J --> H
@@ -103,7 +104,7 @@ sequenceDiagram
 
 | ID | Requirement | Prioritas | Catatan |
 |---|---|---|---|
-| FR-WRH-OFC-AUT-001 | Sistem harus menyediakan login dengan email dan password di halaman login aplikasi `warehouse`. | Must | |
+| FR-WRH-OFC-AUT-001 | Sistem harus menyediakan login dengan username atau email (satu isian) dan password di halaman login aplikasi `warehouse`. | Must | BR-CORE-ORG-001 |
 | FR-WRH-OFC-AUT-002 | Sistem harus menolak login untuk user yang dinonaktifkan, dengan pesan yang sama seperti kredensial salah. | Must | BR-CORE-ORG-007 |
 | FR-WRH-OFC-AUT-003 | Setelah login berhasil, sistem harus menerbitkan access token dan membuat sesi baru dengan refresh token di cookie. | Must | |
 | FR-WRH-OFC-AUT-004 | Aplikasi web harus memperbarui access token secara otomatis lewat refresh token tanpa meminta login ulang selama sesi masih berlaku. | Must | |
@@ -115,8 +116,8 @@ sequenceDiagram
 | FR-WRH-OFC-AUT-010 | User yang ditandai wajib ganti password harus diarahkan ke halaman ganti password setelah login. | Must | BR-CORE-ORG-014 |
 | FR-WRH-OFC-AUT-011 | User harus bisa mengganti password sendiri dengan memasukkan password lama dan password baru. | Must | |
 | FR-WRH-OFC-AUT-012 | Setelah ganti password, sistem harus mencabut semua sesi lain milik user itu, kecuali sesi yang sedang dipakai. | Must | BR-CORE-ORG-006 |
-| FR-WRH-OFC-AUT-013 | Sistem harus mengunci login untuk satu email selama 15 menit setelah 5 kali gagal berturut-turut. | Must | BR-CORE-ORG-004 |
-| FR-WRH-OFC-AUT-014 | Sistem harus mencatat setiap percobaan login (berhasil atau gagal, alasan gagal untuk internal, email yang dicoba, IP, user agent, waktu). | Must | NFR-CORE-ORG-005 |
+| FR-WRH-OFC-AUT-013 | Sistem harus mengunci login untuk satu user (atau satu isian yang tidak dikenali) selama 15 menit setelah 5 kali gagal berturut-turut. | Must | BR-CORE-ORG-004 |
+| FR-WRH-OFC-AUT-014 | Sistem harus mencatat setiap percobaan login (berhasil atau gagal, alasan gagal untuk internal, username atau email yang dicoba, IP, user agent, waktu). | Must | NFR-CORE-ORG-005 |
 | FR-WRH-OFC-AUT-015 | Admin harus bisa melihat riwayat login semua user, dengan filter user, hasil, dan rentang tanggal. | Must | |
 | FR-WRH-OFC-AUT-016 | Sistem harus menyediakan perintah setup di server untuk membuat company pertama, lokasi gudang, dan akun owner pertama. | Must | BR-CORE-ORG-018 |
 | FR-WRH-OFC-AUT-017 | Endpoint `/.well-known/jwks.json` harus menyajikan kunci publik sistem warehouse. | Must | |
@@ -160,7 +161,7 @@ Tidak ada di fase 1.
 
 | Laporan | Isi | Filter | Pengguna |
 |---|---|---|---|
-| Riwayat login | Waktu, user atau email yang dicoba, hasil, IP, perangkat | User, hasil, tanggal | Admin, owner |
+| Riwayat login | Waktu, user atau username/email yang dicoba, hasil, IP, perangkat | User, hasil, tanggal | Admin, owner |
 
 ## 13. Edge Case dan Penanganan Error
 
@@ -176,9 +177,9 @@ Tidak ada di fase 1.
 
 ## 14. Acceptance Criteria
 
-- [ ] User aktif bisa login dengan email dan password yang benar, dan tetap login saat access token berakhir.
-- [ ] Email tidak terdaftar, password salah, dan user nonaktif menghasilkan pesan yang sama.
-- [ ] Gagal 5 kali berturut-turut mengunci email itu 15 menit.
+- [ ] User aktif bisa login dengan username atau email, dan password yang benar, dan tetap login saat access token berakhir.
+- [ ] Username atau email tidak terdaftar, password salah, dan user nonaktif menghasilkan pesan yang sama.
+- [ ] Gagal 5 kali berturut-turut mengunci user itu 15 menit, baik lewat username maupun email.
 - [ ] User dengan password sementara tidak bisa membuka fitur lain sebelum mengganti password.
 - [ ] Logout semua perangkat mencabut semua sesi, dan sesi yang dicabut tidak bisa refresh.
 - [ ] Refresh token yang sudah dirotasi tidak bisa dipakai ulang, dan pemakaian ulang mencabut sesi itu.

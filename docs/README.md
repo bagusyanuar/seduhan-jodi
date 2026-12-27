@@ -24,7 +24,7 @@ Status: **Direncanakan**, lalu **Draft**, lalu **Aktif**. Perbarui kolom ini set
 ## Mulai dari Mana?
 
 - **Baru bergabung di project?** Baca `prd/overview.md`, lalu `architecture/overview.md`, lalu `guides/`.
-- **Mau mengerjakan fitur?** Cari PRD area-nya di `prd/<sistem>/<area>/` (sistem `warehouse` atau `cafe`; ADR-0013), spek modul bersama di `architecture/modules/`, katalog event di `architecture/modules-and-events.md`, kontrak fondasi backend di `architecture/platform.md`, lalu cek ADR terkait di `architecture/adr/`.
+- **Mau mengerjakan fitur?** Cari PRD area-nya di `prd/<sistem>/<area>/` (sistem `warehouse` atau `cafe`; ADR-0013), spek modul bersama di `architecture/modules/`, katalog event di `architecture/modules-and-events.md`, kontrak fondasi backend di `architecture/platform.md`, kontrak teknis modul `org` di `architecture/modules/org-contract.md`, lalu cek ADR terkait di `architecture/adr/`.
 - **Mau mengambil keputusan teknis besar?** Tulis ADR baru memakai template di `templates/`.
 - **Bingung istilah F&B atau akuntansi?** Lihat `prd/glossary.md`.
 

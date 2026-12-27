@@ -42,7 +42,7 @@ Sistem warehouse punya halaman login, data user, dan role sendiri, disimpan di d
 ## 3. Scope dan Non-Goals
 
 **Dalam scope (fase 1):**
-- Login email dan password, sesi, logout, logout dari semua perangkat.
+- Login dengan username atau email dan password, sesi, logout, logout dari semua perangkat.
 - Ganti password sendiri, wajib ganti password saat login pertama, reset password oleh admin.
 - Penguncian sementara setelah gagal login berulang.
 - Manajemen user: buat, ubah, nonaktifkan, aktifkan kembali.

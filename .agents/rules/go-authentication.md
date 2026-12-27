@@ -11,7 +11,7 @@ paths:
 ## 1. Access Token (RS256 JWT)
 - Signed with an RSA private key (`pkg/jwt`) with a `kid` header. Public keys are exposed at `GET /.well-known/jwks.json`; PowerSync verifies tokens through it.
 - Short lifetime (e.g. 15 minutes). Sent as `Authorization: Bearer <token>`.
-- Claims include `sub` (user ID), the active `outlet_id` scope, and `device_id` for POS devices.
+- Claims include `sub` (user ID), `company_id`, `sid` (session), and the reserved `outlet_id` and `device_id` (empty for backoffice; set by the cafe POS extension). Permissions are not in the token; the `org` access resolver reads them per request with a cache (`docs/architecture/modules/org-contract.md` section 8).
 - Verify the algorithm explicitly; reject `alg: none` and non-RS256 tokens.
 
 ## 2. Refresh Tokens
@@ -29,13 +29,14 @@ paths:
 - Never log, return, serialize, or sync `password_hash`.
 
 ## 5. Route Protection
-- `middleware.Auth(jwtManager)` on every authenticated route.
-- Read identity and scope via `pkg/contextutil` (`GetUserID`, `GetOutletID`, `GetDeviceID`).
-- Guard administrative endpoints with `middleware.RequirePermission(permChecker, "<module>.<resource>.<action>")`. See `rbac-lookup.md`.
+- `guard.Auth()` on every authenticated route, where `guard` is the `*middleware.Guard` resolved from `app.Services` (`platform.Resolve`); `org` registers it.
+- Read identity and scope via `pkg/contextutil` (`UserID`, `CompanyID`, `OutletID`, `DeviceID`).
+- Guard administrative endpoints with `guard.RequirePermission("<module>.<resource>.<action>")`. See `rbac-lookup.md`.
+- Signatures and error codes: `docs/architecture/modules/org-contract.md` section 8.
 
 ## 6. Separate Systems, SSO-Ready (ADR-0010)
 Each system (Yuli, Seduhan Jodi) authenticates its own users with its own database and its **own JWT signing keys and JWKS**. Never share signing keys or accept another system's tokens. Single sign-on is a future option; nothing for SSO is built now, but nothing may block it:
-- **Login identifier is the email**, unique within a system.
+- **Login identifier is the username or the email** in one field. Every user has a username; the email is optional. Both are unique within a system (BR-CORE-ORG-001, 011).
 - **Identities are separate from users:** credentials live in `org.user_identities` (`user_id`, `provider`, `subject`, plus the password hash for `provider = password`). A user may later have an OIDC identity next to, or instead of, a password.
 - **Login goes through one provider interface** in the `org` usecase layer (password is the first implementation). Handlers and middleware do not know how the user proved who they are.
 - **Authorization stays local.** Roles and permissions are always assigned inside each system, never taken from an external identity provider.
