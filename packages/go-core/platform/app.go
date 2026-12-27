@@ -5,6 +5,8 @@ package platform
 import (
 	"context"
 	"errors"
+	"net"
+	"regexp"
 	"strings"
 	"time"
 
@@ -23,6 +25,8 @@ import (
 )
 
 const requestIDHeader = "X-Request-ID"
+
+var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,100}$`)
 
 // App holds the shared HTTP server, database, and platform services started by a system API binary.
 type App struct {
@@ -74,9 +78,18 @@ func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App {
 // Listen starts the HTTP server and blocks until ctx is canceled or the server exits.
 // On context cancellation, it performs a graceful shutdown within Config.App.ShutdownTimeout.
 func (a *App) Listen(ctx context.Context) error {
+	if ctx.Err() != nil {
+		return nil
+	}
+
+	ln, err := net.Listen("tcp", a.Config.HTTP.Addr)
+	if err != nil {
+		return err
+	}
+
 	errCh := make(chan error, 1)
 	go func() {
-		errCh <- a.HTTP.Listen(a.Config.HTTP.Addr, fiber.ListenConfig{
+		errCh <- a.HTTP.Listener(ln, fiber.ListenConfig{
 			DisableStartupMessage: true,
 		})
 	}()
@@ -85,18 +98,17 @@ func (a *App) Listen(ctx context.Context) error {
 	case err := <-errCh:
 		return err
 	case <-ctx.Done():
-		if err := a.HTTP.ShutdownWithTimeout(a.Config.App.ShutdownTimeout); err != nil {
-			return err
-		}
+		shutdownErr := a.HTTP.ShutdownWithTimeout(a.Config.App.ShutdownTimeout)
+		_ = ln.Close()
 		<-errCh
-		return nil
+		return shutdownErr
 	}
 }
 
 func requestIDMiddleware() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		reqID := strings.TrimSpace(c.Get(requestIDHeader))
-		if reqID == "" {
+		if !requestIDPattern.MatchString(reqID) {
 			reqID = idgen.New()
 		}
 		c.Set(requestIDHeader, reqID)

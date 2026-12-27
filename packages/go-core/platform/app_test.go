@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -242,6 +243,36 @@ func TestRequestID_PropagatedOrGenerated(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, gotID, data["request_id"])
 	})
+
+	t.Run("too long header is replaced with UUID", func(t *testing.T) {
+		t.Parallel()
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/reqid", nil)
+		longID := strings.Repeat("a", 101)
+		req.Header.Set("X-Request-ID", longID)
+
+		resp, err := app.HTTP.Test(req)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+		gotID := resp.Header.Get("X-Request-ID")
+		assert.NotEqual(t, longID, gotID)
+		assert.True(t, idgen.IsValid(gotID), "expected valid UUID, got %q", gotID)
+	})
+
+	t.Run("unsafe characters header is replaced with UUID", func(t *testing.T) {
+		t.Parallel()
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/reqid", nil)
+		unsafeID := "bad\nid;drop=1"
+		req.Header.Set("X-Request-ID", unsafeID)
+
+		resp, err := app.HTTP.Test(req)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+		gotID := resp.Header.Get("X-Request-ID")
+		assert.NotEqual(t, unsafeID, gotID)
+		assert.True(t, idgen.IsValid(gotID), "expected valid UUID, got %q", gotID)
+	})
 }
 
 func TestNewApp_WiresDependencies(t *testing.T) {
@@ -266,6 +297,27 @@ func TestNewApp_WiresDependencies(t *testing.T) {
 	env := decodeEnvelope(t, resp)
 	assert.True(t, env.Success)
 	assert.Equal(t, "pong", env.Message)
+}
+
+func TestListen_AlreadyCanceledContext(t *testing.T) {
+	t.Parallel()
+
+	app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	done := make(chan error, 1)
+	go func() {
+		done <- app.Listen(ctx)
+	}()
+
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(time.Second):
+		t.Fatal("Listen did not return immediately for canceled context")
+	}
 }
 
 func TestListen_GracefulShutdown(t *testing.T) {
