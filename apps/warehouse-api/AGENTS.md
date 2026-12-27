@@ -4,29 +4,19 @@ Thin backend app for the Yuli warehouse system ([ADR-0010](../../docs/architectu
 
 ## Running Locally
 
-Start PostgreSQL yourself (never run Docker via an agent), then run from `apps/warehouse-api`:
+Start PostgreSQL yourself (never run Docker via an agent). Configuration comes only from environment variables; `.env.example` lists all of them with their defaults. From `apps/warehouse-api`:
 
 ```bash
-# Run migrations
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/yuli?sslmode=disable \
-  APP_NAME=warehouse-api \
-  go run ./cmd/migrate up
+cp .env.example .env          # once; .env is gitignored, edit DATABASE_URL if needed
+set -a; source .env; set +a   # load into the current shell (repeat in each new shell)
 
-# Check migration status
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/yuli?sslmode=disable \
-  APP_NAME=warehouse-api \
-  go run ./cmd/migrate status
-
-# Start HTTP API server
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/yuli?sslmode=disable \
-  APP_NAME=warehouse-api \
-  go run ./cmd/api
-
-# Start background worker (outbox relay + eventbus consumers)
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/yuli?sslmode=disable \
-  APP_NAME=warehouse-api \
-  go run ./cmd/worker
+go run ./cmd/migrate up       # run migrations
+go run ./cmd/migrate status   # check migration status
+go run ./cmd/api              # HTTP API on HTTP_ADDR (default :8080)
+go run ./cmd/worker           # outbox relay + eventbus consumers
 ```
+
+`scripts/worktree.sh add` copies `.env` into new worktrees. Quote values that contain `&`, `;`, `#`, or spaces, or `source` misreads them.
 
 Other migration subcommands:
 - `go run ./cmd/migrate down <module> <steps>` (refused when `APP_ENV=production` unless `--yes-production` is passed)
