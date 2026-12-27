@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info:
+  title: 'Module org: shared schemas'
+  version: 0.1.0
+  description: |
+    Schemas used by more than one org feature file. No paths.
+servers:
+- url: /api/v1
+paths: {}
+components:
+  schemas:
+    UserRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string

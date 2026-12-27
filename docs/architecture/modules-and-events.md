@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011). Penerbit event memperbarui baris eventnya; perubahan direview pemilik modul konsumen |
 | **Terakhir diperbarui** | 2026-12-25 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), rule `go-architecture.md`, rule `go-events-outbox.md`, [Integrasi](../prd/integrations.md), spek modul [org](./modules/org.md), [inventory](./modules/inventory.md), [procurement](./modules/procurement.md), [finance](./modules/finance.md) |
@@ -13,6 +13,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Katalog awal: modul per sistem, semua event yang disebut di spek modul dan PRD warehouse, interface baca antar modul |
+| 0.2 | 2026-12-27 | Developer warehouse | Payload `org.user_deactivated` dari [`org-contract.md`](./modules/org-contract.md) bagian 12 (issue #65) |
 
 ---
 
@@ -54,7 +55,7 @@ Kolom **Sistem**: W = warehouse, C = cafe.
 
 | Event | Konsumen | Sistem | Isi utama | Sumber |
 |---|---|---|---|---|
-| `org.user_deactivated` | Semua modul yang menyimpan user sebagai approver atau penanggung jawab | W, C | `user_id` | [org.md](./modules/org.md) bagian 6 |
+| `org.user_deactivated` | Semua modul yang menyimpan user sebagai approver atau penanggung jawab | W, C | `user_id`, `deactivated_by`, `deactivated_at` (versi 1) | [org-contract.md](./modules/org-contract.md) bagian 12 |
 
 ### 4.2 `procurement`
 

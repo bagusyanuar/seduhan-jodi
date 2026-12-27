@@ -1,0 +1,183 @@
+openapi: 3.0.3
+info:
+  title: Seduhan Jodi shared API components
+  version: 0.1.0
+  description: 'Shared components for every module spec: envelope, errors, pagination, security. See go-response.md and api-contract.md.'
+paths: {}
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: RS256 access token with kid; keys at GET /.well-known/jwks.json.
+    RefreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: HttpOnly, Secure, SameSite=Strict cookie, Path=/api/v1/auth. Value `<session_id>.<secret>`.
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPage:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Search:
+      name: search
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    SortOrder:
+      name: sort_order
+      in: query
+      schema:
+        type: string
+        enum:
+        - asc
+        - desc
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    PaginationMeta:
+      type: object
+      required:
+      - page
+      - per_page
+      - total_data
+      - total_pages
+      properties:
+        page:
+          type: integer
+        per_page:
+          type: integer
+        total_data:
+          type: integer
+          format: int64
+        total_pages:
+          type: integer
+    Meta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/PaginationMeta'
+        summary:
+          type: object
+    Error:
+      type: object
+      required:
+      - code
+      - message
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+        details:
+          description: Per-field errors for VALIDATION_ERROR (field name to message), or business context such as locked_until.
+    ErrorEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      - error
+      properties:
+        success:
+          type: boolean
+          enum:
+          - false
+        message:
+          type: string
+        data:
+          nullable: true
+        error:
+          $ref: '#/components/schemas/Error'
+    SuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      description: Module specs combine this with allOf and override `data` (and `meta` for lists).
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        message:
+          type: string
+        data: {}
+        meta:
+          $ref: '#/components/schemas/Meta'
+    Status:
+      type: string
+      enum:
+      - active
+      - inactive
+    Version:
+      type: integer
+      minimum: 1
+      description: Optimistic lock; a mismatch returns 409 CONFLICT_STALE.
+    LookupItem:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+  responses:
+    BadRequest:
+      description: 'INVALID_BODY: the body could not be parsed.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: 'UNAUTHENTICATED: missing, invalid, or expired access token, or inactive user.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: FORBIDDEN (missing permission) or PASSWORD_CHANGE_REQUIRED (user must change password first).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: 'NOT_FOUND: the resource does not exist in the caller''s company.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: A business conflict; `error.code` names it (for example CONFLICT_STALE when `version` does not match).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ValidationError:
+      description: VALIDATION_ERROR with per-field `details`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

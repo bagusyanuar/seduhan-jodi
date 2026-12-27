@@ -7,7 +7,7 @@
 | **Kode ID** | `WRH-OFC-ROL` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
@@ -20,6 +20,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
+| 0.2 | 2026-12-27 | Developer warehouse | Role bawaan dibuat perintah setup dari katalog yang di-seed migration (kontrak `org-contract.md` bagian 5.7 dan 10) |
 
 ---
 
@@ -71,7 +72,7 @@ flowchart LR
 
 | ID | Requirement | Prioritas | Catatan |
 |---|---|---|---|
-| FR-WRH-OFC-ROL-001 | Sistem harus menyediakan role bawaan saat instalasi (BR-WRH-OFC-ROL-001). | Must | Di-seed migration |
+| FR-WRH-OFC-ROL-001 | Sistem harus menyediakan role bawaan saat instalasi (BR-WRH-OFC-ROL-001). | Must | Katalog di-seed migration; role dibuat perintah setup |
 | FR-WRH-OFC-ROL-002 | Admin harus bisa melihat daftar role beserta jumlah user dan permission-nya. | Must | |
 | FR-WRH-OFC-ROL-003 | Admin harus bisa membuat role baru dengan nama, deskripsi, dan permission yang dipilih dari daftar. | Must | |
 | FR-WRH-OFC-ROL-004 | Admin harus bisa membuat role baru dengan menyalin role yang ada sebagai titik awal. | Should | |

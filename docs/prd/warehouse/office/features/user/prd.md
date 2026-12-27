@@ -7,11 +7,11 @@
 | **Kode ID** | `WRH-OFC-USR` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-27 |
 | **Fase rilis** | Fase 0–1 |
 | **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md), [Role dan permission](../role/prd.md) |
 
@@ -20,6 +20,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
+| 0.2 | 2026-12-27 | Developer warehouse | Username wajib, email opsional (BR-CORE-ORG-001, 011; keputusan epic #64); perubahan pada akun Owner khusus Owner (BR-CORE-ORG-017); lookup tanpa username |
 
 ---
 
@@ -53,8 +54,8 @@ Admin Yuli perlu membuat akun untuk staf, memberi role sesuai tugas, membantu st
 | Fitur | Deskripsi singkat | Prioritas | Fase |
 |---|---|---|---|
 | Daftar user | Cari, filter status dan role | Must | 1 |
-| Buat user | Nama, email, role, password sementara | Must | 1 |
-| Ubah user | Nama, email, role | Must | 1 |
+| Buat user | Nama, username, email (opsional), role, password sementara | Must | 1 |
+| Ubah user | Nama, username, email, role | Must | 1 |
 | Nonaktifkan dan aktifkan kembali | Menutup dan membuka akses | Must | 1 |
 | Reset password oleh admin | Password sementara baru, wajib ganti saat login | Must | 1 |
 | Profil sendiri | Ubah nama tampilan | Should | 1 |
@@ -64,7 +65,7 @@ Admin Yuli perlu membuat akun untuk staf, memberi role sesuai tugas, membantu st
 
 ```mermaid
 flowchart TD
-    A[Admin: Tambah user] --> B[Isi nama, email, role]
+    A[Admin: Tambah user] --> B[Isi nama, username, email opsional, role]
     B --> C[Sistem membuat password sementara]
     C --> D[Admin menyampaikan password sementara ke staf secara langsung]
     D --> E[Staf login: wajib ganti password]
@@ -79,14 +80,14 @@ flowchart TD
 
 | ID | Requirement | Prioritas | Catatan |
 |---|---|---|---|
-| FR-WRH-OFC-USR-001 | Admin harus bisa melihat daftar user dengan pencarian (nama, email), filter status (aktif, nonaktif) dan role, serta pagination. | Must | |
-| FR-WRH-OFC-USR-002 | Admin harus bisa membuat user dengan nama, email, dan minimal satu role. | Must | |
+| FR-WRH-OFC-USR-001 | Admin harus bisa melihat daftar user dengan pencarian (nama, username, email), filter status (aktif, nonaktif) dan role, serta pagination. | Must | |
+| FR-WRH-OFC-USR-002 | Admin harus bisa membuat user dengan nama, username, email (opsional), dan minimal satu role. | Must | BR-CORE-ORG-001 |
 | FR-WRH-OFC-USR-003 | Saat user dibuat, sistem harus membuat password sementara, menampilkannya **sekali** kepada admin, dan menandai user wajib ganti password. | Must | BR-CORE-ORG-013 |
-| FR-WRH-OFC-USR-004 | Admin harus bisa mengubah nama, email, dan role user. | Must | |
+| FR-WRH-OFC-USR-004 | Admin harus bisa mengubah nama, username, email, dan role user. Mengubah username atau email mencabut semua sesi user itu. | Must | BR-CORE-ORG-006 |
 | FR-WRH-OFC-USR-005 | Admin harus bisa menonaktifkan user. Sistem harus mencabut semua sesi user itu saat itu juga. | Must | BR-CORE-ORG-006 |
 | FR-WRH-OFC-USR-006 | Admin harus bisa mengaktifkan kembali user nonaktif. User itu login dengan password lamanya, atau admin mereset password-nya. | Must | |
 | FR-WRH-OFC-USR-007 | Admin harus bisa mereset password user: sistem membuat password sementara baru, menampilkannya sekali, menandai wajib ganti password, dan mencabut semua sesi user itu. | Must | Pengganti lupa password di fase 1 |
-| FR-WRH-OFC-USR-008 | User sebaiknya bisa mengubah nama tampilannya sendiri. Email dan role hanya diubah admin. | Should | |
+| FR-WRH-OFC-USR-008 | User sebaiknya bisa mengubah nama tampilannya sendiri. Username, email, dan role hanya diubah admin. | Should | |
 | FR-WRH-OFC-USR-009 | Sistem harus menyediakan lookup user aktif (`GET /users/lookup`) berisi ID dan nama saja. | Must | rule `rbac-lookup.md` |
 | FR-WRH-OFC-USR-010 | Halaman detail user harus menampilkan status, role, waktu login terakhir, dan jumlah sesi aktif. | Should | |
 
@@ -107,6 +108,7 @@ Mengikuti [spek modul `org`](../../../../../architecture/modules/org.md) bagian 
 | Nonaktifkan dan aktifkan kembali | `org.user.manage` | ❌ | ✅ | ✅ |
 | Reset password user lain | `org.user.reset_password` | ❌ | ✅ | ✅ |
 | Beri atau lepas role Owner | (khusus role Owner) | ❌ | ❌ | ✅ |
+| Ubah, nonaktifkan, aktifkan kembali, atau reset password user pemegang role Owner | (khusus role Owner) | ❌ | ❌ | ✅ |
 | Ubah nama tampilan sendiri | (login) | ✅ | ✅ | ✅ |
 | Lookup user | (login) | ✅ | ✅ | ✅ |
 
@@ -136,7 +138,7 @@ Tidak ada.
 
 | Situasi | Perilaku yang diharapkan |
 |---|---|
-| Email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Email sudah terdaftar" |
+| Username atau email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Username sudah terdaftar" atau "Email sudah terdaftar" |
 | Admin menutup dialog password sementara sebelum mencatatnya | Admin melakukan reset password lagi; password lama tidak bisa ditampilkan ulang |
 | Menonaktifkan owner terakhir | Ditolak (BR-CORE-ORG-016) |
 | User dinonaktifkan saat sedang mengisi form | Simpan berikutnya ditolak setelah access token habis; data yang belum tersimpan hilang |
@@ -148,8 +150,8 @@ Tidak ada.
 - [ ] User baru wajib ganti password saat login pertama.
 - [ ] Reset password oleh admin memutus semua sesi user dan memaksa ganti password.
 - [ ] User nonaktif tidak bisa login dan sesinya terputus.
-- [ ] Email duplikat ditolak, termasuk terhadap user nonaktif.
-- [ ] Owner terakhir tidak bisa dinonaktifkan, dan admin tidak bisa memberi role Owner.
+- [ ] Username atau email duplikat ditolak, termasuk terhadap user nonaktif.
+- [ ] Owner terakhir tidak bisa dinonaktifkan, admin tidak bisa memberi role Owner, dan admin tidak bisa mengubah atau mereset akun Owner.
 - [ ] Semua perubahan user tercatat di audit.
 
 ## 15. Dependensi dan Risiko

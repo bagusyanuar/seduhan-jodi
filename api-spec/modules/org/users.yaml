@@ -1,0 +1,423 @@
+openapi: 3.0.3
+info:
+  title: 'Module org: users'
+  version: 0.1.0
+  description: |
+    Contract: docs/architecture/modules/org-contract.md. Business rules: docs/architecture/modules/org.md.
+    Shared org schemas: ./shared.yaml. Shared components: ../../common.yaml.
+servers:
+- url: /api/v1
+tags:
+- name: users
+paths:
+  /users:
+    get:
+      tags:
+      - users
+      operationId: listUsers
+      summary: List users
+      description: 'Permission: org.user.view. search matches name, username, and email.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      - name: status
+        in: query
+        schema:
+          $ref: ../../common.yaml#/components/schemas/Status
+      - name: role_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: sort_by
+        in: query
+        schema:
+          type: string
+          enum:
+          - name
+          - username
+          - created_at
+          - last_login_at
+          default: name
+      - $ref: ../../common.yaml#/components/parameters/SortOrder
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/UserListItem'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+    post:
+      tags:
+      - users
+      operationId: createUser
+      summary: Create a user with a temporary password
+      description: 'Permission: org.user.manage. Conflicts: USERNAME_TAKEN, EMAIL_TAKEN. Assigning the owner role needs the
+        caller to hold it (OWNER_ONLY, BR-CORE-ORG-017). Unknown or inactive role_ids: 422 VALIDATION_ERROR.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/UserWithTemporaryPassword'
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /users/lookup:
+    get:
+      tags:
+      - users
+      operationId: lookupUsers
+      summary: Active users for pickers (id and name only, NFR-CORE-ORG-006)
+      description: 'Permission: login.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: ../../common.yaml#/components/schemas/LookupItem
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /users/{id}:
+    get:
+      tags:
+      - users
+      operationId: getUser
+      summary: User detail
+      description: 'Permission: org.user.view.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/UserDetail'
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+    put:
+      tags:
+      - users
+      operationId: updateUser
+      summary: Update a user
+      description: 'Permission: org.user.manage. Conflicts: CONFLICT_STALE, USERNAME_TAKEN, EMAIL_TAKEN, LAST_OWNER (removing
+        the owner role from the last active owner). OWNER_ONLY when the target user holds the owner role or the change grants
+        or removes it (BR-CORE-ORG-017). Unknown or inactive role_ids: 422 VALIDATION_ERROR.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/UserDetail'
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /users/{id}/deactivate:
+    post:
+      tags:
+      - users
+      operationId: deactivateUser
+      summary: Deactivate a user
+      description: 'Permission: org.user.manage. Revokes all sessions and publishes org.user_deactivated in the same transaction.
+        Conflicts: CANNOT_DEACTIVATE_SELF, LAST_OWNER. OWNER_ONLY when the target holds the owner role (BR-CORE-ORG-017).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/UserDetail'
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /users/{id}/activate:
+    post:
+      tags:
+      - users
+      operationId: activateUser
+      summary: Reactivate a user
+      description: 'Permission: org.user.manage. The user logs in with the previous password, or an admin resets it. OWNER_ONLY
+        when the target holds the owner role.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/UserDetail'
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /users/{id}/reset-password:
+    post:
+      tags:
+      - users
+      operationId: resetUserPassword
+      summary: Reset a user's password
+      description: 'Permission: org.user.reset_password. New temporary password shown once, must_change_password set, all
+        sessions revoked (BR-CORE-ORG-006, 013). Resetting an owner needs the caller to hold the owner role (OWNER_ONLY).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/TemporaryPassword'
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    CreateUserRequest:
+      type: object
+      required:
+      - name
+      - username
+      - role_ids
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        username:
+          $ref: '#/components/schemas/Username'
+        email:
+          type: string
+          nullable: true
+          format: email
+          maxLength: 254
+        role_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+    RoleRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+          nullable: true
+    TemporaryPassword:
+      type: object
+      required:
+      - temporary_password
+      properties:
+        temporary_password:
+          type: string
+    UpdateUserRequest:
+      allOf:
+      - $ref: '#/components/schemas/CreateUserRequest'
+      - type: object
+        required:
+        - version
+        properties:
+          version:
+            $ref: ../../common.yaml#/components/schemas/Version
+      description: Changing username or email revokes all sessions of the user (BR-CORE-ORG-006).
+    UserDetail:
+      allOf:
+      - $ref: '#/components/schemas/UserListItem'
+      - type: object
+        required:
+        - version
+        - active_session_count
+        - created_at
+        - updated_at
+        properties:
+          version:
+            $ref: ../../common.yaml#/components/schemas/Version
+          active_session_count:
+            type: integer
+          created_at:
+            type: string
+            format: date-time
+          updated_at:
+            type: string
+            format: date-time
+    UserListItem:
+      type: object
+      required:
+      - id
+      - name
+      - username
+      - status
+      - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          nullable: true
+          format: email
+        status:
+          $ref: ../../common.yaml#/components/schemas/Status
+        must_change_password:
+          type: boolean
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleRef'
+    UserWithTemporaryPassword:
+      type: object
+      required:
+      - user
+      - temporary_password
+      properties:
+        user:
+          $ref: '#/components/schemas/UserDetail'
+        temporary_password:
+          type: string
+          description: Shown once; never retrievable again (BR-CORE-ORG-013).
+    Username:
+      type: string
+      pattern: ^[a-z0-9][a-z0-9._-]{2,49}$
+      description: Normalized to lowercase and trimmed before validation.

@@ -81,7 +81,7 @@ group.Get("/:id", middleware.RequirePermission(permChecker, "catalog.view"), h.G
 Return with `response.SuccessWithMeta`.
 
 ### Spec
-Document the endpoint in `api-spec/modules/<module>.yaml` with the minimal schema (`add-endpoint` skill).
+Document the endpoint in the module's spec file (`api-spec/modules/<module>.yaml` or `<module>/<feature>.yaml`) with the minimal schema (`add-endpoint` skill).
 
 ## 2. Adding Permission Codes
 1. Choose codes `<module>.<resource>.<action>`: CRUD (`view`, `create`, `update`, `delete`) plus domain actions (`sales.order.void`, `sales.order.refund`, `inventory.stock_count.finalize`), each with an Indonesian label and group for the role editor (Office feature `ROL`).

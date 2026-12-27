@@ -148,6 +148,8 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error)
 
 ### 4.1 Koneksi (`platform/database`)
 
+PostgreSQL minimal versi 15 (`UNIQUE NULLS NOT DISTINCT` dipakai modul `org`); CI memakai versi 17.
+
 ```go
 package database
 
@@ -511,6 +513,8 @@ Setiap modul menyediakan (rule `go-architecture.md` bagian 1):
 func Register(app *platform.App) error           // repository, usecase, handler, route
 func RegisterConsumers(w *platform.Worker) error // w.Bus.Subscribe(...)
 ```
+
+`org` menerima opsi per sistem (`org.Register(app, opts org.Options)`), dan modul saling menyediakan query interface lewat registry `app.Services`/`w.Services` (`platform.Provide`, `platform.Resolve`). Detail: [`modules/org-contract.md`](./modules/org-contract.md) bagian 9 dan 10.
 
 ## 10. Kerangka Aplikasi Sistem
 
