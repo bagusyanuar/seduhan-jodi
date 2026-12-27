@@ -14,7 +14,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-27 | Developer warehouse | Draft awal (issue #65): tabel, token, middleware, registry layanan, query interface, setup, API, pemetaan task #67 sampai #76 |
-| 0.2 | 2026-12-27 | Developer warehouse | `AccessInvalidator` (bagian 8.3) dan pemakaiannya per task. Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
+| 0.2 | 2026-12-27 | Developer warehouse | `AccessInvalidator` (bagian 8.3) dan pemakaiannya per task, urutan langkah `org.Register` (bagian 8.5). Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
 
 ---
 
@@ -535,6 +535,21 @@ group.Post("", guard.RequirePermission("inventory.item.manage"), h.Create)
 
 Modul lain cukup meng-import `platform` dan `platform/middleware`; tidak ada import ke paket non-`domain` milik `org`.
 
+### 8.5 Urutan `org.Register`
+
+`org.Register(app, opts)` menjalankan langkah berikut **berurutan**. Usecase dibangun di langkah 6 dan menyimpan dependensinya saat dibangun, jadi semua isi `deps` harus final sebelum itu; mengganti `deps.Invalidator` sesudah langkah 6 membuat usecase tetap memegang implementasi kosong.
+
+| # | Langkah | Dibuat oleh |
+|---|---|---|
+| 1 | Bangun repository dan reader dari `app.DB`, muat `*jwt.Manager` dengan `authkeys.Load` | #67 |
+| 2 | Isi `deps.Invalidator = domain.NoopAccessInvalidator{}` | #67 |
+| 3 | Bangun cache dan resolver `usecase/access`, ganti `deps.Invalidator` dengan cache itu, bangun `*middleware.Guard`, isi `deps.Guard` | #70 (menyisipkan langkah ini di antara 2 dan 4) |
+| 4 | `platform.Provide` untuk `*jwt.Manager`, reader, dan (setelah #70) `*middleware.Guard` | #67, #70 |
+| 5 | Pasang `middleware.CORS` di `app.HTTP` | #67 |
+| 6 | `delivery.Routes(app.API, deps)`: setiap file route membangun usecase fiturnya dari `deps` dan memasang route | #67 (kosong), #69 sampai #75 (satu baris per fitur) |
+
+Test yang membuktikan urutan ini (di #70): login, logout, lalu memakai access token sesi itu ke route ber-`Auth` harus langsung 401 `UNAUTHENTICATED`, tanpa menunggu `AUTH_ACCESS_CACHE_TTL`.
+
 ## 9. Registry Layanan dan Query Interface
 
 ### 9.1 Registry (`platform/services.go`)
@@ -808,7 +823,7 @@ Dibangun developer cafe (ADR-0014) tanpa mengubah perilaku sistem warehouse:
 | #67 kerangka | `migrations/org/*` (3 file), `modules/org/domain/*` (termasuk `queries.go`), `modules/org/infrastructure/*` (model, repository semua tabel, dan reader `CompanyReader`, `LocationReader`, `UserReader`), `platform/services.go` (+ field `Services` di App dan Worker), `platform/config` (bagian 4), `platform/authkeys`, `platform/middleware` bagian dasar (`Subject`, `Access`, `AccessResolver`, `CORS`, `RequireOrigin`, `SubjectFrom`, `AccessFrom`; tanpa `Auth`, `RequirePermission`, dan `Guard`), `domain.AccessInvalidator` dan `domain.NoopAccessInvalidator`, `modules/org/module.go` (`Options`, struct `deps` yang membangun repository, reader, `*jwt.Manager`, dan `deps.Invalidator` kosong; `Register` memasang CORS, mendaftarkan reader dan `*jwt.Manager` ke registry, lalu memanggil `delivery.Routes`), `modules/org/delivery/routes.go` (kosong), `apps/warehouse-api/internal/bootstrap/modules.go`, `.env.example`, `.gitignore` (`.secrets/`), `platform.md` bagian 3, 4, dan 9 | Fondasi yang dipakai semua task sesudahnya |
 | #68 setup | `modules/org/setup.go`, `modules/org/usecase/setup/*`, `apps/warehouse-api/cmd/setup/main.go` (termasuk `--reconcile`) | Bagian 10 |
 | #69 login | `modules/org/usecase/auth/{login,refresh,logout,session_starter}.go`, `pkg/limiter` (pembersihan dan batas entri), `modules/org/delivery/auth_routes.go`, `auth_handler.go`, `auth_dto.go`, route JWKS, satu baris di `delivery/routes.go` | Bagian 7, endpoint #69 di bagian 13. Memakai `RequireOrigin` dan `CompanyReader.Default` dari #67 |
-| #70 middleware | `platform/middleware/{auth,permission,guard}.go`, `modules/org/usecase/access/*`, di `module.go`: membuat resolver dan cache, mengganti `deps.Invalidator` dengan cache itu, membuat `*middleware.Guard`, mengisi `deps.Guard`, dan mendaftarkannya ke registry | Bagian 8 |
+| #70 middleware | `platform/middleware/{auth,permission,guard}.go`, `modules/org/usecase/access/*`, di `module.go`: langkah 3 dan 4 bagian 8.5 (resolver, cache, `deps.Invalidator`, `*middleware.Guard`, `deps.Guard`, registry), sebelum `delivery.Routes` | Bagian 8, termasuk test urutan di bagian 8.5 |
 | #71 profil dan sesi | `modules/org/usecase/auth/{me,password,sessions,profile,logout_all}.go`, tambahan di `auth_routes.go` dan `auth_handler.go` | Endpoint #71 (termasuk logout semua, karena butuh middleware `Auth` dari #70) |
 | #72 user | `modules/org/usecase/user/*`, `delivery/user_routes.go`, `user_handler.go`, `user_dto.go`, `domain/events.go` | Endpoint #72, event bagian 12 |
 | #73 role | `modules/org/usecase/role/*`, `delivery/role_routes.go`, `role_handler.go`, `role_dto.go` | Endpoint #73 |
@@ -822,7 +837,7 @@ Dibangun developer cafe (ADR-0014) tanpa mengubah perilaku sistem warehouse:
 
 - Mengikuti `platform.md` bagian 11: unit test dengan `testify`, test integrasi membaca `TEST_DATABASE_URL` dan `t.Skip` bila kosong, setiap test memakai database atau schema terisolasi.
 - Usecase diuji dengan repository mock; aturan BR diuji satu per satu dengan nama test yang menyebut ID-nya (misalnya `TestDeactivate_LastOwner_BRCOREORG016`).
-- Wajib ada: dua penonaktifan owner bersamaan menyisakan satu owner (ORG-C-01, transaksi paralel), penonaktifan role dan penugasannya bersamaan (ORG-C-02), resolver tidak menyimpan hasil basi saat invalidasi terjadi di tengah pembacaan (generasi, bagian 8.3), limiter membersihkan entri lama, logout dengan token lama mencabut sesi (ORG-T-07), audit login tertulis tanpa middleware (bagian 14), rotasi refresh dan deteksi pemakaian ulang (ORG-T-03), refresh paralel dengan token yang sama (satu berhasil, yang lain `REFRESH_SUPERSEDED`, sesi tetap aktif), token lama dipakai setelah 30 detik (sesi dicabut), penguncian dan reset, waktu respons login gagal tidak bergantung pada ada tidaknya identifier (perbandingan kasar, bukan benchmark), invalidasi cache `AccessResolver`, `CONFLICT_STALE`, dan event `org.user_deactivated` ikut rollback bila transaksi gagal.
+- Wajib ada: access token sesi yang sudah logout langsung ditolak lewat `Auth` (bagian 8.5), dua penonaktifan owner bersamaan menyisakan satu owner (ORG-C-01, transaksi paralel), penonaktifan role dan penugasannya bersamaan (ORG-C-02), resolver tidak menyimpan hasil basi saat invalidasi terjadi di tengah pembacaan (generasi, bagian 8.3), limiter membersihkan entri lama, logout dengan token lama mencabut sesi (ORG-T-07), audit login tertulis tanpa middleware (bagian 14), rotasi refresh dan deteksi pemakaian ulang (ORG-T-03), refresh paralel dengan token yang sama (satu berhasil, yang lain `REFRESH_SUPERSEDED`, sesi tetap aktif), token lama dipakai setelah 30 detik (sesi dicabut), penguncian dan reset, waktu respons login gagal tidak bergantung pada ada tidaknya identifier (perbandingan kasar, bukan benchmark), invalidasi cache `AccessResolver`, `CONFLICT_STALE`, dan event `org.user_deactivated` ikut rollback bila transaksi gagal.
 - Token test dibuat dengan `pkg/jwt.GenerateRSAKeyPair`; tidak ada file kunci di repo.
 
 ## 18. Pertanyaan Terbuka
