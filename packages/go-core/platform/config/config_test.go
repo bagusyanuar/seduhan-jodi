@@ -293,6 +293,9 @@ func TestLoadFrom_InvalidDatabaseURL(t *testing.T) {
 		{name: "raw @ and slash in password", url: "postgres://app:P@ss/w0rd@localhost:5432/yuli", secret: "ss/w0rd", wantMsg: "not encoded"},
 		{name: "raw @ and question mark in password", url: "postgres://app:P@ss?w0rd@localhost:5432/yuli", secret: "ss?w0rd", wantMsg: "not encoded"},
 		{name: "raw @ and hash in password", url: "postgres://app:P@ss#w0rd@localhost:5432/yuli", secret: "ss#w0rd", wantMsg: "not encoded"},
+		{name: "numeric password with raw question mark and equals", url: "postgres://app:12?c=d@localhost:5432/yuli", secret: "12?c=d", wantMsg: "not encoded"},
+		{name: "raw @, question mark and equals in password", url: "postgres://app:P@ss?c=d@localhost:5432/yuli", secret: "ss?c=d", wantMsg: "not encoded"},
+		{name: "raw @ in a query value", url: "postgres://localhost:5432/yuli?application_name=a@b", wantMsg: "%40"},
 		{name: "invalid percent escape", url: "postgres://app:ab%zzcd@localhost:5432/yuli", secret: "ab%zzcd", wantMsg: "percent-encode"},
 		{name: "wrong scheme", url: "mysql://app:s3cret@localhost:3306/yuli", secret: "s3cret", wantMsg: "scheme"},
 		{name: "key-value DSN", url: "host=localhost user=app password=s3cret dbname=yuli", secret: "s3cret", wantMsg: "scheme"},
@@ -323,16 +326,16 @@ func TestLoadFrom_ValidDatabaseURLs(t *testing.T) {
 	urls := map[string]string{
 		// Output of the encode command in docs/architecture/platform.md section 3 for
 		// the password `P@ss:w/rd#1?%&$ 'x"!\~[]{}+=,;<>|^` + "`" + `€`.
-		"documented encode command": "postgres://app:P%40ss%3Aw%2Frd%231%3F%25%26%24%20%27x%22%21%5C~%5B%5D%7B%7D%2B%3D%2C%3B%3C%3E%7C%5E%60%E2%82%AC@localhost:5432/yuli",
-		"postgresql scheme":         "postgresql://app:secret@localhost:5432/yuli",
-		"IPv6 host":                 "postgres://app:secret@[::1]:5432/yuli",
-		"multiple hosts":            "postgres://app:secret@h1:5432,h2:5432/yuli?target_session_attrs=read-write",
-		"raw @ in password":         "postgres://app:p@ss@localhost:5432/yuli",
-		"no password":               "postgres://app@localhost:5432/yuli",
-		"unix socket in host query": "postgres://app:secret@/yuli?host=/var/run/postgresql",
-		"socket without user info":  "postgres:///yuli?host=/tmp",
-		"encoded database name":     "postgres://app:secret@localhost:5432/db%40x",
-		"@ in a query value":        "postgres://localhost:5432/yuli?application_name=a@b",
+		"documented encode command":  "postgres://app:P%40ss%3Aw%2Frd%231%3F%25%26%24%20%27x%22%21%5C~%5B%5D%7B%7D%2B%3D%2C%3B%3C%3E%7C%5E%60%E2%82%AC@localhost:5432/yuli",
+		"postgresql scheme":          "postgresql://app:secret@localhost:5432/yuli",
+		"IPv6 host":                  "postgres://app:secret@[::1]:5432/yuli",
+		"multiple hosts":             "postgres://app:secret@h1:5432,h2:5432/yuli?target_session_attrs=read-write",
+		"raw @ in password":          "postgres://app:p@ss@localhost:5432/yuli",
+		"no password":                "postgres://app@localhost:5432/yuli",
+		"unix socket in host query":  "postgres://app:secret@/yuli?host=/var/run/postgresql",
+		"socket without user info":   "postgres:///yuli?host=/tmp",
+		"encoded database name":      "postgres://app:secret@localhost:5432/db%40x",
+		"encoded @ in a query value": "postgres://localhost:5432/yuli?application_name=a%40b",
 	}
 	for name, dbURL := range urls {
 		t.Run(name, func(t *testing.T) {

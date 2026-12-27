@@ -224,7 +224,8 @@ func locationOrDefault(lookup func(string) (string, bool), key, def string, errs
 
 // databaseURLHint explains how to put reserved characters into DATABASE_URL credentials.
 const databaseURLHint = "percent-encode reserved characters in the user name and password " +
-	"(for example @ as %40, : as %3A, / as %2F, ? as %3F, # as %23, % as %25, space as %20)"
+	"(for example @ as %40, : as %3A, / as %2F, ? as %3F, # as %23, % as %25, space as %20); " +
+	"an @ in the database name or a query value is also written %40"
 
 // validateDatabaseURL checks that raw is a postgres:// URL with a host (in the authority, or a
 // unix socket directory in the host query parameter). Its errors never include raw or any part
@@ -249,14 +250,11 @@ func validateDatabaseURL(raw string) error {
 
 // credentialsSpilled reports whether an unencoded / ? or # in the password ended the authority
 // early, which pushes the rest of the credentials and the real @host into the path, query, or
-// fragment. It runs even when the URL has user info: in P@ss/w0rd the first @ fills the user info
-// with password P and host ss, and the real @localhost still lands in the path. An @ after = in the first query parameter is a parameter value
-// (for example application_name=a@b), not spilled credentials.
+// fragment (in P@ss/w0rd the first @ gives password P and host ss, and @localhost lands in the
+// path). Any raw @ after the authority is treated this way, so an @ in the database name or a
+// query value must be written %40: no narrower rule tells a query value from spilled credentials.
 func credentialsSpilled(u *url.URL) bool {
-	if strings.Contains(u.EscapedPath(), "@") || strings.Contains(u.Fragment, "@") {
-		return true
-	}
-	first, _, _ := strings.Cut(u.RawQuery, "&")
-	at := strings.Index(first, "@")
-	return at >= 0 && !strings.Contains(first[:at], "=")
+	return strings.Contains(u.EscapedPath(), "@") ||
+		strings.Contains(u.RawQuery, "@") ||
+		strings.Contains(u.Fragment, "@")
 }
