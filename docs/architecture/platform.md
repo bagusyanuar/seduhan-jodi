@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
@@ -19,6 +19,7 @@
 | 0.2 | 2026-12-26 | Developer warehouse | Index `platform.outbox` disesuaikan dengan migration (`(created_at) WHERE published_at IS NULL`), PR #49 |
 | 0.3 | 2026-12-27 | Developer warehouse | Urutan event: tie-breaker `id`, `created_at` memakai jam database, hanya satu relay yang mengklaim pada satu waktu (persiapan issue #36) |
 | 0.4 | 2026-12-27 | Developer warehouse | Pemetaan tugas bagian 12: relay dan `platform.Worker` diarahkan ke #36 |
+| 0.5 | 2026-12-27 | Developer warehouse | Bagian 10: `go.mod` aplikasi sistem memuat `require` go-core `v0.0.0` dan `replace` ke `../../packages/go-core`, supaya bisa di-build tanpa `go.work` (PR #57) |
 
 ---
 
@@ -511,7 +512,7 @@ Struktur `apps/warehouse-api` (dan nanti `apps/cafe-api`, sama bentuknya):
 
 | File | Isi |
 |---|---|
-| `go.mod` | Module `github.com/bagusyanuar/seduhan-jodi/apps/warehouse-api`, terdaftar di `go.work` |
+| `go.mod` | Module `github.com/bagusyanuar/seduhan-jodi/apps/warehouse-api`, terdaftar di `go.work`. Memuat `require github.com/bagusyanuar/seduhan-jodi/packages/go-core v0.0.0` dan `replace github.com/bagusyanuar/seduhan-jodi/packages/go-core => ../../packages/go-core`, sehingga `go build` dan `go mod tidy` di folder aplikasi tidak pernah mengambil go-core dari jaringan dan tetap jalan tanpa `go.work` (misalnya di Docker build). `go.work` tetap di-commit (ADR-0012) |
 | `cmd/api/main.go` | `config.Load`, `logger.New`, `database.Open`, `platform.NewApp`, `bootstrap.Register(app)`, `app.Listen` dengan `signal.NotifyContext` (SIGINT, SIGTERM) |
 | `cmd/worker/main.go` | Sama, dengan `platform.NewWorker`, `bootstrap.RegisterConsumers(w)`, `w.Run` |
 | `cmd/migrate/main.go` | `migrate.New(sqlDB, bootstrap.Migrations(), log)`, subcommand `up`, `status`, `down`, `force` |

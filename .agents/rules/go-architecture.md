@@ -18,7 +18,7 @@ Three Go modules joined by `go.work` at the repo root: one thin app per system a
 go.work                          # use ./apps/warehouse-api, ./apps/cafe-api, ./packages/go-core
 apps/
 ├── warehouse-api/               # Yuli system backend (thin)
-│   ├── go.mod
+│   ├── go.mod                   # require go-core v0.0.0 + replace => ../../packages/go-core
 │   ├── cmd/
 │   │   ├── api/main.go          # HTTP API process: lifecycle only (signals, graceful shutdown)
 │   │   ├── worker/main.go       # outbox relay + event consumers
@@ -54,6 +54,8 @@ Skip a layer that has nothing to do rather than scaffolding it empty.
 **Each module registers itself** in `modules/<module>/module.go` (`func Register(app *platform.App) error`, `func RegisterConsumers(w *platform.Worker) error`). A system app's `internal/bootstrap/modules.go` only calls the register functions of its modules, in order (`org` first). Adding a module to one system never edits another module's wiring, which keeps parallel work conflict-free.
 
 **Boundaries inside `go-core`** (enforced by `depguard` in CI): `pkg/` imports neither `platform/` nor `modules/`; `platform/` does not import `modules/`; modules import each other only through `domain` packages (section 3).
+
+**System app `go.mod`** requires `github.com/bagusyanuar/seduhan-jodi/packages/go-core v0.0.0` and replaces it with `../../packages/go-core`, so `go build` and `go mod tidy` in the app folder never fetch go-core from the network and also work without `go.work` (for example in a Docker build). `go.work` stays committed (ADR-0012). `packages/go-core` itself has no `replace`.
 
 **One version per dependency** across the three modules; run `go work sync` after adding a dependency.
 
