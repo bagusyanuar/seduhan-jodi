@@ -51,7 +51,7 @@ func TestMain(m *testing.M) {
 
 	u, err := url.Parse(baseDSN)
 	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Host == "" {
-		fmt.Fprintf(os.Stderr, "eventbus_test: TEST_DATABASE_URL must be a postgres:// URL with CREATEDB privilege (got %q)\n", baseDSN)
+		fmt.Fprintln(os.Stderr, "eventbus_test: TEST_DATABASE_URL must be a postgres:// or postgresql:// URL with CREATEDB privilege")
 		os.Exit(1)
 	}
 
