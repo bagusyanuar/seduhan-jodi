@@ -141,19 +141,17 @@ func TestPublish_CommitStoresRows(t *testing.T) {
 	require.NoError(t, err)
 
 	type row struct {
-		ID          string     `gorm:"column:id"`
-		Field       string     `gorm:"column:field"`
-		PublishedAt *time.Time `gorm:"column:published_at"`
+		ID    string `gorm:"column:id"`
+		Field string `gorm:"column:field"`
 	}
 	var rows []row
 	err = db.WithContext(ctx).
-		Raw("SELECT id, payload->>'field' AS field, published_at FROM platform.outbox WHERE id IN ? ORDER BY id", []string{ev1.ID, ev2.ID}).
+		Raw("SELECT id, payload->>'field' AS field FROM platform.outbox WHERE id IN ? ORDER BY id", []string{ev1.ID, ev2.ID}).
 		Scan(&rows).Error
 	require.NoError(t, err)
 	require.Len(t, rows, 2)
 	for _, r := range rows {
 		assert.Equal(t, "value", r.Field)
-		assert.Nil(t, r.PublishedAt)
 	}
 }
 
@@ -223,4 +221,38 @@ func TestPublish_LargeBatchChunks(t *testing.T) {
 	err = db.WithContext(ctx).Raw("SELECT COUNT(*) FROM platform.outbox WHERE id IN ?", ids).Scan(&count).Error
 	require.NoError(t, err)
 	assert.Equal(t, int64(totalEvents), count)
+}
+
+func TestPublish_CreatedAtFromDatabase(t *testing.T) {
+	db, txMgr := openMigratedDB(t)
+	pub := outbox.NewPublisher(db)
+
+	ev1 := validTestEvent(t)
+	ev2 := validTestEvent(t)
+	ev3 := validTestEvent(t)
+	cleanupOutboxRows(t, db, ev1.ID, ev2.ID, ev3.ID)
+
+	ctx := context.Background()
+	err := txMgr.Execute(ctx, func(txCtx context.Context) error {
+		return pub.Publish(txCtx, ev1, ev2, ev3)
+	})
+	require.NoError(t, err)
+
+	type row struct {
+		ID        string    `gorm:"column:id"`
+		CreatedAt time.Time `gorm:"column:created_at"`
+	}
+	var rows []row
+	err = db.WithContext(ctx).
+		Raw("SELECT id, created_at FROM platform.outbox WHERE id IN ? ORDER BY created_at ASC, id ASC", []string{ev1.ID, ev2.ID, ev3.ID}).
+		Scan(&rows).Error
+	require.NoError(t, err)
+	require.Len(t, rows, 3)
+
+	gotIDs := make([]string, len(rows))
+	for i, r := range rows {
+		assert.False(t, r.CreatedAt.IsZero())
+		gotIDs[i] = r.ID
+	}
+	assert.Equal(t, []string{ev1.ID, ev2.ID, ev3.ID}, gotIDs)
 }

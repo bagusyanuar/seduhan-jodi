@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
@@ -18,6 +18,7 @@
 | 0.1 | 2026-12-26 | Tech lead project | Draft awal: struktur paket, konfigurasi, migration, outbox, eventbus, audit, nomor dokumen, helper server dan worker (issue #28) |
 | 0.2 | 2026-12-26 | Developer warehouse | Index `platform.outbox` disesuaikan dengan migration (`(created_at) WHERE published_at IS NULL`), PR #49 |
 | 0.3 | 2026-12-27 | Developer warehouse | Urutan event: tie-breaker `id`, `created_at` memakai jam database, hanya satu relay yang mengklaim pada satu waktu (persiapan issue #36) |
+| 0.4 | 2026-12-27 | Developer warehouse | Pemetaan tugas bagian 12: relay dan `platform.Worker` diarahkan ke #36 |
 
 ---
 
@@ -534,8 +535,8 @@ Aplikasi sistem tidak berisi logika bisnis, repository, atau handler (ADR-0012).
 | 5 Outbox (tabel, Publisher) | #32 |
 | 7 Audit | #33 |
 | 8 Nomor dokumen | #34 |
-| 9 Helper server dan worker | #35 |
-| 6 Eventbus (relay, dispatcher, delivery, processed_events) | #36 |
+| 9.1 Helper server (`platform.App`) | #35 |
+| 6 & 9.2 Eventbus (relay, dispatcher, delivery, processed_events) dan `platform.Worker` | #36 |
 | 10 Kerangka `warehouse-api` | #37 |
 
 ## 13. Pertanyaan Terbuka
