@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -89,6 +90,11 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 	httpBodyLimit, _ := positiveIntOrDefault(lookup, "HTTP_BODY_LIMIT", 4194304, &errs)
 
 	dbURL := requiredString(lookup, "DATABASE_URL", &errs)
+	if dbURL != "" {
+		if err := validateDatabaseURL(dbURL); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	dbMaxOpenConns, openOK := positiveIntOrDefault(lookup, "DB_MAX_OPEN_CONNS", 20, &errs)
 	dbMaxIdleConns, idleOK := positiveIntOrDefault(lookup, "DB_MAX_IDLE_CONNS", 5, &errs)
 	if openOK && idleOK && dbMaxIdleConns > dbMaxOpenConns {
@@ -214,4 +220,30 @@ func locationOrDefault(lookup func(string) (string, bool), key, def string, errs
 		return nil
 	}
 	return loc
+}
+
+// databaseURLHint explains how to put reserved characters into DATABASE_URL credentials.
+const databaseURLHint = "percent-encode reserved characters in the user name and password " +
+	"(for example @ as %40, : as %3A, / as %2F, ? as %3F, # as %23, % as %25, space as %20)"
+
+// validateDatabaseURL checks that raw is a postgres:// URL with a host. Its errors never include
+// raw or any part of it, because the URL holds the database password.
+func validateDatabaseURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		// url.Parse errors quote the URL or the fragment around the password; drop them.
+		return fmt.Errorf("config: DATABASE_URL: not a valid URL; %s", databaseURLHint)
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		return errors.New("config: DATABASE_URL: scheme must be postgres:// or postgresql://")
+	}
+	if u.Host == "" {
+		return errors.New("config: DATABASE_URL: host is missing")
+	}
+	// An unencoded / ? or # in the password ends the authority early, so the rest of the
+	// credentials (and the real @host) lands in the path, query, or fragment.
+	if strings.Contains(u.Path, "@") || strings.Contains(u.RawQuery, "@") || strings.Contains(u.Fragment, "@") {
+		return fmt.Errorf("config: DATABASE_URL: credentials are not encoded; %s", databaseURLHint)
+	}
+	return nil
 }

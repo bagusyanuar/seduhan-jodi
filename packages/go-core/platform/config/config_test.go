@@ -261,3 +261,53 @@ func TestLoadFrom_DoesNotLeakDatabaseURL(t *testing.T) {
 	assert.Contains(t, err.Error(), "DB_MAX_OPEN_CONNS")
 	assert.False(t, strings.Contains(err.Error(), "s3cret"), "error must not leak DATABASE_URL secret")
 }
+
+func TestLoadFrom_DatabaseURLWithEncodedSpecialChars(t *testing.T) {
+	t.Parallel()
+
+	// Password `P@ss:w/rd#1?%&$ 'x"!\` percent-encoded.
+	dbURL := `postgres://app:P%40ss%3Aw%2Frd%231%3F%25&$%20'x%22%21%5C@db.internal:5432/yuli?sslmode=require`
+	cfg, err := config.LoadFrom(mapLookup(map[string]string{
+		"APP_NAME":     "warehouse-api",
+		"DATABASE_URL": dbURL,
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, dbURL, cfg.DB.URL, "DATABASE_URL must be passed through unchanged")
+}
+
+func TestLoadFrom_InvalidDatabaseURL(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name    string
+		url     string
+		secret  string
+		wantMsg string
+	}{
+		{name: "raw slash in password", url: "postgres://app:ab/cd@localhost:5432/yuli", secret: "ab/cd", wantMsg: "percent-encode"},
+		{name: "raw hash in password", url: "postgres://app:ab#cd@localhost:5432/yuli", secret: "ab#cd", wantMsg: "percent-encode"},
+		{name: "raw question mark in password", url: "postgres://app:ab?cd@localhost:5432/yuli", secret: "ab?cd", wantMsg: "percent-encode"},
+		{name: "numeric password with raw slash parses as host app", url: "postgres://app:12/34@localhost:5432/yuli", secret: "12/34", wantMsg: "not encoded"},
+		{name: "invalid percent escape", url: "postgres://app:ab%zzcd@localhost:5432/yuli", secret: "ab%zzcd", wantMsg: "percent-encode"},
+		{name: "wrong scheme", url: "mysql://app:s3cret@localhost:3306/yuli", secret: "s3cret", wantMsg: "scheme"},
+		{name: "key-value DSN", url: "host=localhost user=app password=s3cret dbname=yuli", secret: "s3cret", wantMsg: "scheme"},
+		{name: "missing host", url: "postgres:///yuli", wantMsg: "host"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := config.LoadFrom(mapLookup(map[string]string{
+				"APP_NAME":     "warehouse-api",
+				"DATABASE_URL": tc.url,
+			}))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "DATABASE_URL")
+			assert.Contains(t, err.Error(), tc.wantMsg)
+			if tc.secret != "" {
+				assert.NotContains(t, err.Error(), tc.secret, "error must not leak the password")
+			}
+		})
+	}
+}
