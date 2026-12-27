@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -89,6 +90,11 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 	httpBodyLimit, _ := positiveIntOrDefault(lookup, "HTTP_BODY_LIMIT", 4194304, &errs)
 
 	dbURL := requiredString(lookup, "DATABASE_URL", &errs)
+	if dbURL != "" {
+		if err := validateDatabaseURL(dbURL); err != nil {
+			errs = append(errs, err)
+		}
+	}
 	dbMaxOpenConns, openOK := positiveIntOrDefault(lookup, "DB_MAX_OPEN_CONNS", 20, &errs)
 	dbMaxIdleConns, idleOK := positiveIntOrDefault(lookup, "DB_MAX_IDLE_CONNS", 5, &errs)
 	if openOK && idleOK && dbMaxIdleConns > dbMaxOpenConns {
@@ -214,4 +220,41 @@ func locationOrDefault(lookup func(string) (string, bool), key, def string, errs
 		return nil
 	}
 	return loc
+}
+
+// databaseURLHint explains how to put reserved characters into DATABASE_URL credentials.
+const databaseURLHint = "percent-encode reserved characters in the user name and password " +
+	"(for example @ as %40, : as %3A, / as %2F, ? as %3F, # as %23, % as %25, space as %20); " +
+	"an @ in the database name or a query value is also written %40"
+
+// validateDatabaseURL checks that raw is a postgres:// URL with a host (in the authority, or a
+// unix socket directory in the host query parameter). Its errors never include raw or any part
+// of it, because the URL holds the database password.
+func validateDatabaseURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		// url.Parse errors quote the URL or the fragment around the password; drop them.
+		return fmt.Errorf("config: DATABASE_URL: not a valid URL; %s", databaseURLHint)
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		return errors.New("config: DATABASE_URL: scheme must be postgres:// or postgresql://")
+	}
+	if credentialsSpilled(u) {
+		return fmt.Errorf("config: DATABASE_URL: credentials are not encoded; %s", databaseURLHint)
+	}
+	if u.Host == "" && u.Query().Get("host") == "" {
+		return errors.New("config: DATABASE_URL: host is missing")
+	}
+	return nil
+}
+
+// credentialsSpilled reports whether an unencoded / ? or # in the password ended the authority
+// early, which pushes the rest of the credentials and the real @host into the path, query, or
+// fragment (in P@ss/w0rd the first @ gives password P and host ss, and @localhost lands in the
+// path). Any raw @ after the authority is treated this way, so an @ in the database name or a
+// query value must be written %40: no narrower rule tells a query value from spilled credentials.
+func credentialsSpilled(u *url.URL) bool {
+	return strings.Contains(u.EscapedPath(), "@") ||
+		strings.Contains(u.RawQuery, "@") ||
+		strings.Contains(u.Fragment, "@")
 }

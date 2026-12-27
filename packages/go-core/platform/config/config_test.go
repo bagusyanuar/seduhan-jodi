@@ -261,3 +261,91 @@ func TestLoadFrom_DoesNotLeakDatabaseURL(t *testing.T) {
 	assert.Contains(t, err.Error(), "DB_MAX_OPEN_CONNS")
 	assert.False(t, strings.Contains(err.Error(), "s3cret"), "error must not leak DATABASE_URL secret")
 }
+
+func TestLoadFrom_DatabaseURLWithEncodedSpecialChars(t *testing.T) {
+	t.Parallel()
+
+	// Password `P@ss:w/rd#1?%&$ 'x"!\` percent-encoded.
+	dbURL := `postgres://app:P%40ss%3Aw%2Frd%231%3F%25&$%20'x%22%21%5C@db.internal:5432/yuli?sslmode=require`
+	cfg, err := config.LoadFrom(mapLookup(map[string]string{
+		"APP_NAME":     "warehouse-api",
+		"DATABASE_URL": dbURL,
+	}))
+	require.NoError(t, err)
+	assert.Equal(t, dbURL, cfg.DB.URL, "DATABASE_URL must be passed through unchanged")
+}
+
+func TestLoadFrom_InvalidDatabaseURL(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name    string
+		url     string
+		secret  string
+		wantMsg string
+	}{
+		{name: "raw slash in password", url: "postgres://app:ab/cd@localhost:5432/yuli", secret: "ab/cd", wantMsg: "percent-encode"},
+		{name: "raw hash in password", url: "postgres://app:ab#cd@localhost:5432/yuli", secret: "ab#cd", wantMsg: "percent-encode"},
+		{name: "raw question mark in password", url: "postgres://app:ab?cd@localhost:5432/yuli", secret: "ab?cd", wantMsg: "percent-encode"},
+		{name: "numeric password with raw slash parses as host app", url: "postgres://app:12/34@localhost:5432/yuli", secret: "12/34", wantMsg: "not encoded"},
+		{name: "numeric password with raw question mark", url: "postgres://app:12?34@localhost:5432/yuli", secret: "12?34", wantMsg: "not encoded"},
+		{name: "numeric password with raw hash", url: "postgres://app:12#34@localhost:5432/yuli", secret: "12#34", wantMsg: "not encoded"},
+		{name: "raw @ and slash in password", url: "postgres://app:P@ss/w0rd@localhost:5432/yuli", secret: "ss/w0rd", wantMsg: "not encoded"},
+		{name: "raw @ and question mark in password", url: "postgres://app:P@ss?w0rd@localhost:5432/yuli", secret: "ss?w0rd", wantMsg: "not encoded"},
+		{name: "raw @ and hash in password", url: "postgres://app:P@ss#w0rd@localhost:5432/yuli", secret: "ss#w0rd", wantMsg: "not encoded"},
+		{name: "numeric password with raw question mark and equals", url: "postgres://app:12?c=d@localhost:5432/yuli", secret: "12?c=d", wantMsg: "not encoded"},
+		{name: "raw @, question mark and equals in password", url: "postgres://app:P@ss?c=d@localhost:5432/yuli", secret: "ss?c=d", wantMsg: "not encoded"},
+		{name: "raw @ in a query value", url: "postgres://localhost:5432/yuli?application_name=a@b", wantMsg: "%40"},
+		{name: "invalid percent escape", url: "postgres://app:ab%zzcd@localhost:5432/yuli", secret: "ab%zzcd", wantMsg: "percent-encode"},
+		{name: "wrong scheme", url: "mysql://app:s3cret@localhost:3306/yuli", secret: "s3cret", wantMsg: "scheme"},
+		{name: "key-value DSN", url: "host=localhost user=app password=s3cret dbname=yuli", secret: "s3cret", wantMsg: "scheme"},
+		{name: "missing host", url: "postgres:///yuli", wantMsg: "host"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := config.LoadFrom(mapLookup(map[string]string{
+				"APP_NAME":     "warehouse-api",
+				"DATABASE_URL": tc.url,
+			}))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "DATABASE_URL")
+			assert.Contains(t, err.Error(), tc.wantMsg)
+			if tc.secret != "" {
+				assert.NotContains(t, err.Error(), tc.secret, "error must not leak the password")
+			}
+		})
+	}
+}
+
+func TestLoadFrom_ValidDatabaseURLs(t *testing.T) {
+	t.Parallel()
+
+	urls := map[string]string{
+		// Output of the encode command in docs/architecture/platform.md section 3 for
+		// the password `P@ss:w/rd#1?%&$ 'x"!\~[]{}+=,;<>|^` + "`" + `€`.
+		"documented encode command":  "postgres://app:P%40ss%3Aw%2Frd%231%3F%25%26%24%20%27x%22%21%5C~%5B%5D%7B%7D%2B%3D%2C%3B%3C%3E%7C%5E%60%E2%82%AC@localhost:5432/yuli",
+		"postgresql scheme":          "postgresql://app:secret@localhost:5432/yuli",
+		"IPv6 host":                  "postgres://app:secret@[::1]:5432/yuli",
+		"multiple hosts":             "postgres://app:secret@h1:5432,h2:5432/yuli?target_session_attrs=read-write",
+		"raw @ in password":          "postgres://app:p@ss@localhost:5432/yuli",
+		"no password":                "postgres://app@localhost:5432/yuli",
+		"unix socket in host query":  "postgres://app:secret@/yuli?host=/var/run/postgresql",
+		"socket without user info":   "postgres:///yuli?host=/tmp",
+		"encoded database name":      "postgres://app:secret@localhost:5432/db%40x",
+		"encoded @ in a query value": "postgres://localhost:5432/yuli?application_name=a%40b",
+	}
+	for name, dbURL := range urls {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := config.LoadFrom(mapLookup(map[string]string{
+				"APP_NAME":     "warehouse-api",
+				"DATABASE_URL": dbURL,
+			}))
+			require.NoError(t, err)
+		})
+	}
+}

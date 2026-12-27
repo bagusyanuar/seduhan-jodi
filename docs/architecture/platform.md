@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
@@ -21,6 +21,7 @@
 | 0.4 | 2026-12-27 | Developer warehouse | Pemetaan tugas bagian 12: relay dan `platform.Worker` diarahkan ke #36 |
 | 0.5 | 2026-12-27 | Developer warehouse | Bagian 10: `go.mod` aplikasi sistem memuat `require` go-core `v0.0.0` dan `replace` ke `../../packages/go-core`, supaya bisa di-build tanpa `go.work` (PR #57) |
 | 0.6 | 2026-12-27 | Developer warehouse | Bagian 3: `.env.example` per aplikasi sistem untuk development lokal; aplikasi tetap hanya membaca environment proses |
+| 0.7 | 2026-12-27 | Developer warehouse | Bagian 3: `DATABASE_URL` divalidasi saat start, DSN key-value ditolak, password kuat lewat percent-encoding, `@` setelah host wajib `%40` (PR #61) |
 
 ---
 
@@ -123,7 +124,7 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error)
 | `HTTP_READ_TIMEOUT` | Tidak | `15s` | |
 | `HTTP_WRITE_TIMEOUT` | Tidak | `30s` | |
 | `HTTP_BODY_LIMIT` | Tidak | `4194304` | Byte (4 MiB) |
-| `DATABASE_URL` | Ya | - | DSN PostgreSQL, misalnya `postgres://user:pass@localhost:5432/yuli?sslmode=disable` |
+| `DATABASE_URL` | Ya | - | URL PostgreSQL (`postgres://` atau `postgresql://`), misalnya `postgres://user:pass@localhost:5432/yuli?sslmode=disable`. Karakter khusus di user dan password wajib di-percent-encode (lihat di bawah tabel) |
 | `DB_MAX_OPEN_CONNS` | Tidak | `20` | |
 | `DB_MAX_IDLE_CONNS` | Tidak | `5` | |
 | `DB_CONN_MAX_LIFETIME` | Tidak | `30m` | |
@@ -137,6 +138,9 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error)
 
 - Durasi memakai format `time.ParseDuration`; semua durasi harus lebih dari `0`, kecuali `DB_CONN_MAX_LIFETIME` yang boleh `0` (tanpa batas).
 - Implementasi memakai library standar (`os.LookupEnv`), tanpa dependensi baru.
+- `DATABASE_URL` divalidasi saat start: harus URL dengan skema `postgres://` atau `postgresql://` dan punya host, baik di URL maupun sebagai direktori unix socket di parameter `host` (`postgres://user:pass@/yuli?host=/var/run/postgresql`). DSN key-value (`host=... user=...`) ditolak. Pesan error tidak pernah memuat isi URL.
+- Password kuat boleh memakai karakter apa pun, asalkan user dan password di-percent-encode di dalam URL: `@` jadi `%40`, `:` jadi `%3A`, `/` jadi `%2F`, `?` jadi `%3F`, `#` jadi `%23`, `%` jadi `%25`, spasi jadi `%20` (bukan `+`). Driver (pgx) men-decode-nya kembali ke password asli. Untuk meng-encode: `python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=""))' '<password>'`. Validasi saat start menangkap password mentah yang memuat `/`, `?`, atau `#`, serta `%` yang tidak diikuti dua digit heksadesimal, dan menolaknya dengan petunjuk encode (sebelumnya gagal saat connect dengan error yang menyesatkan). Validasi tidak bisa menangkap `%` yang kebetulan diikuti dua digit heksadesimal: `ab%41cd` terbaca `abAcd` lalu gagal saat login. Karena itu `%` di password selalu ditulis `%25`. Semua `@` mentah setelah host (di nama database, nilai parameter query, atau fragment) juga ditolak, karena tidak bisa dibedakan dari password yang terpotong; tulis `@` di tempat itu sebagai `%40` (misalnya `application_name=a%40b`).
+- Di `.env` yang di-`source` ke shell, apit `DATABASE_URL` dengan kutip tunggal bila password memuat `$` atau `` ` ``, karena di dalam kutip ganda shell meng-expand-nya. Kutip tunggal di dalam password di-encode jadi `%27`.
 - Aplikasi tidak membaca file `.env`. Untuk development lokal, setiap aplikasi sistem punya `.env.example` (misalnya `apps/warehouse-api/.env.example`) yang berisi semua variabel di tabel ini; developer menyalinnya ke `.env` (gitignored) dan memuatnya ke shell (`set -a; source .env; set +a`). Variabel baru di tabel ini juga ditambahkan ke `.env.example` setiap aplikasi sistem.
 - Rahasia (password database) tidak pernah dicetak ke log, termasuk di pesan error `Load`.
 

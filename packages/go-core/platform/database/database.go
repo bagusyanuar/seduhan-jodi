@@ -99,9 +99,19 @@ func sanitizeError(prefix string, err error, dsn string) error {
 	}
 
 	if parsed, parseErr := url.Parse(dsn); parseErr == nil && parsed.User != nil {
-		if pass, hasPass := parsed.User.Password(); hasPass && pass != "" && strings.Contains(msg, pass) {
-			msg = strings.ReplaceAll(msg, pass, "[REDACTED]")
-			redacted = true
+		// Redact both the decoded password and its percent-encoded form as written in dsn,
+		// longer first: one can contain the other (password Xy9%2 is written Xy9%252).
+		if pass, hasPass := parsed.User.Password(); hasPass && pass != "" {
+			secrets := []string{pass, rawPassword(dsn)}
+			if len(secrets[1]) > len(secrets[0]) {
+				secrets[0], secrets[1] = secrets[1], secrets[0]
+			}
+			for _, secret := range secrets {
+				if secret != "" && strings.Contains(msg, secret) {
+					msg = strings.ReplaceAll(msg, secret, "[REDACTED]")
+					redacted = true
+				}
+			}
 		}
 	}
 
@@ -109,6 +119,27 @@ func sanitizeError(prefix string, err error, dsn string) error {
 		return fmt.Errorf("%s: %s", prefix, msg)
 	}
 	return fmt.Errorf("%s: %w", prefix, err)
+}
+
+// rawPassword returns the password exactly as written (still percent-encoded) in a URL DSN,
+// or "" when there is none.
+func rawPassword(dsn string) string {
+	_, rest, ok := strings.Cut(dsn, "://")
+	if !ok {
+		return ""
+	}
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		rest = rest[:i]
+	}
+	at := strings.LastIndex(rest, "@")
+	if at < 0 {
+		return ""
+	}
+	_, pass, ok := strings.Cut(rest[:at], ":")
+	if !ok {
+		return ""
+	}
+	return pass
 }
 
 type zapGormLogger struct {
