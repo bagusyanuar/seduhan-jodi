@@ -8,11 +8,11 @@
 | **Permukaan (app)** | `warehouse` (web) |
 | **Modul backend** | `org` |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik area** | Developer sistem warehouse. Perilaku modul `org` yang sama di kedua sistem ada di spek bersama |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [Index sistem warehouse](../README.md), [spek modul `org`](../../../architecture/modules/org.md), [Overview produk](../../overview.md), [Persona](../../personas.md), [ADR-0010](../../../architecture/adr/0010-separate-systems-per-management.md), [ADR-0013](../../../architecture/adr/0013-docs-per-system.md), rule `go-authentication.md` |
 
 ## Riwayat Perubahan
@@ -20,6 +20,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal: login, user, role untuk sistem warehouse. Aturan bersama di spek modul `org` (ADR-0013) |
+| 0.2 | 2026-12-27 | Tech lead project | PRD fitur `CMP` (Draft); baris status pajak di matriks role; aturan BR-CORE-ORG-001 sampai 029 |
 
 ---
 
@@ -72,7 +73,7 @@ Sistem warehouse punya halaman login, data user, dan role sendiri, disimpan di d
 | `AUT` | Login dan sesi | Login, logout, sesi, lockout, ganti password, riwayat login, akun setup | `org` | Must | 1 | [features/auth](./features/auth/prd.md) | - | Draft |
 | `USR` | User | Buat, ubah, nonaktifkan user, reset password oleh admin, penugasan role | `org` | Must | 1 | [features/user](./features/user/prd.md) | - | Draft |
 | `ROL` | Role dan permission | Role bawaan, role buatan admin, daftar permission | `org` | Must | 1 | [features/role](./features/role/prd.md) | - | Draft |
-| `CMP` | Company dan lokasi | Profil company, lokasi gudang, pengaturan umum | `org` | Must | 1 | [features/company](./features/company/prd.md) | - | Direncanakan |
+| `CMP` | Company dan lokasi | Profil company, lokasi gudang, pengaturan umum | `org` | Must | 1 | [features/company](./features/company/prd.md) | - | Draft |
 
 Kode fitur dipakai di ID requirement `FR-WRH-OFC-<FITUR>-NNN`.
 
@@ -92,7 +93,7 @@ flowchart LR
 
 ### 7.1 Business Rules Area
 
-Aturan login, user, role, dan permission mengikuti [spek modul `org`](../../../architecture/modules/org.md) (BR-CORE-ORG-001 sampai 025). Tidak ada aturan area khusus sistem warehouse.
+Aturan login, user, role, dan permission mengikuti [spek modul `org`](../../../architecture/modules/org.md) (BR-CORE-ORG-001 sampai 029). Tidak ada aturan area khusus sistem warehouse.
 
 ### 7.2 Non-Functional Requirements Area
 
@@ -114,6 +115,7 @@ NFR keamanan, audit, privasi, dan performa mengikuti [spek modul `org`](../../..
 | Kelola role | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Lihat riwayat login semua user | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Pengaturan company dan lokasi | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Ubah status pajak (PKP) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ## 8. Data dan Integrasi
 

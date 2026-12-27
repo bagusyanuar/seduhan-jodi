@@ -1,4 +1,4 @@
-# Spek Modul Bersama: `org` (Auth, User, Role)
+# Spek Modul Bersama: `org` (Auth, User, Role, Company)
 
 | | |
 |---|---|
@@ -6,9 +6,9 @@
 | **Kode ID** | `CORE-ORG` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem cafe di fase 0, direview developer sistem warehouse |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0011](../adr/0011-team-split-and-module-ownership.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `go-authentication.md`, rule `rbac-lookup.md`, PRD Office [warehouse](../../prd/warehouse/office/prd.md) dan cafe (menyusul) |
 
 ## Riwayat Perubahan
@@ -16,12 +16,13 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari keputusan auth A1–A11 dengan owner |
+| 0.2 | 2026-12-27 | Tech lead project | Company dan lokasi: BR-CORE-ORG-026 sampai 029, atribut company dan lokasi, permission `org.company_tax.manage` (dari PRD `WRH-OFC-CMP`), ditambahkan ke BR-CORE-ORG-024 |
 
 ---
 
 ## 1. Tujuan Dokumen
 
-Spek ini berisi **perilaku modul `org` yang sama di kedua sistem**: login, sesi, user, role, dan permission. Kodenya satu, jadi aturannya ditulis sekali di sini (ADR-0013).
+Spek ini berisi **perilaku modul `org` yang sama di kedua sistem**: login, sesi, user, role, permission, serta company dan lokasi. Kodenya satu, jadi aturannya ditulis sekali di sini (ADR-0013).
 
 - PRD Office setiap sistem berisi kebutuhan pengguna sistem itu dan **merujuk** aturan di sini, tanpa menyalinnya.
 - Kebutuhan yang hanya dipakai satu sistem (misalnya role per outlet atau PIN staff di sistem cafe) **tidak** ditulis di sini, melainkan di PRD sistem itu.
@@ -69,8 +70,17 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 | BR-CORE-ORG-021 | Role Owner selalu memegang semua permission, termasuk permission baru dari fitur yang ditambahkan kemudian. | |
 | BR-CORE-ORG-022 | Role bawaan (ditetapkan di PRD Office tiap sistem) tidak bisa dihapus, diganti nama, atau dinonaktifkan. Permission role bawaan selain Owner dan Admin boleh diubah oleh Owner. | |
 | BR-CORE-ORG-023 | Admin boleh membuat role sendiri dari daftar permission. Nama role unik di dalam satu sistem. Role yang masih dipegang user aktif tidak bisa dinonaktifkan. | |
-| BR-CORE-ORG-024 | Hanya Owner yang bisa memberi permission pengelolaan user dan role (`org.user.manage`, `org.role.manage`) ke role lain. | |
+| BR-CORE-ORG-024 | Hanya Owner yang bisa memberi permission pengelolaan user dan role (`org.user.manage`, `org.role.manage`) dan permission status pajak (`org.company_tax.manage`) ke role lain. | Admin tidak bisa memasukkan `org.company_tax.manage` ke role buatannya |
 | BR-CORE-ORG-025 | User boleh memegang lebih dari satu role. Permission efektif adalah gabungan semua role aktifnya. | |
+
+### 2.4 Company dan lokasi
+
+| ID | Aturan | Contoh |
+|---|---|---|
+| BR-CORE-ORG-026 | Setiap sistem punya tepat satu company, dibuat oleh perintah setup (BR-CORE-ORG-018). Company tidak bisa ditambah atau dihapus dari aplikasi. | |
+| BR-CORE-ORG-027 | Lokasi tidak pernah dihapus, supaya stok dan dokumen tetap merujuk lokasi yang sama. Kode lokasi unik di dalam satu company. Berapa lokasi yang boleh ada dan apakah lokasi bisa ditambah atau dinonaktifkan ditetapkan di PRD Office tiap sistem. | Warehouse: tepat satu gudang. Cafe: satu lokasi per outlet |
+| BR-CORE-ORG-028 | Company menyimpan **status PKP** dan **tanggal pengukuhan PKP**; inilah sumber konfigurasi PPN per sistem (`tax_enabled`, BR-CORE-PROCUREMENT-034). PPN berlaku untuk dokumen yang dibuat saat PKP aktif dan bertanggal sama dengan atau setelah tanggal pengukuhan. Dokumen yang membutuhkan status pajak menyimpan salinannya saat dibuat, sehingga perubahan status tidak mengubah dokumen lama. Status PKP diubah dengan permission `org.company_tax.manage`, terpisah dari `org.company.manage`. | PKP sejak 1 Maret 2027: invoice tanggal 28 Februari tanpa PPN |
+| BR-CORE-ORG-029 | Modul lain membaca profil company, status pajak, dan lokasi lewat query interface modul `org` (rule `go-architecture.md`), tidak lewat tabel. Tabel modul lain boleh punya FK ke `org.locations` (ADR-0008). | |
 
 ## 3. Non-Functional Requirements
 
@@ -89,8 +99,8 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 
 | Entitas | Atribut kunci | Keterangan |
 |---|---|---|
-| Company (`org.companies`) | `id`, `name` | Satu company per sistem saat ini |
-| Lokasi (`org.locations`) | `id`, `company_id`, `type` (`warehouse`, `outlet`), `name` | Di schema `org` supaya tabel stok modul lain boleh merujuknya (ADR-0008) |
+| Company (`org.companies`) | `id`, `name` (nama tampilan), `legal_name`, `address`, `city`, `postal_code`, `phone`, `email`, `npwp` (angka saja), `is_pkp`, `pkp_since`, `created_at`, `updated_at`, `updated_by` | Satu company per sistem (BR-CORE-ORG-026). Logo menyusul setelah ADR penyimpanan file |
+| Lokasi (`org.locations`) | `id`, `company_id`, `type` (`warehouse`, `outlet`), `code`, `name`, `address`, `city`, `postal_code`, `phone`, `status`, `updated_at`, `updated_by` | Di schema `org` supaya tabel stok modul lain boleh merujuknya (ADR-0008). Kode unik per company |
 | User (`org.users`) | `id`, `company_id`, `name`, `email`, `status` (`active`, `inactive`), `must_change_password`, `last_login_at`, `created_by`, `updated_by` | Email unik per company, tidak peka huruf besar-kecil |
 | Identitas login (`org.user_identities`) | `user_id`, `provider` (`password`, kelak `oidc`), `subject`, `password_hash`, `password_changed_at` | Unik per (`provider`, `subject`) |
 | Sesi (`org.sessions`) | `id`, `user_id`, `refresh_token_hash`, `user_agent`, `ip`, `created_at`, `last_used_at`, `expires_at`, `revoked_at`, `revoked_reason` | |
@@ -111,6 +121,7 @@ Setiap sistem tetap punya **data sendiri**: user, role, dan sesi disimpan di dat
 | `org.role.manage` | Kelola role |
 | `org.login_history.view` | Lihat riwayat login semua user |
 | `org.company.manage` | Kelola pengaturan company dan lokasi |
+| `org.company_tax.manage` | Ubah status pajak company (PKP, tanggal pengukuhan, NPWP saat PKP aktif) |
 
 ## 6. Event
 
