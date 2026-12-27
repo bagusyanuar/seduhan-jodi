@@ -2,7 +2,7 @@
 name: pull-request
 description: >-
   Open and merge pull requests in this monorepo with the gh CLI: branch naming, PR title and
-  body template, pre-merge checks, merge commit with branch deletion, and post-merge sync.
+  body template, pre-merge checks, merge commit with branch deletion, and post-merge sync with worktree cleanup.
   Use when the user asks to open a PR, push work for review, or merge a named PR.
 ---
 
@@ -65,13 +65,17 @@ Merge **only** when the user's own message asks to merge a specific PR number. O
    gh pr merge <N> --merge --delete-branch
    ```
    The team uses merge commits only (no squash, no rebase merge) so per-scope commits stay visible in `main`.
-3. **Sync** locally:
+   If the branch is checked out in a worktree, `gh` may warn that it could not delete the local branch; the remote branch is still deleted, and step 3 removes the local one.
+3. **Sync and clean up** locally, from the main folder (the one holding `main`, first line of `git worktree list`), never from inside the worktree being removed:
    ```bash
+   git worktree list | grep "\[<branch>\]"       # is the branch in a worktree?
+   scripts/worktree.sh remove <branch>           # if yes: removes the folder and the merged branch
    git checkout main && git pull
-   git branch -d <branch>   # if it still exists locally
+   git branch -d <branch>                         # if no worktree held it and it still exists locally
    ```
+   If `remove` refuses (uncommitted changes, or the worktree is on another branch), stop and ask the user; never discard changes to finish the cleanup (`parallel-worktree` skill, section 5).
 4. **Board**: the merged issue moves to `Done` by the board workflow (set it with `scripts/project-status.sh <issue> Done` if it did not), then run `scripts/project-status.sh --promote-ready` so unblocked tasks move to `Ready`.
-5. **Report** the merge commit (`git log --oneline -1`), that the branch was removed, and any tasks promoted to Ready.
+5. **Report** the merge commit (`git log --oneline -1`), that the branch was removed, whether a worktree was removed, and any tasks promoted to Ready.
 
 ## 4. Safety
 - **Never** use `gh pr merge --admin`, disable branch protection, or merge with failing checks.

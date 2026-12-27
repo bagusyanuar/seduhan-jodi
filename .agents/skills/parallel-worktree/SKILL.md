@@ -52,8 +52,10 @@ git fetch && git rebase origin/main
 Another worktree's PR may have merged first. Rebase, rebuild, and rerun the tests, then follow the `pull-request` skill.
 
 ## 5. Cleanup After Merge
+Remove the worktree once its PR is merged, not before: review fixes and rebases happen in the same folder. Merging through the `pull-request` skill runs this step (section 3, step 3). A PR closed without merging: remove the worktree too; the branch is kept.
+
 ```bash
-scripts/worktree.sh remove <branch>    # run from any folder of this repo
+scripts/worktree.sh remove <branch>    # from any folder of this repo except the worktree being removed
 scripts/worktree.sh list
 ```
 - Refuses when the worktree has uncommitted changes or is no longer on that branch.
