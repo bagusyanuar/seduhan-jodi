@@ -6,7 +6,7 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
@@ -20,6 +20,7 @@
 | 0.3 | 2026-12-27 | Developer warehouse | Urutan event: tie-breaker `id`, `created_at` memakai jam database, hanya satu relay yang mengklaim pada satu waktu (persiapan issue #36) |
 | 0.4 | 2026-12-27 | Developer warehouse | Pemetaan tugas bagian 12: relay dan `platform.Worker` diarahkan ke #36 |
 | 0.5 | 2026-12-27 | Developer warehouse | Bagian 10: `go.mod` aplikasi sistem memuat `require` go-core `v0.0.0` dan `replace` ke `../../packages/go-core`, supaya bisa di-build tanpa `go.work` (PR #57) |
+| 0.6 | 2026-12-27 | Developer warehouse | Bagian 3: `.env.example` per aplikasi sistem untuk development lokal; aplikasi tetap hanya membaca environment proses |
 
 ---
 
@@ -136,6 +137,7 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error)
 
 - Durasi memakai format `time.ParseDuration`; semua durasi harus lebih dari `0`, kecuali `DB_CONN_MAX_LIFETIME` yang boleh `0` (tanpa batas).
 - Implementasi memakai library standar (`os.LookupEnv`), tanpa dependensi baru.
+- Aplikasi tidak membaca file `.env`. Untuk development lokal, setiap aplikasi sistem punya `.env.example` (misalnya `apps/warehouse-api/.env.example`) yang berisi semua variabel di tabel ini; developer menyalinnya ke `.env` (gitignored) dan memuatnya ke shell (`set -a; source .env; set +a`). Variabel baru di tabel ini juga ditambahkan ke `.env.example` setiap aplikasi sistem.
 - Rahasia (password database) tidak pernah dicetak ke log, termasuk di pesan error `Load`.
 
 ## 4. Database dan Migration
