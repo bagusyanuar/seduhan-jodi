@@ -30,6 +30,7 @@ Several developers work in this repo in parallel, split per application, each fu
 - **Progress is not tracked in repo files.** Status lives in GitHub Issues and Projects. Never create shared roadmap or progress files that every session edits.
 - **From PRD to issues:** feature PRD → user stories → technical design → plan (discussed outside the repo) → slices split into `[BE]`, `[FE]` (against mocks), and `[INT]` tasks, or one `[FS]` task when small → GitHub epic with task sub-issues, labels (`.github/labels.yml`), and a milestone per phase. Follow the `feature-breakdown` skill, then the `publish-issues` skill (`scripts/publish-issues.sh`, dry run first); publishing issues needs the user's approval.
 - **Branches and PRs:** short-lived branches named `<type>/<app-or-module>/<topic>` (e.g. `feat/pos/split-bill`, `fix/api-sales/upload-idempotency`), rebased on `main`, one feature per PR, linked to its issue (`Closes #123`), reviewed with the `pr-review` skill (by an agent other than the author) and by another developer. Never push directly to `main`. Merge with a **merge commit** (no squash or rebase merge) and delete the branch after merging. Follow the `pull-request` skill.
+- **Parallel work:** one task per git worktree, never switching the branch of a folder another session may use. When the user wants parallel work, or a task starts while the current folder is on another branch or has uncommitted changes, follow the `parallel-worktree` skill (`scripts/worktree.sh`).
 - **Personal notes and session context** go in gitignored local files (`CLAUDE.local.md` for Claude Code), never in committed files.
 - **Stay in your lane:** changes to a backend module, migration folder, or shared package owned by someone else go through a PR reviewed by its owner (CODEOWNERS). Ownership per system and the shared foundation built first are in [ADR-0011](docs/architecture/adr/0011-team-split-and-module-ownership.md).
 - **Conflict hotspots are designed out:** migrations per module with timestamps, each module registering itself (`module.go`), generated clients not committed, requirement IDs numbered per module. Keep it that way.
@@ -70,7 +71,7 @@ Scoped:
 ## Skills Index (`.agents/skills/`)
 
 Docs: `new-adr`, `new-prd`, `new-user-story`
-Cross-stack: `feature-breakdown`, `publish-issues`, `add-endpoint`, `conventional-commit`, `pull-request`, `pr-review`
+Cross-stack: `feature-breakdown`, `publish-issues`, `add-endpoint`, `conventional-commit`, `pull-request`, `pr-review`, `parallel-worktree`
 Go: `go-module-generator`, `db-migration`, `rbac-lookup`, `go-test-generator`, `go-best-practices`, `go-security-audit`, `observability-health`
 Backoffice: `feature-architecture`, `api-integration`, `superforms`, `tanstack-svelte`, `svelte-runes`, `cva-tailwind`
 UI/UX: `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`
