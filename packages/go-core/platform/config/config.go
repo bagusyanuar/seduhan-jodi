@@ -238,7 +238,7 @@ func validateDatabaseURL(raw string) error {
 	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
 		return errors.New("config: DATABASE_URL: scheme must be postgres:// or postgresql://")
 	}
-	if u.User == nil && credentialsSpilled(u) {
+	if credentialsSpilled(u) {
 		return fmt.Errorf("config: DATABASE_URL: credentials are not encoded; %s", databaseURLHint)
 	}
 	if u.Host == "" && u.Query().Get("host") == "" {
@@ -248,8 +248,9 @@ func validateDatabaseURL(raw string) error {
 }
 
 // credentialsSpilled reports whether an unencoded / ? or # in the password ended the authority
-// early, which leaves no user info and pushes the rest of the credentials and the real @host into
-// the path, query, or fragment. An @ after = in the first query parameter is a parameter value
+// early, which pushes the rest of the credentials and the real @host into the path, query, or
+// fragment. It runs even when the URL has user info: in P@ss/w0rd the first @ fills the user info
+// with password P and host ss, and the real @localhost still lands in the path. An @ after = in the first query parameter is a parameter value
 // (for example application_name=a@b), not spilled credentials.
 func credentialsSpilled(u *url.URL) bool {
 	if strings.Contains(u.EscapedPath(), "@") || strings.Contains(u.Fragment, "@") {
