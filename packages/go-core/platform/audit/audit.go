@@ -73,7 +73,11 @@ func (r *gormRecorder) Record(ctx context.Context, e Entry) error {
 	if scope.CompanyID == "" {
 		return ErrNoCompany
 	}
-	if strings.TrimSpace(e.Action) == "" || strings.TrimSpace(e.EntityType) == "" || strings.TrimSpace(e.EntityID) == "" {
+	if strings.TrimSpace(e.Action) == "" || strings.TrimSpace(e.EntityType) == "" {
+		return ErrInvalidEntry
+	}
+	entityID, err := idgen.Parse(e.EntityID)
+	if err != nil {
 		return ErrInvalidEntry
 	}
 
@@ -94,7 +98,7 @@ func (r *gormRecorder) Record(ctx context.Context, e Entry) error {
 		ApproverID: optionalString(contextutil.SupervisorID(ctx)),
 		Action:     e.Action,
 		EntityType: e.EntityType,
-		EntityID:   e.EntityID,
+		EntityID:   entityID,
 		Before:     beforeJSON,
 		After:      afterJSON,
 		Reason:     optionalString(e.Reason),
@@ -124,5 +128,8 @@ func marshalOptionalJSON(v any) (*string, error) {
 		return nil, err
 	}
 	s := string(b)
+	if s == "null" {
+		return nil, nil
+	}
 	return &s, nil
 }

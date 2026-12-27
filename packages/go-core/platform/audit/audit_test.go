@@ -120,6 +120,14 @@ func TestRecord_InvalidEntry(t *testing.T) {
 				EntityType: "procurement.purchase_order",
 			},
 		},
+		{
+			name: "invalid entity id",
+			entry: audit.Entry{
+				Action:     "procurement.purchase_order.approve",
+				EntityType: "procurement.purchase_order",
+				EntityID:   "PO-001",
+			},
+		},
 	}
 
 	for _, tc := range cases {
@@ -306,8 +314,15 @@ func TestRecord_NilBeforeAfter(t *testing.T) {
 
 	createdEntityID := idgen.New()
 	deletedEntityID := idgen.New()
+	typedNilEntityID := idgen.New()
 	cleanupAuditByEntityID(t, db, createdEntityID)
 	cleanupAuditByEntityID(t, db, deletedEntityID)
+	cleanupAuditByEntityID(t, db, typedNilEntityID)
+
+	type dummyPayload struct {
+		Name string `json:"name"`
+	}
+	var typedNil *dummyPayload
 
 	require.NoError(t, rec.Record(ctx, audit.Entry{
 		Action:     "catalog.menu_item.create",
@@ -325,6 +340,14 @@ func TestRecord_NilBeforeAfter(t *testing.T) {
 		After:      nil,
 	}))
 
+	require.NoError(t, rec.Record(ctx, audit.Entry{
+		Action:     "catalog.menu_item.create",
+		EntityType: "catalog.menu_item",
+		EntityID:   typedNilEntityID,
+		Before:     typedNil,
+		After:      &dummyPayload{Name: "Es Kopi Susu"},
+	}))
+
 	var createdRow storedAuditRow
 	require.NoError(t, db.Table("platform.audit_logs").Where("entity_id = ?", createdEntityID).Take(&createdRow).Error)
 	assert.Nil(t, createdRow.Before)
@@ -334,4 +357,9 @@ func TestRecord_NilBeforeAfter(t *testing.T) {
 	require.NoError(t, db.Table("platform.audit_logs").Where("entity_id = ?", deletedEntityID).Take(&deletedRow).Error)
 	assert.NotNil(t, deletedRow.Before)
 	assert.Nil(t, deletedRow.After)
+
+	var typedNilRow storedAuditRow
+	require.NoError(t, db.Table("platform.audit_logs").Where("entity_id = ?", typedNilEntityID).Take(&typedNilRow).Error)
+	assert.Nil(t, typedNilRow.Before)
+	assert.NotNil(t, typedNilRow.After)
 }
