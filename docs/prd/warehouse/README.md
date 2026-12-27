@@ -26,7 +26,7 @@ Sistem untuk bisnis distributor Yuli: membeli barang dari supplier, menyimpannya
 | `WRH-OFC-AUT` | [Login dan sesi](./office/features/auth/prd.md) | Office | Draft |
 | `WRH-OFC-USR` | [User](./office/features/user/prd.md) | Office | Draft |
 | `WRH-OFC-ROL` | [Role dan permission](./office/features/role/prd.md) | Office | Draft |
-| `WRH-OFC-CMP` | Company dan lokasi | Office | Direncanakan |
+| `WRH-OFC-CMP` | [Company dan lokasi](./office/features/company/prd.md) | Office | Draft |
 | `WRH-INV-ITM` | [Barang dan satuan](./inventory/features/item/prd.md) | Inventory | Draft |
 | `WRH-INV-STK` | [Stok dan kartu stok](./inventory/features/stock/prd.md) | Inventory | Draft |
 | `WRH-INV-OPN` | [Stock opname](./inventory/features/stock-count/prd.md) | Inventory | Draft |
