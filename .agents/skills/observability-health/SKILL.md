@@ -1,8 +1,9 @@
 ---
 name: observability-health
 description: >-
-  Implement and audit production observability, health check probes, and metrics for Go services.
-  Use when adding Kubernetes liveness/readiness probes, database health checks, or Prometheus metrics.
+  Audit and extend production observability for the Go services: the platform's /healthz and
+  /readyz probes, readiness dependency checks, and Prometheus metrics. Use when changing health
+  probes, adding a readiness dependency, or adding metrics.
 ---
 
 # Observability & Health Probes Playbook
@@ -13,80 +14,26 @@ This skill establishes standards for application health checks (Kubernetes / Doc
 
 ## 1. Health Probe Architecture
 
-For cloud-native deployments (Kubernetes, AWS ECS, Docker Compose), decouple process liveness from dependency readiness:
+The probes are part of the platform, not of each module: `platform.NewApp` registers them (contract `docs/architecture/platform.md` section 9.1, code `packages/go-core/platform/health.go`). Use these paths, never `/health/live` or `/health/ready`.
 
 | Endpoint | Probe Type | Purpose | Failure Consequence |
 |---|---|---|---|
-| `/health/live` | **Liveness Probe** | Verifies the web server process is responsive and not deadlocked. | Orchestrator restarts the container. |
-| `/health/ready` | **Readiness Probe** | Verifies database (PostgreSQL) and external dependencies are connected. | Orchestrator stops routing traffic to this pod until ready. |
+| `GET /healthz` | **Liveness Probe** | Always 200 while the process runs; touches no dependency. | Orchestrator restarts the container. |
+| `GET /readyz` | **Readiness Probe** | 200 when `database.Ping` succeeds within 2 s, 503 otherwise. | Orchestrator stops routing traffic to this instance until ready. |
+
+Both live outside `/api/v1`, need no auth, and answer with the `pkg/response` envelope:
+- `/healthz`: `200`, data `{"status": "alive"}`.
+- `/readyz` ok: `200`, data `{"status": "ready"}`.
+- `/readyz` failing: `503`, error code `NOT_READY`, message `database unavailable`; the cause is logged at warn with `request_id`, never the DSN.
 
 ---
 
-## 2. Health Check Implementation Recipe
+## 2. Working With the Probes
 
-### 2.1 Health Check Delivery Handler (`platform/health/health_handler.go`)
-
-```go
-package delivery
-
-import (
-    "context"
-    "time"
-
-    "<go-core>/pkg/response"
-    "github.com/gofiber/fiber/v3"
-    "gorm.io/gorm"
-)
-
-type HealthHandler struct {
-    db *gorm.DB
-}
-
-func NewHealthHandler(db *gorm.DB) *HealthHandler {
-    return &HealthHandler{db: db}
-}
-
-// Live godoc - Liveness probe
-func (h *HealthHandler) Live(c fiber.Ctx) error {
-    return response.Success(c, fiber.StatusOK, "service is alive", fiber.Map{
-        "status": "UP",
-    })
-}
-
-// Ready godoc - Readiness probe checking dependencies
-func (h *HealthHandler) Ready(c fiber.Ctx) error {
-    ctx, cancel := context.WithTimeout(c.Context(), 2*time.Second)
-    defer cancel()
-
-    checks := fiber.Map{
-        "database": "UP",
-    }
-    isHealthy := true
-
-    // Check Database connection
-    sqlDB, err := h.db.DB()
-    if err != nil || sqlDB.PingContext(ctx) != nil {
-        checks["database"] = "DOWN"
-        isHealthy = false
-    }
-
-    if !isHealthy {
-        return response.FailWithDetails(c, fiber.StatusServiceUnavailable, "DEPENDENCY_FAILURE", "One or more dependencies are unavailable", checks)
-    }
-
-    return response.Success(c, fiber.StatusOK, "service is ready", fiber.Map{
-        "status": "UP",
-        "checks": checks,
-    })
-}
-```
-
-### 2.2 Route Registration in Bootstrap
-```go
-healthHandler := healthdelivery.NewHealthHandler(db)
-app.Get("/health/live", healthHandler.Live)
-app.Get("/health/ready", healthHandler.Ready)
-```
+- **System apps and modules do not register health routes.** `apps/<system>-api` gets them from `platform.NewApp`; modules mount routes only on `app.API`.
+- **Adding a dependency to readiness** (for example a cache or an external service that the API cannot serve without): change `readyzHandler` in `platform/health.go` and the contract section 9.1 in the same PR, keep every check under the 2 s budget, and keep `/healthz` dependency-free. A dependency the API can work without (degraded mode) does not belong in readiness.
+- **Worker processes** (`cmd/worker`) have no HTTP server today; their liveness is the process itself. Add a probe only together with a hosting decision.
+- **Tests:** follow `platform/app_test.go` (`app.HTTP.Test` requests; readiness with a real database as an integration test, and with a closed pool for 503).
 
 ---
 
@@ -102,22 +49,15 @@ Expose standard Prometheus metrics for Grafana dashboards:
 3. **Database Connection Pool Metrics**: Open, idle, and in-use connections from `sqlDB.Stats()`.
 
 ### 3.2 Metrics Endpoint Route
-Mount metrics at `/metrics` (accessible only internally or protected via network policies in production):
-```go
-import "github.com/ansrivas/fiberprometheus/v2"
-
-// In Bootstrap SetupApp:
-prometheus := fiberprometheus.New("backend-api")
-prometheus.RegisterAt(app, "/metrics")
-app.Use(prometheus.Middleware)
-```
+Not built yet, and no metrics library is chosen. When it is added: mount it at `/metrics` through `platform.NewApp` (not per system app), keep it reachable only internally or behind network policies in production, pick a library that supports Fiber v3 (check before adding the dependency), and record the choice in the contract section 9.1.
 
 ---
 
 ## 4. Observability Checklist
 
-- [ ] Is `/health/live` fast, lightweight, and independent of external databases?
-- [ ] Does `/health/ready` check PostgreSQL ping with a 2-second context timeout?
-- [ ] Does a failed readiness check return `503 Service Unavailable` with details in the error payload?
+- [ ] Are the probes the platform's `/healthz` and `/readyz` (no extra health routes in system apps or modules)?
+- [ ] Is `/healthz` fast and independent of external dependencies?
+- [ ] Does `/readyz` check only what the API cannot serve without, within the 2-second budget?
+- [ ] Does a failed readiness check return `503` with code `NOT_READY` and log the cause at warn?
 - [ ] Are sensitive connection strings or credentials excluded from health output?
 - [ ] Is `/metrics` restricted from public external internet access in production?
