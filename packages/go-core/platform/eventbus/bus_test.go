@@ -40,6 +40,9 @@ func testOutboxConfig() config.Outbox {
 
 var isolatedEventbusDSN string
 
+// TestMain provisions an isolated PostgreSQL database per test run so parallel
+// packages sharing TEST_DATABASE_URL never interfere via platform.outbox.
+// TEST_DATABASE_URL must be a postgres:// (or postgresql://) URL whose role has CREATEDB.
 func TestMain(m *testing.M) {
 	baseDSN := os.Getenv("TEST_DATABASE_URL")
 	if baseDSN == "" {
@@ -47,8 +50,8 @@ func TestMain(m *testing.M) {
 	}
 
 	u, err := url.Parse(baseDSN)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "eventbus_test: parse TEST_DATABASE_URL: %v\n", err)
+	if err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Host == "" {
+		fmt.Fprintf(os.Stderr, "eventbus_test: TEST_DATABASE_URL must be a postgres:// URL with CREATEDB privilege (got %q)\n", baseDSN)
 		os.Exit(1)
 	}
 

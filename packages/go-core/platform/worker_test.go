@@ -18,11 +18,16 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/migrate"
 )
 
+// createIsolatedDB creates a temporary database from baseDSN so Worker.Run tests
+// do not race with other packages sharing TEST_DATABASE_URL.
+// baseDSN must be a postgres:// (or postgresql://) URL whose role has CREATEDB.
 func createIsolatedDB(t *testing.T, baseDSN string) string {
 	t.Helper()
 
 	u, err := url.Parse(baseDSN)
 	require.NoError(t, err)
+	require.True(t, (u.Scheme == "postgres" || u.Scheme == "postgresql") && u.Host != "",
+		"TEST_DATABASE_URL must be a postgres:// URL with CREATEDB privilege")
 
 	dbName := fmt.Sprintf("test_worker_%d", time.Now().UnixNano())
 
