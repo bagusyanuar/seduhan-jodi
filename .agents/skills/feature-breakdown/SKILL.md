@@ -90,13 +90,24 @@ Tasks may be executed by a cheaper agent (for example Antigravity) that should m
 7. **Pitfalls**: traps specific to the task, and what to stop and ask about.
 8. **PR**: branch name and Conventional Commit title.
 
+**How to work on this task**: every task's technical notes end with these steps, filled in per task (the branch name comes from the plan's **PR** item):
+```text
+1. Read `AGENTS.md` and every rule listed above before writing code. Paths like `platform/` are relative to `packages/go-core/`.
+2. Check blockers: `gh api repos/<owner>/<repo>/issues/<this issue>/dependencies/blocked_by --jq '.[] | [.number, .state]'`. Stop if any blocker is open.
+3. From the main folder, create a worktree from up-to-date `main`: `scripts/worktree.sh add <branch> --issue <this issue>` (also moves the issue to "In progress"), then `cd` into the folder it prints and do all work there. Never switch the branch of the main folder (`parallel-worktree` skill).
+4. Verify locally: <commands>.
+5. Never run Docker or Docker Compose. Ask the user before committing (`conventional-commit` skill). No AI attribution in commits or PRs.
+6. Open the PR with the `pull-request` skill, body `Closes #<this issue>`, then `scripts/project-status.sh <this issue> "In review"`. <reviewer note>
+```
+
 **Publishing**: plans go in with `--apply`, or later with `--update-plans` (`publish-issues` skill, section 5). A task reaches **Ready** only with no open blockers and a plan; `scripts/project-status.sh --promote-ready` and `scripts/project-status.sh <n> Ready` enforce it (`--force` only when the user says so).
 
 **Handoff prompt** for the executing agent, one issue per new conversation:
 ```text
 Work GitHub issue #<n> in this repo. Read it with `gh issue view <n>` and follow its
 "Implementation plan" and "How to work on this task". Follow AGENTS.md and the rules it names.
-Check blockers first and stop if any is open. Do not commit before I approve, never push to
+Check blockers first and stop if any is open. Work in a git worktree created with
+`scripts/worktree.sh add` (parallel-worktree skill); never switch the branch of the main folder. Do not commit before I approve, never push to
 main, never run Docker. If something is not covered by the plan or the contract, ask me
 instead of guessing.
 ```
