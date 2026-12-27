@@ -14,7 +14,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-27 | Developer warehouse | Draft awal (issue #65): tabel, token, middleware, registry layanan, query interface, setup, API, pemetaan task #67 sampai #76 |
-| 0.2 | 2026-12-27 | Developer warehouse | Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
+| 0.2 | 2026-12-27 | Developer warehouse | `AccessInvalidator` (bagian 8.3) dan pemakaiannya per task. Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
 
 ---
 
@@ -499,6 +499,27 @@ Rule `go-authentication.md` bagian 5 disesuaikan dengan signature ini.
 - **Generasi** mencegah data basi ditulis ulang: cache menyimpan penghitung generasi per user dan per company. `Resolve` mencatat kedua generasi sebelum membaca database, dan hanya menyimpan hasil bila keduanya belum berubah setelah membaca. Invalidasi menaikkan generasi lalu menghapus entri.
 - Invalidasi per user: user diubah, dinonaktifkan, diaktifkan, direset password, ganti password, penugasan role berubah, atau sesinya dicabut. Invalidasi per company: permission atau status role berubah.
 - Invalidasi dipanggil usecase **setelah** transaksi commit. Kombinasi generasi dan invalidasi setelah commit menjamin request berikutnya membaca data baru.
+- Usecase memanggil invalidasi lewat interface berikut, yang dideklarasikan di `modules/org/domain` (#67):
+
+```go
+package domain
+
+// AccessInvalidator menghapus hak akses yang di-cache setelah perubahan di-commit.
+// Tidak pernah gagal; aman dipanggil berulang.
+type AccessInvalidator interface {
+    InvalidateUser(companyID, userID string) // user, sesinya, atau penugasan role-nya berubah
+    InvalidateCompany(companyID string)      // permission atau status sebuah role berubah
+}
+```
+
+- #67 mengisi `deps.Invalidator` dengan implementasi kosong (`domain.NoopAccessInvalidator`). #70 menggantinya dengan cache `usecase/access` saat membangun resolver, sehingga semua usecase yang sudah memanggilnya otomatis memakai cache yang sebenarnya. Usecase menerima `domain.AccessInvalidator` lewat constructor, tidak pernah tipe cache-nya.
+
+| Usecase | Task | Panggilan setelah commit |
+|---|---|---|
+| Logout, logout lewat `token_reuse` (refresh dan logout) | #69 | `InvalidateUser` |
+| Logout semua, ganti password, putus sesi sendiri | #71 | `InvalidateUser` |
+| Ubah, nonaktifkan, aktifkan, reset password user, ubah penugasan role | #72 | `InvalidateUser` |
+| Ubah permission, nonaktifkan, atau aktifkan role | #73 | `InvalidateCompany` |
 - Satu instance API di fase 1; TTL membatasi data basi bila kelak lebih dari satu instance (sama dengan risiko limiter).
 
 ### 8.4 Pemasangan
@@ -784,10 +805,10 @@ Dibangun developer cafe (ADR-0014) tanpa mengubah perilaku sistem warehouse:
 
 | Task | File utama (relatif `packages/go-core/` kecuali disebut lain) | Isi |
 |---|---|---|
-| #67 kerangka | `migrations/org/*` (3 file), `modules/org/domain/*` (termasuk `queries.go`), `modules/org/infrastructure/*` (model, repository semua tabel, dan reader `CompanyReader`, `LocationReader`, `UserReader`), `platform/services.go` (+ field `Services` di App dan Worker), `platform/config` (bagian 4), `platform/authkeys`, `platform/middleware` bagian dasar (`Subject`, `Access`, `AccessResolver`, `CORS`, `RequireOrigin`, `SubjectFrom`, `AccessFrom`; tanpa `Auth`, `RequirePermission`, dan `Guard`), `modules/org/module.go` (`Options`, struct `deps` yang membangun repository, reader, dan `*jwt.Manager`; `Register` memasang CORS, mendaftarkan reader dan `*jwt.Manager` ke registry, lalu memanggil `delivery.Routes`), `modules/org/delivery/routes.go` (kosong), `apps/warehouse-api/internal/bootstrap/modules.go`, `.env.example`, `.gitignore` (`.secrets/`), `platform.md` bagian 3, 4, dan 9 | Fondasi yang dipakai semua task sesudahnya |
+| #67 kerangka | `migrations/org/*` (3 file), `modules/org/domain/*` (termasuk `queries.go`), `modules/org/infrastructure/*` (model, repository semua tabel, dan reader `CompanyReader`, `LocationReader`, `UserReader`), `platform/services.go` (+ field `Services` di App dan Worker), `platform/config` (bagian 4), `platform/authkeys`, `platform/middleware` bagian dasar (`Subject`, `Access`, `AccessResolver`, `CORS`, `RequireOrigin`, `SubjectFrom`, `AccessFrom`; tanpa `Auth`, `RequirePermission`, dan `Guard`), `domain.AccessInvalidator` dan `domain.NoopAccessInvalidator`, `modules/org/module.go` (`Options`, struct `deps` yang membangun repository, reader, `*jwt.Manager`, dan `deps.Invalidator` kosong; `Register` memasang CORS, mendaftarkan reader dan `*jwt.Manager` ke registry, lalu memanggil `delivery.Routes`), `modules/org/delivery/routes.go` (kosong), `apps/warehouse-api/internal/bootstrap/modules.go`, `.env.example`, `.gitignore` (`.secrets/`), `platform.md` bagian 3, 4, dan 9 | Fondasi yang dipakai semua task sesudahnya |
 | #68 setup | `modules/org/setup.go`, `modules/org/usecase/setup/*`, `apps/warehouse-api/cmd/setup/main.go` (termasuk `--reconcile`) | Bagian 10 |
 | #69 login | `modules/org/usecase/auth/{login,refresh,logout,session_starter}.go`, `pkg/limiter` (pembersihan dan batas entri), `modules/org/delivery/auth_routes.go`, `auth_handler.go`, `auth_dto.go`, route JWKS, satu baris di `delivery/routes.go` | Bagian 7, endpoint #69 di bagian 13. Memakai `RequireOrigin` dan `CompanyReader.Default` dari #67 |
-| #70 middleware | `platform/middleware/{auth,permission,guard}.go`, `modules/org/usecase/access/*`, di `module.go`: membuat resolver dan `*middleware.Guard`, mengisi `deps.Guard`, dan mendaftarkannya ke registry | Bagian 8 |
+| #70 middleware | `platform/middleware/{auth,permission,guard}.go`, `modules/org/usecase/access/*`, di `module.go`: membuat resolver dan cache, mengganti `deps.Invalidator` dengan cache itu, membuat `*middleware.Guard`, mengisi `deps.Guard`, dan mendaftarkannya ke registry | Bagian 8 |
 | #71 profil dan sesi | `modules/org/usecase/auth/{me,password,sessions,profile,logout_all}.go`, tambahan di `auth_routes.go` dan `auth_handler.go` | Endpoint #71 (termasuk logout semua, karena butuh middleware `Auth` dari #70) |
 | #72 user | `modules/org/usecase/user/*`, `delivery/user_routes.go`, `user_handler.go`, `user_dto.go`, `domain/events.go` | Endpoint #72, event bagian 12 |
 | #73 role | `modules/org/usecase/role/*`, `delivery/role_routes.go`, `role_handler.go`, `role_dto.go` | Endpoint #73 |
@@ -795,7 +816,7 @@ Dibangun developer cafe (ADR-0014) tanpa mengubah perilaku sistem warehouse:
 | #75 riwayat login | `modules/org/usecase/loginhistory/*`, `delivery/login_history_routes.go`, handler, DTO | Endpoint #75 |
 | #76 smoke | `apps/warehouse-api/internal/smoke/phase0_test.go` (atau `cmd/api` test), `apps/warehouse-api/AGENTS.md` | Fase 0 warehouse (ADR-0014) |
 
-`delivery/routes.go` dibuat #67 dan hanya berisi pemanggilan `register<Fitur>Routes(api, deps)`; setiap task menambah satu baris di sana. Setiap file route membangun usecase fiturnya sendiri dari `deps`, sehingga `module.go` hanya diubah #67 dan #70. Task yang memakai `deps.Guard` (#71 sampai #75) sudah di-block oleh #70.
+`delivery/routes.go` dibuat #67 dan hanya berisi pemanggilan `register<Fitur>Routes(api, deps)`; setiap task menambah satu baris di sana. Setiap file route membangun usecase fiturnya sendiri dari `deps`, sehingga `module.go` hanya diubah #67 dan #70. Task yang memakai `deps.Guard` (#71 sampai #75) sudah di-block oleh #70. `deps.Invalidator` tersedia sejak #67, sehingga #69 bisa memanggilnya tanpa menunggu #70 (bagian 8.3).
 
 ## 17. Test
 
