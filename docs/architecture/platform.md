@@ -6,9 +6,9 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-26 |
+| **Terakhir diperbarui** | 2026-12-27 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
 
 ## Riwayat Perubahan
@@ -17,6 +17,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-26 | Tech lead project | Draft awal: struktur paket, konfigurasi, migration, outbox, eventbus, audit, nomor dokumen, helper server dan worker (issue #28) |
 | 0.2 | 2026-12-26 | Developer warehouse | Index `platform.outbox` disesuaikan dengan migration (`(created_at) WHERE published_at IS NULL`), PR #49 |
+| 0.3 | 2026-12-27 | Developer warehouse | Urutan event: tie-breaker `id`, `created_at` memakai jam database, hanya satu relay yang mengklaim pada satu waktu (persiapan issue #36) |
 
 ---
 
@@ -223,7 +224,7 @@ func Module(name string) migrate.Module
 | `aggregate_id` | `UUID` NOT NULL | |
 | `payload` | `JSONB` NOT NULL | Data yang dibutuhkan consumer |
 | `occurred_at` | `TIMESTAMPTZ` NOT NULL | Waktu kejadian bisnis |
-| `created_at` | `TIMESTAMPTZ` NOT NULL DEFAULT `now()` | |
+| `created_at` | `TIMESTAMPTZ` NOT NULL DEFAULT `clock_timestamp()` | Waktu baris ditulis, selalu dari jam database (aplikasi tidak mengisinya). Dasar urutan bersama `id` |
 | `published_at` | `TIMESTAMPTZ` NULL | Diisi relay setelah delivery per consumer dibuat |
 
 Index: `(created_at) WHERE published_at IS NULL` untuk klaim relay.
@@ -260,6 +261,7 @@ type Publisher interface {
 func NewPublisher(db *gorm.DB) Publisher
 ```
 
+- Urutan event adalah `(created_at, id)`. Urutan ini hanya bermakna bila usecase mengubah atau mengunci agregatnya **sebelum** `Publish`, sehingga dua transaksi pada agregat yang sama berjalan bergantian.
 - Event dan struct payload setiap modul dideklarasikan di `domain/events.go` modul penerbit; usecase membuat `outbox.Event` lewat `NewEvent` (rule `go-events-outbox.md`).
 - Relay (`outbox.Relay`) adalah bagian dari eventbus dan dijalankan oleh worker; modul tidak memanggilnya langsung.
 
@@ -339,8 +341,8 @@ func (b *Bus) Run(ctx context.Context) error
 
 | ID | Aturan |
 |---|---|
-| BR-CORE-PLATFORM-001 | Relay mengklaim maksimal `OUTBOX_BATCH_SIZE` baris `published_at IS NULL` urut `created_at` dengan `FOR UPDATE SKIP LOCKED`, membuat satu baris `event_deliveries` (status `pending`, `next_attempt_at = now()`) untuk setiap consumer yang berlangganan `event_type` itu, lalu mengisi `published_at`, semuanya dalam satu transaksi. Event tanpa consumer langsung diisi `published_at`. |
-| BR-CORE-PLATFORM-002 | Dispatcher mengklaim delivery `pending` yang `next_attempt_at <= now()` dengan `FOR UPDATE SKIP LOCKED`, **hanya** bila tidak ada delivery lain untuk consumer dan `aggregate_id` yang sama dengan `event_created_at` lebih awal yang belum `done`. Ini menjaga urutan per agregat per consumer. |
+| BR-CORE-PLATFORM-001 | Relay mengklaim maksimal `OUTBOX_BATCH_SIZE` baris `published_at IS NULL` urut `(created_at, id)` dengan `FOR UPDATE SKIP LOCKED`, membuat satu baris `event_deliveries` (status `pending`, `next_attempt_at = now()`) untuk setiap consumer yang berlangganan `event_type` itu, lalu mengisi `published_at`, semuanya dalam satu transaksi. Event tanpa consumer langsung diisi `published_at`. Transaksi relay diawali `pg_try_advisory_xact_lock`; bila lock sedang dipegang instance lain, putaran itu dilewati. Dengan begitu event yang lebih baru tidak bisa diterbitkan mendahului event yang lebih lama. |
+| BR-CORE-PLATFORM-002 | Dispatcher mengklaim delivery `pending` yang `next_attempt_at <= now()` dengan `FOR UPDATE SKIP LOCKED`, **hanya** bila tidak ada delivery lain untuk consumer dan `aggregate_id` yang sama dengan `(event_created_at, event_id)` lebih kecil yang belum `done`. Ini menjaga urutan per agregat per consumer. |
 | BR-CORE-PLATFORM-003 | Handler dijalankan dalam satu transaksi bersama: insert `processed_events` dengan `ON CONFLICT DO NOTHING` (bila baris sudah ada, efek dilewati), efek consumer, dan update delivery menjadi `done`. Efek tercatat tepat sekali walau event terkirim lebih dari sekali. |
 | BR-CORE-PLATFORM-004 | Bila handler mengembalikan error atau panic, transaksi di-rollback. Di transaksi terpisah: `attempts + 1`, `last_error` diisi, `next_attempt_at = now() + min(OUTBOX_BACKOFF_BASE × 2^(attempts-1), OUTBOX_BACKOFF_MAX)`. |
 | BR-CORE-PLATFORM-005 | Setelah `attempts` mencapai `OUTBOX_MAX_ATTEMPTS`, status menjadi `dead` dan dicatat di log level `error` dengan `event_id`, `event_type`, `consumer`, dan `last_error`. Event tidak pernah dibuang diam-diam. |
