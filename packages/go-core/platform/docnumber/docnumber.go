@@ -7,11 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/idgen"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 )
 
@@ -45,9 +45,10 @@ type gormGenerator struct {
 }
 
 // NewGenerator creates a PostgreSQL-backed document number Generator using loc as the business time zone.
+// It panics if loc is nil.
 func NewGenerator(db *gorm.DB, loc *time.Location) Generator {
 	if loc == nil {
-		loc = time.UTC
+		panic("docnumber: nil business time zone")
 	}
 	return &gormGenerator{
 		db:  db,
@@ -58,7 +59,8 @@ func NewGenerator(db *gorm.DB, loc *time.Location) Generator {
 // Next increments the sequence for (companyID, prefix, period) inside the active transaction
 // and returns the formatted document number.
 func (g *gormGenerator) Next(ctx context.Context, companyID, prefix string, t time.Time) (string, error) {
-	if err := validateInput(companyID, prefix); err != nil {
+	parsedCompanyID, err := validateInput(companyID, prefix)
+	if err != nil {
 		return "", err
 	}
 
@@ -69,29 +71,31 @@ func (g *gormGenerator) Next(ctx context.Context, companyID, prefix string, t ti
 	period := t.In(g.loc).Format("0601")
 
 	var n int64
-	if err := trx.GetDB(ctx, g.db).Raw(upsertSequenceSQL, companyID, prefix, period).Scan(&n).Error; err != nil {
+	if err := trx.GetDB(ctx, g.db).Raw(upsertSequenceSQL, parsedCompanyID, prefix, period).Scan(&n).Error; err != nil {
 		return "", fmt.Errorf("docnumber: next: %w", err)
 	}
 
 	return Format(prefix, t, g.loc, n), nil
 }
 
-// Format builds a document number in the form PREFIX-YYMM-NNNN.
+// Format builds a document number in the form PREFIX-YYMM-NNNN using loc as the business time zone.
 // Sequence numbers above 9999 expand naturally without truncation (e.g. PO-2701-10000).
+// It panics if loc is nil.
 func Format(prefix string, t time.Time, loc *time.Location, n int64) string {
 	if loc == nil {
-		loc = time.UTC
+		panic("docnumber: nil business time zone")
 	}
 	period := t.In(loc).Format("0601")
 	return fmt.Sprintf("%s-%s-%04d", prefix, period, n)
 }
 
-func validateInput(companyID, prefix string) error {
-	if strings.TrimSpace(companyID) == "" {
-		return fmt.Errorf("%w: companyID is required", ErrInvalidInput)
+func validateInput(companyID, prefix string) (string, error) {
+	parsedCompanyID, err := idgen.Parse(companyID)
+	if err != nil {
+		return "", fmt.Errorf("%w: companyID must be a valid UUID", ErrInvalidInput)
 	}
 	if !prefixPattern.MatchString(prefix) {
-		return fmt.Errorf("%w: prefix must match ^[A-Z]{2,10}$", ErrInvalidInput)
+		return "", fmt.Errorf("%w: prefix must match ^[A-Z]{2,10}$", ErrInvalidInput)
 	}
-	return nil
+	return parsedCompanyID, nil
 }

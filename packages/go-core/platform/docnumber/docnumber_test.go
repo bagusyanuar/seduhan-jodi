@@ -145,6 +145,7 @@ func TestNext_InvalidInput(t *testing.T) {
 	}{
 		{name: "empty companyID", companyID: "", prefix: "PO"},
 		{name: "whitespace companyID", companyID: "   ", prefix: "PO"},
+		{name: "non-uuid companyID", companyID: "not-a-uuid", prefix: "PO"},
 		{name: "empty prefix", companyID: validCompany, prefix: ""},
 		{name: "prefix too short", companyID: validCompany, prefix: "P"},
 		{name: "prefix too long", companyID: validCompany, prefix: "ABCDEFGHIJK"},
@@ -160,6 +161,22 @@ func TestNext_InvalidInput(t *testing.T) {
 			require.ErrorIs(t, err, docnumber.ErrInvalidInput)
 		})
 	}
+}
+
+func TestNewGenerator_NilLocationPanics(t *testing.T) {
+	t.Parallel()
+
+	require.Panics(t, func() {
+		docnumber.NewGenerator(nil, nil)
+	})
+}
+
+func TestFormat_NilLocationPanics(t *testing.T) {
+	t.Parallel()
+
+	require.Panics(t, func() {
+		docnumber.Format("PO", time.Now(), nil, 1)
+	})
 }
 
 func TestNext_Sequential(t *testing.T) {
