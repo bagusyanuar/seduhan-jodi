@@ -135,7 +135,7 @@ Tidak ada di fase 1. SSO (IdP) dan layanan email menyusul.
 
 | Fase | Fitur | Target | Catatan |
 |---|---|---|---|
-| 0–1 | `AUT`, `USR`, `ROL`, `CMP` | Bagian dari fase 0 (ADR-0011) | Modul `org` dibangun bersama sistem cafe |
+| 0–1 | `AUT`, `USR`, `ROL`, `CMP` | Bagian dari fase 0 sistem warehouse (ADR-0014) | Inti modul `org` dibangun developer warehouse dan dipakai juga oleh sistem cafe |
 | Menyusul | Reset password dan undangan lewat email | Belum ditentukan | Butuh layanan email |
 | Menyusul | SSO, MFA | Belum ditentukan | ADR tersendiri |
 

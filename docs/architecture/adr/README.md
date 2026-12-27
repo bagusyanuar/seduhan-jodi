@@ -24,6 +24,7 @@ Template: [`../../templates/adr-template.md`](../../templates/adr-template.md)
 | [0008](./0008-database-and-migration-strategy.md) | Strategi database dan migration (satu PostgreSQL, schema dan migration per modul) | Accepted | 2026-12-24 |
 | [0009](./0009-multi-company-and-distribution-module.md) | Multi-company dalam satu database, dengan modul distribution untuk bisnis distributor | Superseded oleh ADR-0010 | 2026-12-25 |
 | [0010](./0010-separate-systems-per-management.md) | Sistem terpisah per manajemen (Seduhan Jodi dan Yuli) dalam satu monorepo, integrasi menyusul | Accepted, bagian struktur backend digantikan oleh ADR-0012 | 2026-12-25 |
-| [0011](./0011-team-split-and-module-ownership.md) | Pembagian tim per sistem, fondasi bersama lebih dulu, dan kepemilikan modul | Accepted | 2026-12-25 |
+| [0011](./0011-team-split-and-module-ownership.md) | Pembagian tim per sistem, fondasi bersama lebih dulu, dan kepemilikan modul | Accepted, pemegang modul `org` dan definisi selesai fase 0 digantikan oleh ADR-0014 | 2026-12-25 |
 | [0012](./0012-backend-apps-per-system-and-go-core.md) | Aplikasi backend per sistem dengan Go module bersama `packages/go-core` dan `go.work` | Accepted | 2026-12-25 |
 | [0013](./0013-docs-per-system.md) | Dokumentasi produk per sistem, dengan spek modul bersama terpisah | Accepted | 2026-12-25 |
+| [0014](./0014-org-module-built-by-warehouse-developer.md) | Inti modul `org` dibangun developer sistem warehouse | Accepted | 2026-12-27 |
