@@ -7,9 +7,9 @@
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
 | **Versi** | 0.2 |
-| **Pemilik** | Bersama (ADR-0011): dibangun developer sistem cafe di fase 0, direview developer sistem warehouse |
+| **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014); ekstensi khusus cafe oleh developer sistem cafe; setiap perubahan direview developer lainnya |
 | **Terakhir diperbarui** | 2026-12-27 |
-| **Dokumen terkait** | [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0011](../adr/0011-team-split-and-module-ownership.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `go-authentication.md`, rule `rbac-lookup.md`, PRD Office [warehouse](../../prd/warehouse/office/prd.md) dan cafe (menyusul) |
+| **Dokumen terkait** | [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0011](../adr/0011-team-split-and-module-ownership.md), [ADR-0014](../adr/0014-org-module-built-by-warehouse-developer.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `go-authentication.md`, rule `rbac-lookup.md`, PRD Office [warehouse](../../prd/warehouse/office/prd.md) dan cafe (menyusul) |
 
 ## Riwayat Perubahan
 
