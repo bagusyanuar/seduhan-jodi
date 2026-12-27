@@ -20,7 +20,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
-| 0.2 | 2026-12-27 | Developer warehouse | Login dengan email atau username (BR-CORE-ORG-001, keputusan epic #64) |
+| 0.2 | 2026-12-27 | Developer warehouse | Login dengan email atau username (BR-CORE-ORG-001, keputusan epic #64); masa toleransi refresh 30 detik (FR-005) |
 
 ---
 
@@ -108,7 +108,7 @@ sequenceDiagram
 | FR-WRH-OFC-AUT-002 | Sistem harus menolak login untuk user yang dinonaktifkan, dengan pesan yang sama seperti kredensial salah. | Must | BR-CORE-ORG-007 |
 | FR-WRH-OFC-AUT-003 | Setelah login berhasil, sistem harus menerbitkan access token dan membuat sesi baru dengan refresh token di cookie. | Must | |
 | FR-WRH-OFC-AUT-004 | Aplikasi web harus memperbarui access token secara otomatis lewat refresh token tanpa meminta login ulang selama sesi masih berlaku. | Must | |
-| FR-WRH-OFC-AUT-005 | Setiap refresh harus mengganti refresh token, dan pemakaian ulang token lama harus mencabut sesi itu. | Must | BR-CORE-ORG-008 |
+| FR-WRH-OFC-AUT-005 | Setiap refresh harus mengganti refresh token, dan pemakaian ulang token lama harus mencabut sesi itu. | Must | BR-CORE-ORG-008; token yang dirotasi request lain kurang dari 30 detik sebelumnya ditolak tanpa mencabut sesi |
 | FR-WRH-OFC-AUT-006 | Sistem harus mengakhiri sesi yang tidak dipakai selama 7 hari, dan sesi yang sudah berumur 30 hari sejak login, apa pun aktivitasnya. | Must | BR-CORE-ORG-003 |
 | FR-WRH-OFC-AUT-007 | User harus bisa logout, yang mencabut sesi saat ini dan menghapus cookie refresh token. | Must | |
 | FR-WRH-OFC-AUT-008 | User harus bisa "keluar dari semua perangkat", yang mencabut semua sesinya. | Must | |

@@ -1,0 +1,579 @@
+openapi: 3.0.3
+info:
+  title: 'Module org: login, sessions, own profile, login history'
+  version: 0.1.0
+  description: |
+    Contract: docs/architecture/modules/org-contract.md. Business rules: docs/architecture/modules/org.md.
+    Shared org schemas: ./shared.yaml. Shared components: ../../common.yaml.
+    GET /.well-known/jwks.json is served outside /api/v1 (contract section 7.1).
+servers:
+- url: /api/v1
+tags:
+- name: auth
+- name: login-history
+paths:
+  /auth/login:
+    post:
+      tags:
+      - auth
+      operationId: login
+      summary: Log in with email or username and password
+      description: 'Permission: public.'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/LoginResult'
+          headers:
+            Set-Cookie:
+              description: refresh_token cookie (rotated, or cleared with Max-Age=0).
+              schema:
+                type: string
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+        '401':
+          description: 'INVALID_CREDENTIALS: the same message for unknown identifier, wrong password, and inactive user (BR-CORE-ORG-007).'
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+        '423':
+          description: ACCOUNT_LOCKED; details.locked_until (date-time). Password is not checked while locked (BR-CORE-ORG-004).
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+  /auth/refresh:
+    post:
+      tags:
+      - auth
+      operationId: refreshSession
+      summary: Rotate the refresh token and issue a new access token
+      description: 'Permission: refresh cookie and allowed Origin.'
+      security:
+      - RefreshCookie: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/AccessToken'
+          headers:
+            Set-Cookie:
+              description: refresh_token cookie (rotated, or cleared with Max-Age=0).
+              schema:
+                type: string
+        '401':
+          description: 'SESSION_INVALID: missing, expired, revoked, or reused token (reuse revokes the session, BR-CORE-ORG-008);
+            the cookie is cleared.'
+          headers:
+            Set-Cookie:
+              description: refresh_token cookie (rotated, or cleared with Max-Age=0).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+        '409':
+          description: 'REFRESH_SUPERSEDED: the token was rotated by a parallel request less than 30 s ago; the session and
+            cookie are kept, retry the refresh once with the current cookie; a second REFRESH_SUPERSEDED means the session
+            is gone and the client shows the login page.'
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+        '403':
+          description: ORIGIN_NOT_ALLOWED
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+  /auth/logout:
+    post:
+      tags:
+      - auth
+      operationId: logout
+      summary: Log out of the current session
+      description: 'Permission: refresh cookie and allowed Origin. Revokes the session named in the cookie: reason logout
+        when the secret matches the current hash (or the previous one within the 30 s grace), reason token_reuse otherwise
+        (contract ORG-T-07). Always 200 and always clears the cookie, also when the session is already invalid.'
+      security:
+      - RefreshCookie: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      nullable: true
+                      description: Always null.
+          headers:
+            Set-Cookie:
+              description: refresh_token cookie (rotated, or cleared with Max-Age=0).
+              schema:
+                type: string
+        '403':
+          description: ORIGIN_NOT_ALLOWED
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+  /auth/logout-all:
+    post:
+      tags:
+      - auth
+      operationId: logoutAll
+      summary: Log out of all devices
+      description: 'Permission: login (allowed while a password change is pending). Revokes every session of the caller, including
+        the current one.'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      nullable: true
+                      description: Always null.
+          headers:
+            Set-Cookie:
+              description: refresh_token cookie (rotated, or cleared with Max-Age=0).
+              schema:
+                type: string
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /auth/me:
+    get:
+      tags:
+      - auth
+      operationId: getMe
+      summary: Current user, company, and effective permissions
+      description: 'Permission: login (allowed while a password change is pending).'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Me'
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /auth/password:
+    put:
+      tags:
+      - auth
+      operationId: changePassword
+      summary: Change own password
+      description: 'Permission: login (allowed while a password change is pending). Clears must_change_password and revokes
+        all other sessions of the caller (BR-CORE-ORG-006).'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      nullable: true
+                      description: Always null.
+        '422':
+          description: VALIDATION_ERROR (rules or same as current) or CURRENT_PASSWORD_WRONG.
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /auth/profile:
+    patch:
+      tags:
+      - auth
+      operationId: updateProfile
+      summary: Change own display name
+      description: 'Permission: login.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/CurrentUser'
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /auth/sessions:
+    get:
+      tags:
+      - auth
+      operationId: listOwnSessions
+      summary: List own active sessions
+      description: 'Permission: login.'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Session'
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /auth/sessions/{id}:
+    delete:
+      tags:
+      - auth
+      operationId: revokeOwnSession
+      summary: Revoke one of own sessions
+      description: 'Permission: login.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      nullable: true
+                      description: Always null.
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+  /login-attempts:
+    get:
+      tags:
+      - login-history
+      operationId: listLoginAttempts
+      summary: Login history of all users
+      description: 'Permission: org.login_history.view. Newest first.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - name: user_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: succeeded
+        in: query
+        schema:
+          type: boolean
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/LoginAttempt'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+    RefreshCookie:
+      $ref: ../../common.yaml#/components/securitySchemes/RefreshCookie
+  schemas:
+    AccessToken:
+      type: object
+      required:
+      - access_token
+      - token_type
+      - expires_in
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          enum:
+          - Bearer
+        expires_in:
+          type: integer
+          description: Seconds.
+    ChangePasswordRequest:
+      type: object
+      required:
+      - current_password
+      - new_password
+      properties:
+        current_password:
+          type: string
+          format: password
+        new_password:
+          $ref: '#/components/schemas/Password'
+    CurrentUser:
+      type: object
+      required:
+      - id
+      - name
+      - username
+      - must_change_password
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+          nullable: true
+          format: email
+        must_change_password:
+          type: boolean
+    Identifier:
+      type: string
+      minLength: 3
+      maxLength: 254
+      description: Username, or email when it contains @. Case-insensitive, trimmed.
+    LoginAttempt:
+      type: object
+      required:
+      - id
+      - identifier
+      - succeeded
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        identifier:
+          type: string
+        user:
+          allOf:
+          - $ref: ./shared.yaml#/components/schemas/UserRef
+          description: Omitted when the identifier was not recognized.
+        succeeded:
+          type: boolean
+        failure_reason:
+          type: string
+          nullable: true
+          enum:
+          - unknown_identifier
+          - wrong_password
+          - inactive
+          - locked
+          - null
+        ip:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    LoginRequest:
+      type: object
+      required:
+      - identifier
+      - password
+      properties:
+        identifier:
+          $ref: '#/components/schemas/Identifier'
+        password:
+          type: string
+          format: password
+          maxLength: 72
+    LoginResult:
+      allOf:
+      - $ref: '#/components/schemas/AccessToken'
+      - type: object
+        required:
+        - user
+        properties:
+          user:
+            $ref: '#/components/schemas/CurrentUser'
+    Me:
+      type: object
+      required:
+      - user
+      - company
+      - permissions
+      - is_owner
+      properties:
+        user:
+          $ref: '#/components/schemas/CurrentUser'
+        company:
+          type: object
+          required:
+          - id
+          - name
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+        is_owner:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            type: string
+          description: Effective permission codes; for an owner, every code in the catalog.
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 72
+      description: 'BR-CORE-ORG-002: at least one uppercase letter, one digit, one special character. maxLength counts characters;
+        the server also enforces 72 bytes (pkg/password ErrPasswordTooLong) and returns 422 VALIDATION_ERROR.'
+      format: password
+    Session:
+      type: object
+      required:
+      - id
+      - created_at
+      - last_used_at
+      - current
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_agent:
+          type: string
+          nullable: true
+        ip:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+    UpdateProfileRequest:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150

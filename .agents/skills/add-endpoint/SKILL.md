@@ -16,7 +16,7 @@ Constraints: `api-contract.md`, `go-response.md`, `money-precision.md`, `rbac-lo
 - Find the FR/US IDs in the feature PRD (`docs/prd/<system>/<area>/features/<feature>/`) that the endpoint serves.
 - Decide the permission code and whether the caller is the backoffice, a tablet (via PowerSync upload), or both.
 
-## 2. Update the Spec (`api-spec/modules/<module>.yaml`)
+## 2. Update the Spec (`api-spec/modules/<module>.yaml`, or `api-spec/modules/<module>/<feature>.yaml` for a split module)
 - Path under `/api/v1`, plural kebab-case resources, `snake_case` fields.
 - Reuse shared components from `api-spec/common.yaml`: envelope, `PaginationMeta`, `BearerAuth`, error responses (`Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `ValidationError`).
 - Money as `integer` (`int64`), quantities as decimal `string`, IDs as `string` `uuid`.

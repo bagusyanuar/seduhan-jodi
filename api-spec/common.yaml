@@ -6,12 +6,12 @@ info:
 paths: {}
 components:
   securitySchemes:
-    bearerAuth:
+    BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
       description: RS256 access token with kid; keys at GET /.well-known/jwks.json.
-    refreshCookie:
+    RefreshCookie:
       type: apiKey
       in: cookie
       name: refresh_token
@@ -124,6 +124,15 @@ components:
         data: {}
         meta:
           $ref: '#/components/schemas/Meta'
+    Status:
+      type: string
+      enum:
+      - active
+      - inactive
+    Version:
+      type: integer
+      minimum: 1
+      description: Optimistic lock; a mismatch returns 409 CONFLICT_STALE.
     LookupItem:
       type: object
       required:
@@ -142,7 +151,7 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
-    Unauthenticated:
+    Unauthorized:
       description: 'UNAUTHENTICATED: missing, invalid, or expired access token, or inactive user.'
       content:
         application/json:

@@ -17,7 +17,7 @@ The OpenAPI spec in `api-spec/` is the single contract between the Go API, the S
 - **Generated code is not committed.** `packages/api-client`, `packages/dart/api_client`, and generated Go server types are gitignored and produced by `pnpm turbo run generate`, which `dev`, `build`, `test`, and `analyze` depend on. This avoids regeneration conflicts between parallel branches.
 
 ## 2. Conventions
-- OpenAPI 3.x, one file per backend module (`api-spec/modules/<module>.yaml`) plus shared components (`api-spec/common.yaml`).
+- OpenAPI 3.x with shared components in `api-spec/common.yaml`. A small module is one file, `api-spec/modules/<module>.yaml`. A module with several features is a folder, `api-spec/modules/<module>/<feature>.yaml`, where each file is a standalone OpenAPI document (own `info`, `paths`, `components`) and schemas used by more than one feature file live in `<module>/shared.yaml` (example: `api-spec/modules/org/`). Split a file when it grows past about 600 lines.
 - Base path `/api/v1`. Resource paths are plural kebab-case: `/menu-items`, `/stock-movements`.
 - JSON fields are `snake_case`.
 - Responses use the standard envelope (`success`, `message`, `data`, `meta`, `error`). See `go-response.md`.

@@ -4,16 +4,17 @@
 |---|---|
 | **Modul** | `packages/go-core/modules/org`, `packages/go-core/platform/middleware` |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014), direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-27 |
-| **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org.yaml`](../../../api-spec/modules/org.yaml), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
+| **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org/`](../../../api-spec/modules/org/), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
 
 ## Riwayat Perubahan
 
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-27 | Developer warehouse | Draft awal (issue #65): tabel, token, middleware, registry layanan, query interface, setup, API, pemetaan task #67 sampai #76 |
+| 0.2 | 2026-12-27 | Developer warehouse | Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
 
 ---
 
@@ -21,7 +22,7 @@
 
 Dokumen ini adalah **kontrak teknis** inti modul `org` dan `platform/middleware`. Spek [`org.md`](./org.md) berisi aturan bisnis (BR-CORE-ORG-NNN); dokumen ini menetapkan bagaimana aturan itu dibangun: tabel, token, signature Go, endpoint, dan pembagian file per task. Task #67 sampai #76 epic CORE-ORG dibangun dari dokumen ini tanpa keputusan desain baru. Hal yang tidak tercakup ditanyakan ke tech lead, bukan diputuskan saat coding.
 
-Endpoint dan skema request/response lengkap ada di [`api-spec/modules/org.yaml`](../../../api-spec/modules/org.yaml). Handler Go memakai DTO tulisan tangan yang sesuai dengan spec itu sampai codegen tersedia (keputusan epic #64).
+Endpoint dan skema request/response lengkap ada di [`api-spec/modules/org/`](../../../api-spec/modules/org/). Handler Go memakai DTO tulisan tangan yang sesuai dengan spec itu sampai codegen tersedia (keputusan epic #64).
 
 ## 2. Keputusan Ringkas
 
@@ -36,7 +37,9 @@ Endpoint dan skema request/response lengkap ada di [`api-spec/modules/org.yaml`]
 | K7 | Role Owner memegang semua permission secara implisit (tanpa baris `role_permissions`), termasuk permission baru (BR-CORE-ORG-021). |
 | K8 | Aturan "khusus Owner" (BR-CORE-ORG-017, 022, 024) memeriksa apakah pelaku memegang role bawaan `owner`. Ini satu-satunya pengecualian dari BR-CORE-ORG-019 dan hanya berlaku di modul `org`. |
 | K9 | PIN dan sesi perangkat POS adalah ekstensi cafe (ADR-0014). Inti menyediakan titik ekstensinya (bagian 15), tidak membangunnya. |
-| K10 | PostgreSQL minimal versi 15 (`NULLS NOT DISTINCT`); CI memakai versi 17. |
+| K10 | PostgreSQL minimal versi 15 (`NULLS NOT DISTINCT`); CI memakai versi 17. Dicatat juga di `platform.md` bagian 4. |
+| K11 | Semua perubahan pada user yang memegang role Owner (ubah, nonaktifkan, aktifkan, reset password, beri atau lepas role) hanya boleh dilakukan Owner (BR-CORE-ORG-017). |
+| K12 | Aplikasi web dan API berada di **site yang sama** (domain terdaftar yang sama, misalnya `app.contoh.id` dan `api.contoh.id`), karena cookie refresh `SameSite=Strict`. Di development, `localhost` beda port tetap satu site. |
 
 ## 3. Struktur Paket
 
@@ -45,7 +48,8 @@ packages/go-core/
 ├── platform/
 │   ├── services.go              # registry layanan bertipe (bagian 9.1)
 │   ├── config/                  # + bagian Auth dan HTTP.AllowedOrigins (bagian 4)
-│   └── middleware/              # Auth, RequirePermission, CORS, RequireOrigin (bagian 8)
+│   ├── authkeys/                # memuat file kunci RSA menjadi *jwt.Manager (bagian 4)
+│   └── middleware/              # Auth, RequirePermission, Guard, CORS, RequireOrigin (bagian 8)
 ├── modules/org/
 │   ├── domain/                  # entitas, interface repository, query interface publik, error, event
 │   │   ├── company.go  location.go  user.go  identity.go  session.go
@@ -79,15 +83,17 @@ Ditambahkan ke `platform/config` (dan tabel bagian 3 `platform.md`, serta `.env.
 
 | Variabel | Wajib | Default | Keterangan |
 |---|---|---|---|
-| `AUTH_JWT_PRIVATE_KEY_FILE` | Ya | - | Path file PEM kunci privat RSA (minimal 2048 bit) untuk menandatangani access token. `kid` dihitung dari kunci publiknya (`jwt.KeyID`). |
+| `AUTH_JWT_PRIVATE_KEY_FILE` | Ya untuk proses API | - | Path file PEM kunci privat RSA (minimal 2048 bit) untuk menandatangani access token. `kid` dihitung dari kunci publiknya (`jwt.KeyID`). |
 | `AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES` | Tidak | kosong | Daftar path PEM kunci publik lama, dipisah koma, untuk rotasi kunci: token lama tetap terverifikasi dan tetap ada di JWKS. |
 | `AUTH_ACCESS_TOKEN_TTL` | Tidak | `15m` | BR-CORE-ORG-003 |
 | `AUTH_SESSION_IDLE_TTL` | Tidak | `168h` | Sesi berakhir bila tidak dipakai selama ini (7 hari) |
 | `AUTH_SESSION_MAX_TTL` | Tidak | `720h` | Sesi berakhir sejak login (30 hari) |
 | `AUTH_LOCKOUT_MAX_ATTEMPTS` | Tidak | `5` | BR-CORE-ORG-004 |
 | `AUTH_LOCKOUT_DURATION` | Tidak | `15m` | BR-CORE-ORG-004 |
+| `AUTH_IP_MAX_FAILURES` | Tidak | `50` | Login gagal dari satu IP dalam `AUTH_LOCKOUT_DURATION` sebelum IP itu ditolak sementara (bagian 7.4). Cukup longgar untuk banyak staf di belakang satu NAT kantor |
 | `AUTH_COOKIE_SECURE` | Tidak | `true` | Hanya boleh `false` bila `APP_ENV=development` (HTTP lokal); selain itu ditolak saat start |
 | `AUTH_ACCESS_CACHE_TTL` | Tidak | `60s` | Batas umur cache `AccessResolver` (bagian 8.3) |
+| `HTTP_TRUSTED_PROXIES` | Tidak | kosong | Daftar IP atau CIDR reverse proxy, dipisah koma. Hanya dari alamat ini header `X-Forwarded-For` dipercaya untuk IP klien (sesi, `login_attempts`, limiter); kosong = alamat koneksi langsung |
 | `HTTP_ALLOWED_ORIGINS` | Ya di staging dan production | `http://localhost:5173` di development | Daftar origin aplikasi web, dipisah koma. Dipakai CORS dan cek `Origin` di refresh dan logout |
 
 ```go
@@ -101,15 +107,25 @@ type Auth struct {
     SessionMaxTTL          time.Duration
     LockoutMaxAttempts     int
     LockoutDuration        time.Duration
+    IPMaxFailures          int
     CookieSecure           bool
     AccessCacheTTL         time.Duration
 }
 
-// Config mendapat field Auth Auth; HTTP mendapat AllowedOrigins []string.
+// Config mendapat field Auth Auth; HTTP mendapat AllowedOrigins []string dan TrustedProxies []string.
 ```
 
 - Validasi saat start: `SessionIdleTTL <= SessionMaxTTL`, `AccessTokenTTL < SessionIdleTTL`, semua durasi > 0, origin berupa `scheme://host[:port]` tanpa path.
+- `config.Load` hanya memvalidasi format nilai. Keberadaan dan isi file kunci diperiksa `platform/authkeys` saat proses API start, sehingga worker, migrate, dan setup tidak butuh file kunci.
 - Isi file kunci tidak pernah dicatat di log atau error.
+
+```go
+package authkeys // platform/authkeys
+
+// Load membaca AUTH_JWT_PRIVATE_KEY_FILE dan kunci publik lama, lalu membuat jwt.Manager
+// dengan issuer dan audience appName. Error tidak memuat isi file.
+func Load(cfg config.Auth, appName string) (*jwt.Manager, error)
+```
 - Issuer dan audience JWT = `APP_NAME` (misalnya `warehouse-api`), sehingga token satu sistem tidak diterima sistem lain (rule `go-authentication.md` bagian 6).
 - Development: `.env.example` memuat langkah membuat kunci lokal, `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secrets/jwt.pem`, dan `.secrets/` di-gitignore. Kunci tidak pernah di-commit.
 
@@ -138,7 +154,7 @@ Pengecualian scope `company_id` (rule `multi-outlet.md`): `org.companies` adalah
 | `created_at`, `updated_at` | `TIMESTAMPTZ` NOT NULL | |
 | `updated_by` | `UUID` NULL | |
 
-`CHECK (NOT is_pkp OR (npwp IS NOT NULL AND pkp_since IS NOT NULL))`.
+`CHECK (NOT is_pkp OR (npwp IS NOT NULL AND pkp_since IS NOT NULL))`. Index unik `((true))` menjamin hanya ada satu baris company per sistem (BR-CORE-ORG-026), sehingga setup yang berjalan bersamaan tidak bisa membuat dua company.
 
 ### 5.2 `org.locations`
 
@@ -169,7 +185,7 @@ Index: `UNIQUE (company_id, code)`, `(company_id, type, status)`. Lokasi tidak p
 | `email` | `VARCHAR(254)` NULL | Ternormalisasi, `CHECK (email = lower(btrim(email)))` |
 | `status` | `VARCHAR(50)` NOT NULL DEFAULT `'active'` | `CHECK (status IN ('active','inactive'))` |
 | `must_change_password` | `BOOLEAN` NOT NULL DEFAULT `false` | |
-| `last_login_at` | `TIMESTAMPTZ` NULL | |
+| `last_login_at` | `TIMESTAMPTZ` NULL | Diisi saat login tanpa menaikkan `version`, supaya admin yang sedang mengedit user tidak mendapat `CONFLICT_STALE` |
 | `version` | `INT` NOT NULL DEFAULT 1 | |
 | `created_at`, `updated_at` | `TIMESTAMPTZ` NOT NULL | |
 | `created_by`, `updated_by` | `UUID` NULL | Kosong untuk owner pertama dari setup |
@@ -233,11 +249,11 @@ Index: `(company_id, created_at DESC)`, `(company_id, user_id, created_at DESC)`
 
 ### 5.7 `org.permissions` dan `org.builtin_roles`
 
-`org.permissions`: `code VARCHAR(150)` PK, `module VARCHAR(50)` NOT NULL, `group_label VARCHAR(100)` NOT NULL (kelompok di editor role, misalnya `Office: User`), `label VARCHAR(150)` NOT NULL, `description TEXT` NULL, `sort_order INT` NOT NULL DEFAULT 0. Di-seed migration setiap modul, dihapus di `.down.sql`-nya (rule `rbac-lookup.md`).
+`org.permissions`: `code VARCHAR(150)` PK, `module VARCHAR(50)` NOT NULL, `group_label VARCHAR(100)` NOT NULL (kelompok di editor role, misalnya `Office: User`), `label VARCHAR(150)` NOT NULL, `description TEXT` NULL, `sort_order INT` NOT NULL DEFAULT 0, `owner_only_grant BOOLEAN` NOT NULL DEFAULT `false` (BR-CORE-ORG-024). Di-seed migration setiap modul, dihapus di `.down.sql`-nya (rule `rbac-lookup.md`).
 
 `org.builtin_roles`: `code VARCHAR(50)` PK, `name VARCHAR(100)` NOT NULL, `description TEXT` NULL, `sort_order INT` NOT NULL. Katalog semua role bawaan yang dikenal kode; sistem memilih role mana yang dibuat lewat `org.Options.BuiltinRoles` (bagian 10).
 
-`org.builtin_role_permissions`: `role_code VARCHAR(50)` FK `org.builtin_roles`, `permission_code VARCHAR(150)` FK `org.permissions`, PK `(role_code, permission_code)`. Grant bawaan per kode role.
+`org.builtin_role_permissions`: `role_code VARCHAR(50)` FK `org.builtin_roles` ON DELETE CASCADE, `permission_code VARCHAR(150)` FK `org.permissions` ON DELETE CASCADE, PK `(role_code, permission_code)`. Grant bawaan per kode role.
 
 ### 5.8 `org.roles`
 
@@ -254,7 +270,7 @@ Index: `(company_id, created_at DESC)`, `(company_id, user_id, created_at DESC)`
 | `created_at`, `updated_at` | `TIMESTAMPTZ` NOT NULL | |
 | `created_by`, `updated_by` | `UUID` NULL | |
 
-Index: `UNIQUE (company_id, lower(name))`, `UNIQUE (company_id, code)`. `CHECK (is_system = (code IS NOT NULL))`.
+Index: unique index ekspresi `(company_id, lower(name))`, `UNIQUE (company_id, code)`. `CHECK (is_system = (code IS NOT NULL))`. Nama di-trim sebelum disimpan.
 
 ### 5.9 `org.role_permissions` dan `org.user_roles`
 
@@ -293,16 +309,16 @@ ON CONFLICT DO NOTHING;
 
 ### 5.11 Permission dan role bawaan (sistem warehouse)
 
-| Kode permission | Kelompok | Label | Admin |
-|---|---|---|---|
-| `org.user.view` | Office: User | Lihat user | ✅ |
-| `org.user.manage` | Office: User | Kelola user (buat, ubah, nonaktifkan, aktifkan kembali) | ✅ |
-| `org.user.reset_password` | Office: User | Reset password user lain | ✅ |
-| `org.role.view` | Office: Role | Lihat role dan permission | ✅ |
-| `org.role.manage` | Office: Role | Kelola role | ✅ |
-| `org.login_history.view` | Office: User | Lihat riwayat login semua user | ✅ |
-| `org.company.manage` | Office: Pengaturan | Kelola pengaturan company dan lokasi | ✅ |
-| `org.company_tax.manage` | Office: Pengaturan | Ubah status pajak company | ❌ |
+| Kode permission | Kelompok | Label | Admin | `owner_only_grant` |
+|---|---|---|---|---|
+| `org.user.view` | Office: User | Lihat user | ✅ | ❌ |
+| `org.user.manage` | Office: User | Kelola user (buat, ubah, nonaktifkan, aktifkan kembali) | ✅ | ✅ |
+| `org.user.reset_password` | Office: User | Reset password user lain | ✅ | ❌ |
+| `org.role.view` | Office: Role | Lihat role dan permission | ✅ | ❌ |
+| `org.role.manage` | Office: Role | Kelola role | ✅ | ✅ |
+| `org.login_history.view` | Office: User | Lihat riwayat login semua user | ✅ | ❌ |
+| `org.company.manage` | Office: Pengaturan | Kelola pengaturan company dan lokasi | ✅ | ❌ |
+| `org.company_tax.manage` | Office: Pengaturan | Ubah status pajak company | ❌ | ✅ |
 
 Role bawaan warehouse (BR-WRH-OFC-ROL-001), kode dan nama: `owner` Owner, `admin` Admin, `warehouse_staff` Staf gudang, `purchasing` Purchasing, `sales_admin` Admin penjualan, `finance` Finance. Owner memegang semua permission (K7). Role selain Owner dan Admin tidak memegang permission `org.*`; grant modul lain ditambahkan migration modul itu.
 
@@ -347,16 +363,24 @@ Header `kid` dari kunci aktif. `GET /.well-known/jwks.json` (di luar `/api/v1`, 
 | ORG-T-03 | Hash `secret` tidak cocok dengan `refresh_token_hash` pada sesi yang masih aktif: bila sama dengan `previous_token_hash` dan `rotated_at` belum lewat 30 detik, ini balapan wajar dua tab browser, dibalas 409 `REFRESH_SUPERSEDED` **tanpa** mencabut sesi dan **tanpa** menghapus cookie (klien mengulang refresh dengan cookie terbaru). Selain itu berarti token lama dipakai lagi: sesi dicabut dengan `token_reuse`, audit `org.auth.token_reuse`, 401 `SESSION_INVALID`. |
 | ORG-T-04 | Hash cocok: `secret` baru dibuat, hash lama dipindah ke `previous_token_hash`, `refresh_token_hash`, `rotated_at`, dan `last_used_at` diperbarui, access token baru diterbitkan. User nonaktif ditolak seperti ORG-T-02. |
 | ORG-T-05 | Refresh dan logout menolak request yang header `Origin`-nya tidak ada di `HTTP_ALLOWED_ORIGINS` dengan 403 `ORIGIN_NOT_ALLOWED` (NFR-CORE-ORG-004). |
-| ORG-T-06 | Mencabut sesi (logout, logout semua, ganti password, reset, nonaktif, ubah identifier) mengisi `revoked_at` dan `revoked_reason`. Access token yang sudah terbit tetap berlaku sampai `exp`, kecuali user dinonaktifkan: `AccessResolver` langsung menolaknya (bagian 8.3). |
+| ORG-T-07 | `POST /auth/logout` mencari sesi dari `session_id` di cookie: `secret` cocok dengan hash sekarang (atau hash sebelumnya dalam masa 30 detik) mencabut sesi dengan `logout`; tidak cocok mencabut sesi dengan `token_reuse` (pemilik sah yang memegang token lama tetap mematikan sesi penyerang). Selalu 200 dan selalu menghapus cookie. |
+| ORG-T-08 | Klien yang mendapat `REFRESH_SUPERSEDED` mengulang refresh **sekali**; bila mendapat `REFRESH_SUPERSEDED` lagi atau `SESSION_INVALID`, klien menampilkan halaman login. Klien web menjalankan refresh single-flight (satu refresh berjalan per tab). |
+| ORG-T-06 | Mencabut sesi (logout, logout semua, ganti password, reset, nonaktif, ubah identifier) mengisi `revoked_at` dan `revoked_reason`. Access token milik sesi yang dicabut langsung ditolak, karena `AccessResolver` juga memeriksa sesi `sid` (bagian 8.3). |
 
 ### 7.4 Login gagal, penguncian, dan waktu respons
 
-- Kunci limiter (`pkg/limiter.RateLimiter`, implementasi memori): `user:<user_id>` bila identifier dikenali, selain itu `identifier:<identifier ternormalisasi>`. Dengan begitu email dan username milik user yang sama berbagi hitungan.
-- Urutan: cek kunci; bila terkunci, catat `locked` dan balas 423 `ACCOUNT_LOCKED` dengan `details.locked_until` tanpa memeriksa password (BR-CORE-ORG-004). Bila tidak terkunci, cari user, verifikasi password, lalu catat hasilnya.
-- Identifier tidak dikenal tetap menjalankan `password.Compare` terhadap hash dummy yang dibuat sekali saat start, supaya waktunya setara (NFR-CORE-ORG-003).
-- Tidak dikenal, password salah, dan user nonaktif dibalas sama: 401 `INVALID_CREDENTIALS`, pesan "Email/username atau password salah" (BR-CORE-ORG-007). Alasan sebenarnya hanya di `login_attempts.failure_reason`.
-- Login berhasil memanggil `limiter.Reset`.
-- Limiter memori berlaku per proses API; risikonya sudah dicatat di PRD Office area (satu instance API di fase 1).
+Urutan `PasswordLogin.Login`:
+
+1. Normalisasi identifier, lalu cari user (email bila memuat `@`, selain itu username). User boleh tidak ditemukan.
+2. Kunci limiter: `user:<user_id>` bila user ditemukan, selain itu `identifier:<identifier>`. Email dan username milik user yang sama berbagi hitungan.
+3. Cek kunci IP (`ip:<ip>`) dan kunci identitas. Terkunci: catat `locked`, balas 423 `ACCOUNT_LOCKED` dengan `details.locked_until`, tanpa memeriksa password (BR-CORE-ORG-004).
+4. Verifikasi password; user tidak ditemukan tetap menjalankan `password.Compare` terhadap hash dummy yang dibuat sekali saat start, supaya waktunya setara (NFR-CORE-ORG-003).
+5. Gagal (tidak dikenal, password salah, atau nonaktif): `RecordFailedAttempt` untuk kunci identitas (`AUTH_LOCKOUT_MAX_ATTEMPTS`) dan kunci IP (`AUTH_IP_MAX_FAILURES`), catat `login_attempts`, balas 401 `INVALID_CREDENTIALS` dengan pesan "Email/username atau password salah" (BR-CORE-ORG-007).
+6. Berhasil: `Reset` kunci identitas (kunci IP tidak di-reset), lalu ORG-T-01.
+
+Limiter memori (`pkg/limiter.MemoryRateLimiter`) diperluas di #69: entri yang kuncinya sudah lewat dan tidak gagal lagi selama `AUTH_LOCKOUT_DURATION` dibersihkan berkala, dan jumlah entri dibatasi (entri tertua dibuang lebih dulu), supaya identifier acak tidak menghabiskan memori. Limiter berlaku per proses API; satu instance API di fase 1 (risiko di PRD Office area).
+
+`PUT /auth/password` dengan password lama salah memakai kunci `user:<user_id>` yang sama: dihitung sebagai gagal, dan saat terkunci dibalas 423 `ACCOUNT_LOCKED`.
 
 ### 7.5 Provider login
 
@@ -470,15 +494,16 @@ Rule `go-authentication.md` bagian 5 disesuaikan dengan signature ini.
 
 ### 8.3 `AccessResolver` dan cache
 
-- Implementasi `modules/org/usecase/access` membaca status user, `must_change_password`, role aktif user (`user_roles` dengan `outlet_id IS NULL` atau sama dengan `Subject.OutletID`, role `status = 'active'`), lalu permission role itu. Role `owner` mengisi `IsOwner = true`.
-- Cache memori per proses, kunci `company_id:user_id:outlet_id`, umur maksimal `AUTH_ACCESS_CACHE_TTL`.
-- Invalidasi segera saat: user diubah, dinonaktifkan, diaktifkan, direset password, atau ganti password (hapus kunci user itu); penugasan role user berubah (hapus kunci user itu); permission atau status role berubah (hapus seluruh cache company itu). Dengan begitu penonaktifan berlaku pada request berikutnya, bukan menunggu token habis.
-- Invalidasi dipanggil usecase **setelah** transaksi commit.
+- Implementasi `modules/org/usecase/access` membaca: sesi `Subject.SessionID` (harus aktif, bagian 5.5), status user, `must_change_password`, role aktif user (`user_roles` dengan `outlet_id IS NULL` atau sama dengan `Subject.OutletID`, role `status = 'active'`), lalu permission role itu. Role `owner` mengisi `IsOwner = true`. Sesi tidak aktif menghasilkan `Active = false`, sehingga access token sesi yang dicabut langsung ditolak.
+- Cache memori per proses, kunci `company_id:user_id:session_id:outlet_id`, umur maksimal `AUTH_ACCESS_CACHE_TTL`.
+- **Generasi** mencegah data basi ditulis ulang: cache menyimpan penghitung generasi per user dan per company. `Resolve` mencatat kedua generasi sebelum membaca database, dan hanya menyimpan hasil bila keduanya belum berubah setelah membaca. Invalidasi menaikkan generasi lalu menghapus entri.
+- Invalidasi per user: user diubah, dinonaktifkan, diaktifkan, direset password, ganti password, penugasan role berubah, atau sesinya dicabut. Invalidasi per company: permission atau status role berubah.
+- Invalidasi dipanggil usecase **setelah** transaksi commit. Kombinasi generasi dan invalidasi setelah commit menjamin request berikutnya membaca data baru.
 - Satu instance API di fase 1; TTL membatasi data basi bila kelak lebih dari satu instance (sama dengan risiko limiter).
 
 ### 8.4 Pemasangan
 
-`org.Register` memasang `middleware.CORS(cfg.HTTP.AllowedOrigins)` di `app.HTTP` sekali, membuat `*middleware.Guard`, mendaftarkannya ke `app.Services` (bagian 9.1), lalu memasang route per fitur di `app.API`. Modul lain memakai guard yang sama:
+`org.Register` memuat `*jwt.Manager` dengan `authkeys.Load`, mendaftarkannya ke `app.Services`, memasang `middleware.CORS(cfg.HTTP.AllowedOrigins)` di `app.HTTP` sekali, membuat `*middleware.Guard`, mendaftarkannya ke `app.Services` (bagian 9.1), lalu memasang route per fitur di `app.API`. Modul lain memakai guard yang sama:
 
 ```go
 guard, err := platform.Resolve[*middleware.Guard](app.Services)
@@ -509,7 +534,7 @@ func Resolve[T any](s *Services) (T, error)
 var ErrServiceNotFound = errors.New("platform: service not registered")
 ```
 
-`platform.App` dan `platform.Worker` mendapat field `Services *Services`, dibuat oleh `NewApp` dan `NewWorker`.
+`platform.App` dan `platform.Worker` mendapat field `Services *Services`, dibuat oleh `NewApp` dan `NewWorker`. Rule `go-architecture.md` bagian 1 dan 3 mencatat registry ini sebagai cara resmi modul membaca layanan modul lain.
 
 ### 9.2 Query interface publik (`modules/org/domain/queries.go`)
 
@@ -584,11 +609,16 @@ type SetupResult struct {
 
 var ErrAlreadySetUp = errors.New("org: system already has users")
 
-// RunSetup berjalan dalam satu transaksi: menolak bila org.users sudah berisi baris
+// RunSetup berjalan dalam satu transaksi yang diawali pg_advisory_xact_lock(hashtext('org.setup')): menolak bila org.users sudah berisi baris
 // (ErrAlreadySetUp, tanpa perubahan); membuat company, satu lokasi, role bawaan dari
 // opts.BuiltinRoles beserta role_permissions dari builtin_role_permissions, dan owner
 // dengan password sementara serta must_change_password = true; menulis audit org.system.setup.
 func RunSetup(ctx context.Context, db *gorm.DB, opts Options, in SetupInput) (SetupResult, error)
+
+// ReconcileBuiltinRoles membuat role bawaan di opts.BuiltinRoles yang belum ada untuk company,
+// beserta grant bawaannya, tanpa mengubah role yang sudah ada. Idempoten; dijalankan
+// `cmd/setup --reconcile` setelah deploy yang menambah role bawaan baru.
+func ReconcileBuiltinRoles(ctx context.Context, db *gorm.DB, opts Options) (created []string, err error)
 ```
 
 ```go
@@ -625,7 +655,7 @@ func RegisterConsumers(w *platform.Worker) error
 
 ## 13. API
 
-Base path `/api/v1`. Envelope, error, dan pagination mengikuti `api-spec/common.yaml` dan `pkg/response`. Detail request dan response ada di `api-spec/modules/org.yaml`.
+Base path `/api/v1`. Envelope, error, dan pagination mengikuti `api-spec/common.yaml` dan `pkg/response`. Detail request dan response ada di `api-spec/modules/org/` (`auth.yaml`, `users.yaml`, `roles.yaml`, `company.yaml`, `shared.yaml`).
 
 | Method dan path | Permission | Task | FR |
 |---|---|---|---|
@@ -671,9 +701,20 @@ Catatan:
 - Nama company untuk header aplikasi (CMP-009) ada di `GET /auth/me`; nama gudang dari `GET /locations/lookup`.
 - `PUT` memakai field `version`; versi tidak cocok: 409 `CONFLICT_STALE`.
 - Route statis didaftarkan sebelum route berparameter (`/users/lookup` sebelum `/users/{id}`, rule `rbac-lookup.md`).
-- Lookup hanya berisi field yang diizinkan (`id`, `name`, dan `username` untuk user; `code`, `type` untuk lokasi), hanya data aktif, dengan `search` dan pagination.
+- Lookup hanya berisi field yang diizinkan (`id` dan `name` untuk user, NFR-CORE-ORG-006; `code` dan `type` untuk lokasi), hanya data aktif, dengan `search` dan pagination.
+- `role_ids` dan `permission_codes` yang tidak ada atau nonaktif ditolak 422 `VALIDATION_ERROR` sebelum menulis. Pelanggaran unique constraint dipetakan lewat nama constraint ke `USERNAME_TAKEN`, `EMAIL_TAKEN`, `ROLE_NAME_TAKEN`, atau `LOCATION_CODE_TAKEN`, tidak pernah menjadi 500.
+- Daftar user memuat role semua user di satu halaman dengan satu query (`WHERE user_id = ANY(?)`), tanpa N+1.
 
-### 13.1 Kode error modul `org`
+### 13.1 Aturan konkurensi
+
+| ID | Aturan |
+|---|---|
+| ORG-C-01 | Setiap operasi yang bisa mengurangi jumlah owner aktif (nonaktifkan user, lepas role Owner) atau menyentuh user pemegang role Owner diawali `SELECT ... FROM org.roles WHERE company_id = ? AND code = 'owner' FOR UPDATE`, sehingga operasi seperti itu berjalan bergantian dan pengecekan "owner aktif terakhir" (BR-CORE-ORG-016) tidak bisa balapan. |
+| ORG-C-02 | Menonaktifkan role mengunci baris role itu `FOR UPDATE`; menugaskan role ke user mengunci role yang ditugaskan `FOR SHARE` dan memeriksa statusnya di dalam transaksi. Dengan begitu `ROLE_IN_USE` dan penugasan role nonaktif tidak bisa lolos bersamaan. |
+| ORG-C-03 | Refresh dan logout mengunci baris sesi `FOR UPDATE` (ORG-T-02, ORG-T-07). |
+| ORG-C-04 | Update dengan `version` memakai `UPDATE ... WHERE id = ? AND version = ?`; 0 baris = `CONFLICT_STALE`. |
+
+### 13.2 Kode error modul `org`
 
 | Kode | Status | Dipakai untuk |
 |---|---|---|
@@ -691,10 +732,9 @@ Catatan:
 | `LOCATION_CODE_TAKEN` | 409 | BR-CORE-ORG-027 |
 | `CANNOT_DEACTIVATE_SELF` | 409 | BR-CORE-ORG-015 |
 | `LAST_OWNER` | 409 | BR-CORE-ORG-016 |
-| `OWNER_ONLY` | 403 | BR-CORE-ORG-017, 022, 024 |
+| `OWNER_ONLY` | 403 | BR-CORE-ORG-017 (semua perubahan pada user pemegang role Owner, K11), 022, 024 (kode dengan `owner_only_grant` yang ditambah atau dilepas dari role) |
 | `BUILTIN_ROLE_PROTECTED` | 409 | Ubah nama, deskripsi, atau status role bawaan; ubah permission Owner atau Admin (BR-CORE-ORG-022) |
 | `ROLE_IN_USE` | 409 | Nonaktifkan role yang dipegang user aktif (BR-CORE-ORG-023) |
-| `ROLE_INACTIVE` | 422 | Menugaskan role nonaktif ke user |
 | `TAX_NOT_CONFIGURED` | 409 | Bagian 11 |
 | `UNAUTHENTICATED`, `PASSWORD_CHANGE_REQUIRED`, `FORBIDDEN`, `ORIGIN_NOT_ALLOWED` | 401, 403 | Bagian 8.2 |
 
@@ -703,6 +743,15 @@ Sentinel error di `modules/org/domain/errors.go` dipetakan ke kode di atas oleh 
 ## 14. Audit
 
 Semua lewat `platform/audit.Recorder` dalam transaksi yang sama. Field sensitif (hash, password sementara, token) tidak pernah masuk `Before`/`After`.
+
+`Recorder` mengambil company dan pelaku dari context (`platform.md` bagian 7.2). Operasi yang tidak lewat middleware `Auth` memasang scope sendiri dengan `contextutil.WithScope` sebelum menulis audit:
+
+| Operasi | `CompanyID` | `UserID` (pelaku) |
+|---|---|---|
+| Login berhasil | Company sistem | User yang login |
+| Refresh: `token_reuse` | Company sesi | Pemilik sesi |
+| Logout lewat cookie | Company sesi | Pemilik sesi |
+| Setup dan rekonsiliasi role | Company yang dibuat atau yang ada | Kosong (proses sistem) |
 
 | `action` | `entity_type` | Kapan |
 |---|---|---|
@@ -735,24 +784,24 @@ Dibangun developer cafe (ADR-0014) tanpa mengubah perilaku sistem warehouse:
 
 | Task | File utama (relatif `packages/go-core/` kecuali disebut lain) | Isi |
 |---|---|---|
-| #67 kerangka | `migrations/org/*` (3 file), `modules/org/domain/*`, `modules/org/infrastructure/*` (model dan repository semua tabel), `modules/org/module.go` (`Options`, `Register` kosong yang memasang CORS dan registry), `platform/services.go` (+ field `Services` di App dan Worker), `platform/config` (bagian 4), `apps/warehouse-api/internal/bootstrap/modules.go`, `.env.example`, `.gitignore` (`.secrets/`), `platform.md` bagian 3 dan 9 | Migration dan seed bagian 5; repository; registry; config auth |
-| #68 setup | `modules/org/setup.go`, `modules/org/usecase/setup/*`, `apps/warehouse-api/cmd/setup/main.go` | Bagian 10 |
-| #69 login | `modules/org/usecase/auth/{login,refresh,logout,session_starter}.go`, `modules/org/delivery/auth_routes.go`, `auth_handler.go`, `auth_dto.go`, route JWKS | Bagian 7, endpoint #69 di bagian 13 |
-| #70 middleware | `platform/middleware/*`, `modules/org/usecase/access/*`, pendaftaran `*middleware.Guard` di `modules/org/module.go` | Bagian 8 |
+| #67 kerangka | `migrations/org/*` (3 file), `modules/org/domain/*` (termasuk `queries.go`), `modules/org/infrastructure/*` (model, repository semua tabel, dan reader `CompanyReader`, `LocationReader`, `UserReader`), `platform/services.go` (+ field `Services` di App dan Worker), `platform/config` (bagian 4), `platform/authkeys`, `platform/middleware` bagian dasar (`Subject`, `Access`, `AccessResolver`, `CORS`, `RequireOrigin`, `SubjectFrom`, `AccessFrom`; tanpa `Auth`, `RequirePermission`, dan `Guard`), `modules/org/module.go` (`Options`, struct `deps` yang membangun repository, reader, dan `*jwt.Manager`; `Register` memasang CORS, mendaftarkan reader dan `*jwt.Manager` ke registry, lalu memanggil `delivery.Routes`), `modules/org/delivery/routes.go` (kosong), `apps/warehouse-api/internal/bootstrap/modules.go`, `.env.example`, `.gitignore` (`.secrets/`), `platform.md` bagian 3, 4, dan 9 | Fondasi yang dipakai semua task sesudahnya |
+| #68 setup | `modules/org/setup.go`, `modules/org/usecase/setup/*`, `apps/warehouse-api/cmd/setup/main.go` (termasuk `--reconcile`) | Bagian 10 |
+| #69 login | `modules/org/usecase/auth/{login,refresh,logout,session_starter}.go`, `pkg/limiter` (pembersihan dan batas entri), `modules/org/delivery/auth_routes.go`, `auth_handler.go`, `auth_dto.go`, route JWKS, satu baris di `delivery/routes.go` | Bagian 7, endpoint #69 di bagian 13. Memakai `RequireOrigin` dan `CompanyReader.Default` dari #67 |
+| #70 middleware | `platform/middleware/{auth,permission,guard}.go`, `modules/org/usecase/access/*`, di `module.go`: membuat resolver dan `*middleware.Guard`, mengisi `deps.Guard`, dan mendaftarkannya ke registry | Bagian 8 |
 | #71 profil dan sesi | `modules/org/usecase/auth/{me,password,sessions,profile,logout_all}.go`, tambahan di `auth_routes.go` dan `auth_handler.go` | Endpoint #71 (termasuk logout semua, karena butuh middleware `Auth` dari #70) |
 | #72 user | `modules/org/usecase/user/*`, `delivery/user_routes.go`, `user_handler.go`, `user_dto.go`, `domain/events.go` | Endpoint #72, event bagian 12 |
 | #73 role | `modules/org/usecase/role/*`, `delivery/role_routes.go`, `role_handler.go`, `role_dto.go` | Endpoint #73 |
-| #74 company | `modules/org/usecase/company/*`, `delivery/company_routes.go`, `company_handler.go`, `company_dto.go`, `infrastructure/*_reader.go` | Endpoint #74, query interface bagian 9.2, bagian 11 |
+| #74 company | `modules/org/usecase/company/*`, `delivery/company_routes.go`, `company_handler.go`, `company_dto.go` | Endpoint #74, bagian 11. Reader dari #67 dipakai ulang |
 | #75 riwayat login | `modules/org/usecase/loginhistory/*`, `delivery/login_history_routes.go`, handler, DTO | Endpoint #75 |
 | #76 smoke | `apps/warehouse-api/internal/smoke/phase0_test.go` (atau `cmd/api` test), `apps/warehouse-api/AGENTS.md` | Fase 0 warehouse (ADR-0014) |
 
-`delivery/routes.go` dibuat #69 (route pertama) dan hanya berisi pemanggilan `register<Fitur>Routes`; task lain menambah satu baris di sana.
+`delivery/routes.go` dibuat #67 dan hanya berisi pemanggilan `register<Fitur>Routes(api, deps)`; setiap task menambah satu baris di sana. Setiap file route membangun usecase fiturnya sendiri dari `deps`, sehingga `module.go` hanya diubah #67 dan #70. Task yang memakai `deps.Guard` (#71 sampai #75) sudah di-block oleh #70.
 
 ## 17. Test
 
 - Mengikuti `platform.md` bagian 11: unit test dengan `testify`, test integrasi membaca `TEST_DATABASE_URL` dan `t.Skip` bila kosong, setiap test memakai database atau schema terisolasi.
 - Usecase diuji dengan repository mock; aturan BR diuji satu per satu dengan nama test yang menyebut ID-nya (misalnya `TestDeactivate_LastOwner_BRCOREORG016`).
-- Wajib ada: rotasi refresh dan deteksi pemakaian ulang (ORG-T-03), refresh paralel dengan token yang sama (satu berhasil, yang lain `REFRESH_SUPERSEDED`, sesi tetap aktif), token lama dipakai setelah 30 detik (sesi dicabut), penguncian dan reset, waktu respons login gagal tidak bergantung pada ada tidaknya identifier (perbandingan kasar, bukan benchmark), invalidasi cache `AccessResolver`, `CONFLICT_STALE`, dan event `org.user_deactivated` ikut rollback bila transaksi gagal.
+- Wajib ada: dua penonaktifan owner bersamaan menyisakan satu owner (ORG-C-01, transaksi paralel), penonaktifan role dan penugasannya bersamaan (ORG-C-02), resolver tidak menyimpan hasil basi saat invalidasi terjadi di tengah pembacaan (generasi, bagian 8.3), limiter membersihkan entri lama, logout dengan token lama mencabut sesi (ORG-T-07), audit login tertulis tanpa middleware (bagian 14), rotasi refresh dan deteksi pemakaian ulang (ORG-T-03), refresh paralel dengan token yang sama (satu berhasil, yang lain `REFRESH_SUPERSEDED`, sesi tetap aktif), token lama dipakai setelah 30 detik (sesi dicabut), penguncian dan reset, waktu respons login gagal tidak bergantung pada ada tidaknya identifier (perbandingan kasar, bukan benchmark), invalidasi cache `AccessResolver`, `CONFLICT_STALE`, dan event `org.user_deactivated` ikut rollback bila transaksi gagal.
 - Token test dibuat dengan `pkg/jwt.GenerateRSAKeyPair`; tidak ada file kunci di repo.
 
 ## 18. Pertanyaan Terbuka

@@ -51,7 +51,7 @@ Skip a layer that has nothing to do rather than scaffolding it empty.
 
 **System apps are thin.** They contain only processes (`cmd/`), system configuration, and the module list. No business logic, repositories, or handlers in a system app. A system that does not use a module does not import it, so it is not compiled in.
 
-**Each module registers itself** in `modules/<module>/module.go` (`func Register(app *platform.App) error`, `func RegisterConsumers(w *platform.Worker) error`). A system app's `internal/bootstrap/modules.go` only calls the register functions of its modules, in order (`org` first). Adding a module to one system never edits another module's wiring, which keeps parallel work conflict-free.
+**Each module registers itself** in `modules/<module>/module.go` (`func Register(app *platform.App) error`, `func RegisterConsumers(w *platform.Worker) error`; `org` alone takes per-system options, `org.Register(app, opts org.Options)`, see `docs/architecture/modules/org-contract.md` section 10). A system app's `internal/bootstrap/modules.go` only calls the register functions of its modules, in order (`org` first). Adding a module to one system never edits another module's wiring, which keeps parallel work conflict-free.
 
 **Boundaries inside `go-core`** (enforced by `depguard` in CI): `pkg/` imports neither `platform/` nor `modules/`; `platform/` does not import `modules/`; modules import each other only through `domain` packages (section 3).
 
@@ -69,7 +69,7 @@ Skip a layer that has nothing to do rather than scaffolding it empty.
 ## 3. Module Boundaries
 - A module **never** reads or writes another module's tables, and **never** uses GORM `Preload()`/associations across modules.
 - Each module owns a PostgreSQL schema: `sales.*`, `catalog.*`, `inventory.*`, `procurement.*`, `distribution.*`, `finance.*`, `hr.*`, `org.*`. Cross-schema foreign keys are not used, except references to `org` (company, outlet, user).
-- **Reading another module's data:** inject that module's repository interface (or a read-only query interface it exposes) into the usecase. Define a minimal summary type in the consuming module (`OrderWithCashier{*Order, Cashier *UserSummary}`) and batch-fetch with `GetByIDs` for lists.
+- **Reading another module's data:** inject that module's read-only query interface (declared in its `domain` package) into the usecase. The providing module registers the implementation in the typed service registry (`platform.Provide` on `app.Services` / `w.Services`), and the consumer gets it with `platform.Resolve[otherdomain.Reader](app.Services)` in its `Register`; modules registered earlier (`org` first) provide for later ones. Define a minimal summary type in the consuming module (`OrderWithCashier{*Order, Cashier *UserSummary}`) and batch-fetch with `GetByIDs` for lists.
 - **Changing another module's data:** never synchronously. Publish an event through the outbox; the owning module reacts. See `go-events-outbox.md`.
 - Imports between modules go through `domain` packages only, never `infrastructure` or `delivery`. This is enforced by an import linter in CI.
 

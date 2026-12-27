@@ -20,7 +20,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
-| 0.2 | 2026-12-27 | Developer warehouse | Username wajib, email opsional (BR-CORE-ORG-001, 011; keputusan epic #64) |
+| 0.2 | 2026-12-27 | Developer warehouse | Username wajib, email opsional (BR-CORE-ORG-001, 011; keputusan epic #64); perubahan pada akun Owner khusus Owner (BR-CORE-ORG-017); lookup tanpa username |
 
 ---
 
@@ -108,6 +108,7 @@ Mengikuti [spek modul `org`](../../../../../architecture/modules/org.md) bagian 
 | Nonaktifkan dan aktifkan kembali | `org.user.manage` | ❌ | ✅ | ✅ |
 | Reset password user lain | `org.user.reset_password` | ❌ | ✅ | ✅ |
 | Beri atau lepas role Owner | (khusus role Owner) | ❌ | ❌ | ✅ |
+| Ubah, nonaktifkan, aktifkan kembali, atau reset password user pemegang role Owner | (khusus role Owner) | ❌ | ❌ | ✅ |
 | Ubah nama tampilan sendiri | (login) | ✅ | ✅ | ✅ |
 | Lookup user | (login) | ✅ | ✅ | ✅ |
 
@@ -150,7 +151,7 @@ Tidak ada.
 - [ ] Reset password oleh admin memutus semua sesi user dan memaksa ganti password.
 - [ ] User nonaktif tidak bisa login dan sesinya terputus.
 - [ ] Username atau email duplikat ditolak, termasuk terhadap user nonaktif.
-- [ ] Owner terakhir tidak bisa dinonaktifkan, dan admin tidak bisa memberi role Owner.
+- [ ] Owner terakhir tidak bisa dinonaktifkan, admin tidak bisa memberi role Owner, dan admin tidak bisa mengubah atau mereset akun Owner.
 - [ ] Semua perubahan user tercatat di audit.
 
 ## 15. Dependensi dan Risiko
