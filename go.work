@@ -1,3 +1,6 @@
 go 1.26.5
 
-use ./packages/go-core
+use (
+	./apps/warehouse-api
+	./packages/go-core
+)
