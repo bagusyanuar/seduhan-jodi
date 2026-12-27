@@ -36,7 +36,6 @@ type outboxRow struct {
 	AggregateID   string     `gorm:"column:aggregate_id;type:uuid;not null"`
 	Payload       string     `gorm:"column:payload;type:jsonb;not null"`
 	OccurredAt    time.Time  `gorm:"column:occurred_at;type:timestamptz;not null"`
-	CreatedAt     time.Time  `gorm:"column:created_at;type:timestamptz;autoCreateTime"`
 	PublishedAt   *time.Time `gorm:"column:published_at;type:timestamptz"`
 }
 

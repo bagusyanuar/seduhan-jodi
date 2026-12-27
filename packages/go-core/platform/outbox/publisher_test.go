@@ -224,3 +224,37 @@ func TestPublish_LargeBatchChunks(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(totalEvents), count)
 }
+
+func TestPublish_CreatedAtFromDatabase(t *testing.T) {
+	db, txMgr := openMigratedDB(t)
+	pub := outbox.NewPublisher(db)
+
+	ev1 := validTestEvent(t)
+	ev2 := validTestEvent(t)
+	ev3 := validTestEvent(t)
+	cleanupOutboxRows(t, db, ev1.ID, ev2.ID, ev3.ID)
+
+	ctx := context.Background()
+	err := txMgr.Execute(ctx, func(txCtx context.Context) error {
+		return pub.Publish(txCtx, ev1, ev2, ev3)
+	})
+	require.NoError(t, err)
+
+	type row struct {
+		ID        string    `gorm:"column:id"`
+		CreatedAt time.Time `gorm:"column:created_at"`
+	}
+	var rows []row
+	err = db.WithContext(ctx).
+		Raw("SELECT id, created_at FROM platform.outbox WHERE id IN ? ORDER BY created_at ASC, id ASC", []string{ev1.ID, ev2.ID, ev3.ID}).
+		Scan(&rows).Error
+	require.NoError(t, err)
+	require.Len(t, rows, 3)
+
+	gotIDs := make([]string, len(rows))
+	for i, r := range rows {
+		assert.False(t, r.CreatedAt.IsZero())
+		gotIDs[i] = r.ID
+	}
+	assert.Equal(t, []string{ev1.ID, ev2.ID, ev3.ID}, gotIDs)
+}
