@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-28 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -16,6 +16,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-28 | Developer warehouse | Draft awal (issue #81): package, versi library, token, API komponen, API `web-core`, alur refresh, DTO dan contract check, hasil spike, `apps/warehouse`, test, CI, pemetaan task #82 sampai #91 |
+| 0.2 | 2026-12-28 | Developer warehouse | Perbaikan review PR #92: DTO tanpa transform (tanggal tetap string, diubah di mapper), `safeRedirectTarget` berbasis `URL` dan same-origin, satu jalur refresh (`TokenRefresher`) dengan Web Locks lintas tab, perilaku `init()` saat error, project `contract`, urutan CI dan path filter, input Turborepo `api-spec/**`, `cn` dengan `extendTailwindMerge`, token oklch ter-resolve dan palet bawaan Tailwind dimatikan, syarat cookie dan CORS |
 
 ---
 
@@ -36,8 +37,8 @@ Aturan umum (Svelte 5, SPA, layer fitur, token, state) tetap di rule `.agents/ru
 | K5 | Komponen overlay membungkus `bits-ui`; tampilan dan API milik `@seduhan/ui`. |
 | K6 | Mode gelap lewat atribut `data-theme` di `<html>`; nilai gelap menimpa variabel CSS role, jadi komponen tidak memakai pasangan `dark:`. |
 | K7 | Access token hanya disimpan di memori. Saat aplikasi dibuka, sesi dipulihkan lewat `POST /auth/refresh` (cookie), lalu `GET /auth/me`. |
-| K8 | Refresh token single-flight per tab; `REFRESH_SUPERSEDED` diulang sekali; `SESSION_INVALID` atau `REFRESH_SUPERSEDED` kedua mengakhiri sesi (ORG-T-08). |
-| K9 | Contract check berjalan sebagai test Vitest di project `server` (`*.contract.spec.ts`), memakai spec yang sudah di-bundle per file oleh `@redocly/cli`. |
+| K8 | Refresh token single-flight per tab dan serial lintas tab dengan Web Locks API; `REFRESH_SUPERSEDED` diulang sekali; `SESSION_INVALID` atau `REFRESH_SUPERSEDED` kedua mengakhiri sesi (ORG-T-08). |
+| K9 | Contract check berjalan sebagai test Vitest di project `contract` (Node, hanya `*.contract.spec.ts`), memakai spec yang sudah di-bundle per file oleh `@redocly/cli`. |
 | K10 | TypeScript dikunci di 6.0.3, karena `typescript-eslint` 8.77 belum mendukung TypeScript 7. |
 | K11 | Storybook adalah playground komponen `@seduhan/ui`: controls, toggle tema, panel a11y, autodocs, dan `storybook build` di CI. Publish ke URL publik menunggu ADR hosting. |
 
@@ -116,14 +117,15 @@ Node 26 LTS (`.nvmrc`: `26`), `packageManager: pnpm@12.16.1`. Versi dikunci pers
 | `@redocly/cli` | 2.99.0 | root (bundle spec) |
 | `storybook`, `@storybook/sveltekit`, `@storybook/addon-themes`, `@storybook/addon-a11y`, `@storybook/addon-docs`, `@storybook/addon-vitest` | 11.1.1 | ui |
 | `@storybook/addon-svelte-csf` | 5.1.6 | ui (story `*.stories.svelte`) |
-| `vitest`, `@vitest/browser-playwright` | 5.1.2 | semua package |
+| `vitest`, `@vitest/browser`, `@vitest/browser-playwright` | 5.1.2 | semua package |
+| `playwright` | 1.66.1 | ui, warehouse (browser untuk project `client` dan `storybook`) |
 | `vitest-browser-svelte` | 3.1.0 | ui, warehouse |
 | `@playwright/test` | 1.66.1 | warehouse (e2e) |
 | `turbo` | 2.11.17 | root |
 | `eslint`, `typescript-eslint`, `eslint-plugin-svelte` | 10.17.0, 8.77.0, 3.24.1 | config |
 | `prettier`, `prettier-plugin-svelte`, `prettier-plugin-tailwindcss` | 3.10.3, 4.2.0, 0.8.1 | config |
 
-Task Turborepo (#82): `build`, `check` (svelte-check atau `tsc --noEmit`), `lint`, `test` (Vitest semua project kecuali `contract`), `contract` (bagian 8), `storybook:build`, `e2e` (Playwright), `dev`. Root task `//#spec:bundle` menjalankan bundle spec (bagian 8.3).
+Task Turborepo (#82): `build`, `check` (svelte-check atau `tsc --noEmit`), `lint`, `test` (Vitest semua project kecuali `contract`), `contract` (bagian 8), `storybook:build`, `e2e` (Playwright), `dev`. Root task `//#spec:bundle` menjalankan bundle spec (bagian 8.3), dengan `inputs` `api-spec/**` dan `!api-spec/.bundled/**`, `outputs` `api-spec/.bundled/**`. Task `contract` memakai `dependsOn: ['//#spec:bundle']` dan `inputs` `$TURBO_DEFAULT$`, `$TURBO_ROOT$/api-spec/**`, `!$TURBO_ROOT$/api-spec/.bundled/**`, sehingga perubahan spec saja membatalkan cache.
 
 ## 5. Design Token
 
@@ -139,7 +141,8 @@ packages/design-tokens/
 ```
 
 - Build (`pnpm --filter @seduhan/design-tokens build`) menulis `packages/ui/src/theme.generated.css` dan `dist/tokens.json`. File hasil diawali komentar `/* Generated by @seduhan/design-tokens. Do not edit. */` dan **di-commit** (supaya `@seduhan/ui` bisa dipakai tanpa build), lalu CI mengecek file itu sama dengan hasil build ulang (`git diff --exit-code`).
-- `theme.generated.css` berisi dua blok: `@theme { ... }` dengan nilai terang dan semua token non-warna, lalu `[data-theme='dark'] { ... }` yang menimpa variabel warna role saja.
+- `theme.generated.css` berisi dua blok: `@theme { ... }` dengan nilai terang dan semua token non-warna, lalu `[data-theme='dark'] { ... }` yang menimpa variabel warna role saja. Nilai warna ditulis sebagai oklch yang sudah di-resolve (`outputReferences: false`), jadi primitive tidak ikut menjadi variabel.
+- Blok `@theme` diawali `--color-*: initial;`, sehingga palet bawaan Tailwind (`bg-white`, `text-slate-900`, dan sejenisnya) tidak menghasilkan utility. Kelas warna mentah gagal di build, bukan hanya dilarang di review (`svelte-tailwind.md` bagian 2).
 - `packages/ui/src/theme.css` (tulisan tangan): `@import 'tailwindcss';`, `@import './theme.generated.css';`, `@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));` (hanya untuk kasus pihak ketiga), `@source` ke `src/**/*.svelte`, font Inter, dan gaya dasar (`body` memakai `bg-canvas text-ink`, `color-scheme` per tema).
 
 ### 5.2 Primitive
@@ -210,6 +213,7 @@ Radius dan shadow memakai skala bawaan Tailwind v4 (`rounded-md` kontrol, `round
 ### 6.1 Konvensi
 
 - Satu folder per komponen: `src/components/<name>/` berisi `PascalCase.svelte`, `<name>.variants.ts` (cva), `<name>.types.ts` bila perlu, `index.ts`, `<Name>.stories.svelte`, dan test (`*.svelte.spec.ts` atau `*.spec.ts`). Logika murni di file `.ts` biasa (`svelte-testing.md` bagian 2).
+- `cn` (`src/utils/cn.ts`) = `clsx` + `extendTailwindMerge({ extend: { theme: { spacing: ['tight', 'cozy', 'loose', 'control-x', 'control-y', 'compact', 'surface'] } } })`. Tanpa ini `cn('p-surface', 'p-4')` mempertahankan keduanya dan override dari pemanggil kalah. Test `cn.spec.ts` wajib: `p-surface` + `p-4` = `p-4`, `px-control-x` + `px-2` = `px-2`, `gap-tight` + `gap-2` = `gap-2`, `text-sm` + `text-ink` tetap keduanya, `bg-canvas` + `bg-surface` = `bg-surface` (diverifikasi dengan tailwind-merge 3.7.3). Token spacing baru wajib ditambahkan ke daftar ini.
 - Semua komponen menerima `class` (digabung lewat `cn`) dan meneruskan atribut HTML lain (`...rest`). Event berupa prop (`onclick`), konten berupa snippet (`children`), sesuai `svelte-best-practices.md`.
 - Kelas hanya dari token (bagian 5). Setiap elemen interaktif: hover, active, `disabled:opacity-50 disabled:cursor-not-allowed`, dan `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`.
 - Teks bawaan komponen (label tombol tutup, "Tidak ada data", dan sejenisnya) dalam bahasa Indonesia dan bisa ditimpa lewat prop `labels`.
@@ -339,6 +343,9 @@ export function safeApiCall<T>(fn: () => Promise<T>): Promise<Result<T>>;
 ### 7.3 `createApiClient` dan alur refresh (#87)
 
 ```ts
+export interface TokenRefresher {            // satu-satunya jalur refresh (dipakai interceptor dan SessionStore.init)
+  refresh(): Promise<Result<AccessTokenDto>>;
+}
 export interface ApiClientOptions {
   baseURL: string;                         // VITE_API_BASE_URL, contoh http://localhost:8080/api/v1
   timeoutMs?: number;                      // default 15000
@@ -347,22 +354,23 @@ export interface ApiClientOptions {
   onSessionEnded: (reason: 'session_invalid' | 'refresh_superseded') => void;
   onPasswordChangeRequired?: () => void;   // 403 PASSWORD_CHANGE_REQUIRED
 }
-export interface ApiClient {
+export interface ApiClient extends TokenRefresher {
   readonly http: AxiosInstance;            // dipakai repository.impl
-  refresh(): Promise<Result<AccessTokenDto>>;  // POST /auth/refresh, single-flight
 }
 export function createApiClient(options: ApiClientOptions): ApiClient;
 ```
 
 - `withCredentials: true` untuk semua request, supaya cookie `refresh_token` (`Path=/api/v1/auth`) terkirim ke refresh dan logout. Header `Authorization: Bearer <token>` dipasang bila ada token.
-- Refresh hanya dicoba bila response 401 dengan `error.code === 'UNAUTHENTICATED'` dan path request **bukan** `/auth/login`, `/auth/refresh`, atau `/auth/logout`. Request asli diulang **sekali** setelah refresh berhasil (penanda internal `_retried`).
-- Single-flight: satu `Promise` refresh per instance client; request lain yang dapat 401 selama refresh berjalan menunggu promise yang sama.
+- Refresh hanya dicoba bila response 401 dengan `error.code === 'UNAUTHENTICATED'` dan path request **bukan** `/auth/login`, `/auth/refresh`, atau `/auth/logout`. Request asli diulang **sekali** (penanda internal `_retried`).
+- **Token sudah berganti**: setiap request mencatat token yang dipakainya. Bila request itu dapat 401 tetapi `getAccessToken()` sekarang sudah berbeda (refresh lain sudah selesai), request langsung diulang dengan token baru tanpa refresh.
+- **Single-flight dalam tab**: satu `Promise` refresh per instance client; request lain yang dapat 401 selama refresh berjalan menunggu promise yang sama.
+- **Serial lintas tab**: isi refresh dijalankan di dalam `navigator.locks.request('seduhan.auth.refresh', ...)` (Web Locks API). Tab lain menunggu sampai refresh tab pertama selesai dan cookie barunya sudah tersimpan, sehingga beberapa tab yang dibuka bersamaan merotasi cookie bergantian dan tidak saling membuat `REFRESH_SUPERSEDED`. Bila `navigator.locks` tidak ada, refresh berjalan tanpa kunci.
 - Respons refresh:
 
 | Respons | Tindakan |
 |---|---|
 | 200 | `setAccessToken(data.access_token)`, ulangi request yang menunggu |
-| 409 `REFRESH_SUPERSEDED` (pertama) | Ulangi `POST /auth/refresh` sekali, langsung (cookie terbaru sudah ditulis tab lain) |
+| 409 `REFRESH_SUPERSEDED` (pertama) | Tunggu 250 ms, lalu ulangi `POST /auth/refresh` sekali (masih di dalam kunci) |
 | 409 `REFRESH_SUPERSEDED` (kedua) | `setAccessToken(null)`, `onSessionEnded('refresh_superseded')` |
 | 401 `SESSION_INVALID` | `setAccessToken(null)`, `onSessionEnded('session_invalid')` |
 | 403 `ORIGIN_NOT_ALLOWED`, error jaringan, lainnya | Request yang menunggu gagal dengan error itu; sesi tidak diakhiri |
@@ -371,26 +379,33 @@ export function createApiClient(options: ApiClientOptions): ApiClient;
 sequenceDiagram
   participant P as Halaman
   participant C as apiClient
+  participant L as Web Lock
   participant A as Go API
   P->>C: GET /users
   C->>A: GET /users (Bearer lama)
   A-->>C: 401 UNAUTHENTICATED
+  C->>L: minta kunci seduhan.auth.refresh
+  L-->>C: kunci didapat
   C->>A: POST /auth/refresh (cookie)
   alt 200
     A-->>C: access_token baru
+    C->>L: lepas kunci
     C->>A: GET /users (Bearer baru)
     A-->>C: 200
     C-->>P: data
   else 409 REFRESH_SUPERSEDED
-    C->>A: POST /auth/refresh (sekali lagi)
+    C->>A: POST /auth/refresh (sekali lagi, setelah 250 ms)
     A-->>C: 200 atau gagal
   else 401 SESSION_INVALID
+    C->>L: lepas kunci
     C-->>P: UnauthorizedError
-    C->>P: onSessionEnded, ke halaman login
+    C->>P: onSessionEnded, aplikasi membuka halaman login
   end
 ```
 
-Catatan: tiap tab memegang access token sendiri. Logout di satu tab membuat tab lain gagal saat refresh berikutnya (`SESSION_INVALID`) lalu menampilkan login; sinkronisasi antar tab (BroadcastChannel) di luar fase ini.
+Persyaratan deployment: cookie refresh `SameSite=Strict`, jadi aplikasi web dan API harus berada di site yang sama (kontrak `org` K12), dan origin aplikasi harus ada di `HTTP_ALLOWED_ORIGINS` API (CORS dengan credentials, cek `Origin` di refresh dan logout). Development: `http://localhost:5173` (dev) dan `http://localhost:4173` (preview dan e2e) ditambahkan ke `HTTP_ALLOWED_ORIGINS` di `.env` API lokal.
+
+Catatan: tiap tab memegang access token sendiri. Logout di satu tab membuat tab lain gagal saat refresh berikutnya (`SESSION_INVALID`) lalu menampilkan login; sinkronisasi logout antar tab (BroadcastChannel) di luar fase ini.
 
 ### 7.4 Sesi (#88)
 
@@ -400,27 +415,39 @@ export interface SessionUser { id: string; name: string; username: string; email
 export interface SessionProfile { user: SessionUser; company: { id: string; name: string }; isOwner: boolean; permissions: ReadonlySet<string>; }
 
 export interface AuthRepository {               // implementasi real dan mock ada di fitur auth aplikasi
-  refresh(): Promise<Result<{ accessToken: string }>>;
-  getMe(): Promise<Result<SessionProfile>>;
-  logout(): Promise<Result<void>>;
+  getMe(): Promise<Result<SessionProfile>>;     // GET /auth/me
+  logout(): Promise<Result<void>>;              // POST /auth/logout
 }
 
 export class SessionStore {                     // session.store.svelte.ts
-  constructor(repository: AuthRepository);
+  constructor(deps: { refresher: TokenRefresher; repository: AuthRepository });
   readonly status: SessionStatus;               // $state
   readonly profile: SessionProfile | null;      // $state
+  readonly bootError: AppError | null;          // $state, error yang membuat init() tidak bisa memutuskan
   readonly accessToken: string | null;          // hanya di memori (K7)
-  init(): Promise<SessionStatus>;               // single-flight: refresh lalu getMe; gagal = anonymous
+  init(): Promise<SessionStatus>;               // lihat tabel di bawah
+  retryInit(): Promise<SessionStatus>;          // kosongkan bootError, jalankan init() lagi
   signIn(accessToken: string): Promise<Result<SessionProfile>>; // dipanggil fitur login setelah POST /auth/login
   signOut(): Promise<void>;                     // logout lalu bersihkan; selalu berakhir anonymous
-  end(): void;                                  // dipanggil onSessionEnded
+  end(): void;                                  // dipanggil dari onSessionEnded: token dan profil dihapus, status anonymous
   setAccessToken(token: string | null): void;
 }
-export function createSessionStore(repository: AuthRepository): SessionStore;
+export function createSessionStore(deps: { refresher: TokenRefresher; repository: AuthRepository }): SessionStore;
 ```
 
+`init()` adalah pemuatan profil saat aplikasi dibuka (yang di skill dan acceptance #88 disebut `getProfile()`):
+
+| Keadaan | Hasil |
+|---|---|
+| `status` bukan `unknown` | Langsung mengembalikan `status`, tanpa request (setelah `signIn`, `signOut`, atau `end`) |
+| Dipanggil lagi saat `init()` masih berjalan | Mengembalikan promise yang sama (single-flight) |
+| `refresher.refresh()` berhasil, lalu `getMe()` berhasil | `authenticated`, `profile` terisi |
+| Refresh gagal `SESSION_INVALID` atau `REFRESH_SUPERSEDED` kedua, atau `getMe()` gagal 401 | `anonymous` |
+| Error lain (jaringan, 5xx, `ORIGIN_NOT_ALLOWED`, `RESPONSE_SHAPE`) | `status` tetap `unknown`, `bootError` terisi. Layout menampilkan `EmptyState` dengan pesan error dan tombol "Coba lagi" (`retryInit()`), bukan halaman login |
+
 - `meDto` (`org/auth#Me`) dan `accessTokenDto` (`org/auth#AccessToken`) ada di `session/me.dto.ts` dan didaftarkan ke contract. Mapper `mapMeDtoToProfile` mengubah `permissions` menjadi `Set`.
-- Aplikasi membuat satu `SessionStore` dan satu `ApiClient` di `src/lib/shared/infrastructure/` dan menghubungkan `getAccessToken`, `setAccessToken`, dan `onSessionEnded` ke store.
+- **Wiring di aplikasi** (`src/lib/shared/infrastructure/api.ts`): `apiClient = createApiClient({ getAccessToken: () => session.accessToken, setAccessToken: (t) => session.setAccessToken(t), onSessionEnded, onPasswordChangeRequired })`, lalu `session = createSessionStore({ refresher: MOCK_FLAGS.auth ? mockRefresher : apiClient, repository: authRepository })`. Supaya tidak saling menunggu saat dibuat, `getAccessToken` dan `setAccessToken` membaca variabel `session` lewat closure yang diisi setelah keduanya dibuat.
+- **Navigasi** ada di aplikasi, bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` memanggil `session.end()` lalu `goto('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `goto('/account/password')` (halamannya dibuat epic #78). `signOut()` diikuti `goto('/login', { replaceState: true })` dan `queryClient.clear()`.
 
 ### 7.5 Guard (#88)
 
@@ -428,10 +455,21 @@ export function createSessionStore(repository: AuthRepository): SessionStore;
 export type GuardDecision = { allow: true } | { allow: false; redirect: string };
 export function requireAuth(session: SessionStore, url: URL): Promise<GuardDecision>;      // anonymous -> /login?redirectTo=<path+search>
 export function redirectIfAuthenticated(session: SessionStore, url: URL): Promise<GuardDecision>; // untuk /login
-export function safeRedirectTarget(value: string | null, fallback?: string): string;      // hanya path internal yang diawali '/', bukan '//'
+export function safeRedirectTarget(value: string | null, origin: string, fallback?: string): string; // fallback default '/'
 ```
 
-`+layout.ts` grup `(app)` memanggil `requireAuth` lalu `redirect(307, decision.redirect)`. Guard hanya UX; API tetap memeriksa izin.
+`safeRedirectTarget` mencegah open redirect. Langkahnya berurutan, dan kegagalan di langkah mana pun mengembalikan `fallback`:
+
+1. `value` kosong atau `null`.
+2. `value` memuat `\` atau karakter kontrol (kode 0 sampai 31 dan 127).
+3. `value` tidak diawali tepat satu `/` (ditolak: `//evil.com`, `https://evil.com`, `javascript:...`).
+4. `const url = new URL(value, origin)`; `url.origin !== origin` ditolak.
+5. `url.pathname` adalah `/login` (mencegah loop).
+6. Hasil: `url.pathname + url.search + url.hash`.
+
+Test wajib (project `server`): `/settings/users?page=2` lolos utuh; ditolak semua: `null`, `''`, `//evil.com`, `/\evil.com`, `/\t/evil.com`, `/\n/evil.com` (baris baru), `https://evil.com`, `javascript:alert(1)`, `/login?redirectTo=/x`.
+
+`+layout.ts` grup `(app)` memanggil `requireAuth` lalu `redirect(307, decision.redirect)`; status `unknown` dengan `bootError` dibiarkan lewat supaya layout bisa menampilkan tombol "Coba lagi". Guard hanya UX; API tetap memeriksa izin.
 
 ### 7.6 Permission dan navigasi (#88)
 
@@ -466,7 +504,8 @@ export function formatIdr(amount: number): string;     // rupiah utuh (pkg/money
 export function formatQuantity(value: string, maxFractionDigits?: number): string; // decimal string, tanpa parseFloat; default 4 digit, nol di belakang dibuang
 export function formatDateTime(value: Date, style?: 'date' | 'datetime'): string;  // Intl id-ID
 export const decimalStringSchema: z.ZodString;          // /^-?\d+(\.\d+)?$/
-export const dateTimeStringSchema: z.ZodType<Date>;     // z.iso.datetime({ offset: true }) lalu transform ke Date; gagal di batas
+export const dateTimeStringSchema: z.ZodString;          // z.iso.datetime({ offset: true }); tetap string, tanpa transform
+export function parseDateTime(value: string): Date;     // dipakai mapper; melempar bila tidak valid (sudah dijamin DTO)
 ```
 
 ## 8. DTO dan Contract Check (#84)
@@ -484,6 +523,7 @@ export const userListItemDto = defineDto('org/users#UserListItem', z.object({ ..
 - Referensi `'<file>#<Component>'`: `<file>` adalah path file spec tanpa `api-spec/modules/` dan tanpa `.yaml` (`org/users`, `inventory`), atau `common` untuk `api-spec/common.yaml`.
 - DTO mencerminkan komponen **utuh**: setiap field spec ada di DTO dan sebaliknya. Field opsional di spec (tidak ada di `required`) memakai `.optional()`; `nullable: true` memakai `.nullable()`.
 - Response endpoint yang dipakai aplikasi harus mereferensikan komponen bernama untuk `data` (atau `items` array-nya). Schema inline di path tidak bisa dipetakan; bila ada, spec diperbaiki dulu (`api-contract.md`).
+- DTO menggambarkan bentuk **wire**: tanpa `.transform()`, `.pipe()`, `.default()`, `.catch()`, atau `.preprocess()`. Konversi (tanggal ke `Date`, permission ke `Set`) dilakukan mapper. Selain menjaga arti DTO, `z.toJSONSchema()` melempar error untuk transform ("Transforms cannot be represented in JSON Schema"), jadi contract check akan gagal.
 - Request body juga punya DTO (`createUserRequestDto`, `defineDto('org/users#CreateUserRequest', ...)`) supaya mapper ke wire ikut dicek.
 
 ### 8.2 API contract
@@ -528,7 +568,7 @@ Schema Zod diubah dengan `z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'o
 | Tanpa tipe (`details` di `Error`) | Hanya cocok dengan `z.unknown()` |
 | Objek bebas (`type: object` tanpa properties) | Hanya cocok dengan `z.record(z.string(), z.unknown())` |
 | Diabaikan | `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, `default`, `description`, `example` (aturan validasi form ada di schema form, bukan DTO) |
-| Tidak didukung | `oneOf`, `anyOf` di spec, `discriminator`, `additionalProperties` bertipe, union di Zod selain `nullable`. Menghasilkan issue "pola belum didukung", tidak pernah lolos diam-diam |
+| Tidak didukung | `oneOf`, `anyOf` di spec, `discriminator`, `additionalProperties` bertipe, union di Zod selain `nullable`, transform di Zod (pengecualian dari `z.toJSONSchema` ditangkap dan dilaporkan sebagai issue DTO itu). Menghasilkan issue "pola belum didukung", tidak pernah lolos diam-diam |
 
 Pesan issue: `<dto> -> <spec>: <path>: <pesan>`, contoh `userListItemDto -> org/users#UserListItem: $.roles[].code: ada di spec, tidak ada di DTO`. DTO yang referensinya tidak ditemukan juga issue.
 
@@ -591,16 +631,16 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 
 ### 9.3 Login sementara (#90)
 
-- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori. `refresh()` gagal dengan `SESSION_INVALID` sampai user menekan "Masuk (mock)"; setelah itu mengembalikan token palsu. `getMe()` mengembalikan user mock dengan semua permission `org.*` di bagian 5.11 kontrak `org`.
+- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori, mengekspor `authRepositoryMock` (`AuthRepository`) dan `mockRefresher` (`TokenRefresher`). `mockRefresher.refresh()` gagal dengan `SESSION_INVALID` sampai user menekan "Masuk (mock)"; setelah itu mengembalikan token palsu. `getMe()` mengembalikan user mock dengan semua permission `org.*` di bagian 5.11 kontrak `org`.
 - `/login` berisi `Card` dengan judul "Masuk", paragraf "Layar login sebenarnya dibuat di epic #78." dan satu `Button variant="primary"` "Masuk (mock)". Setelah masuk, diarahkan ke `safeRedirectTarget(redirectTo)`.
-- `features/auth/infrastructure/auth.repository.impl.ts` sudah memakai endpoint nyata (`/auth/refresh`, `/auth/me`, `/auth/logout`) dengan DTO dari `web-core`, tetapi `MOCK_FLAGS.auth` tetap `true` sampai task INT AUT di epic #78.
+- `features/auth/infrastructure/auth.repository.impl.ts` sudah memakai endpoint nyata (`/auth/me`, `/auth/logout`; refresh lewat `apiClient`) dengan DTO dari `web-core`, tetapi `MOCK_FLAGS.auth` tetap `true` sampai task INT AUT di epic #78.
 
 ### 9.4 Fitur contoh daftar user (#91)
 
 | Bagian | Isi |
 |---|---|
 | Entity | `User { id, name, username, email: string \| null, status: 'active' \| 'inactive', mustChangePassword, lastLoginAt: Date \| null, roles: { id, code: string \| null, name }[] }` |
-| DTO | `userListItemDto` (`org/users#UserListItem`), `roleRefDto` (`org/users#RoleRef`) |
+| DTO | `userListItemDto` (`org/users#UserListItem`), `roleRefDto` (`org/users#RoleRef`); `last_login_at` memakai `dateTimeStringSchema.nullable().optional()` dan mapper memanggil `parseDateTime` |
 | Repository | `UserRepository.list(params: ListParams<'name' \| 'username' \| 'created_at' \| 'last_login_at'>, filters: { status?, roleId? }): Promise<Result<PaginatedResult<User>>>` ke `GET /users` |
 | Mock | 35 user seed yang lolos `userListItemDto.parse`, search pada nama, username, email; sort dan pagination sama dengan API; `mockDelay` |
 | Halaman | `/settings/users`, breadcrumb Pengaturan > User, toolbar (cari dengan debounce 300 ms, filter status), `DataTable` kolom Nama, Username, Email, Role, Status (`Badge`), Login terakhir; empat state (`interaction-states`); tombol Tambah belum ada (#78) |
@@ -624,12 +664,13 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 
 1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm format:check`.
-4. `pnpm turbo run lint check test build contract storybook:build`.
-5. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
-6. `pnpm exec playwright install --with-deps chromium` lalu `pnpm turbo run e2e` (#90).
+3. `pnpm exec playwright install --with-deps chromium` (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83).
+4. `pnpm format:check`.
+5. `pnpm turbo run lint check test build contract storybook:build`.
+6. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
+7. `pnpm turbo run e2e` (#90).
 
-Path filter, concurrency, dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
+Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/backoffice/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
 
 ## 12. Pemetaan ke Task
 
@@ -640,10 +681,10 @@ Path filter, concurrency, dan `permissions: contents: read` mengikuti `go.yml`; 
 | #84 contract | 7.2 (DTO envelope), 8 | |
 | #85 ui-base | 6.1, 6.2, 6.6 | |
 | #86 ui-overlay | 6.1, 6.3, 6.6 | |
-| #87 core-http | 7.1, 7.2, 7.3 | |
-| #88 core-session | 7.4 sampai 7.8 | |
+| #87 core-http | 7.1, 7.2, 7.3 | Termasuk Web Locks dan test multi-tab dengan fake lock |
+| #88 core-session | 7.4 sampai 7.8 | `getProfile()` di acceptance = `SessionStore.init()` |
 | #89 ui-table | 6.4, 6.6 | |
-| #90 shell | 5.5, 6.5, 9.1 sampai 9.3, 10, 11 langkah 6 | |
+| #90 shell | 5.5, 6.5, 7.4 (wiring dan navigasi), 9.1 sampai 9.3, 10, 11 langkah 7 | |
 | #91 sample | 9.4 | Task USR epic #78 melanjutkan fitur ini |
 
 ## 13. Pertanyaan Terbuka
@@ -651,5 +692,5 @@ Path filter, concurrency, dan `permissions: contents: read` mengikuti `go.yml`; 
 | # | Pertanyaan | Dampak | Sementara |
 |---|---|---|---|
 | WF-Q1 | Identitas brand (logo, warna utama) dari client (overview Q8, Q19) | Nilai `brand-*` dan logo di sidebar | Netral (K4), teks "Yuli" sebagai logo |
-| WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook | Lokal saja |
+| WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook. Aplikasi dan API wajib satu site karena cookie `SameSite=Strict` (bagian 7.3), dan origin aplikasi masuk `HTTP_ALLOWED_ORIGINS` | Lokal saja |
 | WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
