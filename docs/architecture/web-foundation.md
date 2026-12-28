@@ -1,0 +1,655 @@
+# Kontrak Fondasi Web: tooling, `@seduhan/ui`, `@seduhan/web-core`, dan `apps/warehouse`
+
+| | |
+|---|---|
+| **Paket** | `packages/config`, `packages/design-tokens`, `packages/ui`, `packages/web-core`, `apps/warehouse` |
+| **Kode ID** | `WEB-FOUNDATION` |
+| **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
+| **Status** | Draft |
+| **Versi** | 0.1 |
+| **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
+| **Terakhir diperbarui** | 2026-12-28 |
+| **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
+
+## Riwayat Perubahan
+
+| Versi | Tanggal | Penulis | Perubahan |
+|---|---|---|---|
+| 0.1 | 2026-12-28 | Developer warehouse | Draft awal (issue #81): package, versi library, token, API komponen, API `web-core`, alur refresh, DTO dan contract check, hasil spike, `apps/warehouse`, test, CI, pemetaan task #82 sampai #91 |
+
+---
+
+## 1. Tujuan Dokumen
+
+Dokumen ini adalah **kontrak teknis** fondasi semua aplikasi web. Task #82 sampai #91 epic WEB-FOUNDATION dibangun dari dokumen ini tanpa keputusan desain baru. Hal yang tidak tercakup ditanyakan ke tech lead, bukan diputuskan saat coding.
+
+Aturan umum (Svelte 5, SPA, layer fitur, token, state) tetap di rule `.agents/rules/svelte-*.md`, `design-system.md`, dan `backoffice-layout.md`. Dokumen ini menetapkan nama, signature, versi, dan file yang konkret.
+
+## 2. Keputusan Ringkas
+
+| # | Keputusan |
+|---|---|
+| K1 | Tidak ada generator OpenAPI. DTO dan schema Zod response ditulis tangan per fitur, lalu dicek terhadap `api-spec/` di CI (ADR-0015, bagian 8). |
+| K2 | Package logika web bersama bernama `@seduhan/web-core` (`packages/web-core`), menggantikan nama `backoffice-core` di ADR-0011. |
+| K3 | Token desain bersumber dari `packages/design-tokens` (format DTCG). Style Dictionary menghasilkan `packages/ui/src/theme.generated.css`, yang di-import `theme.css` tulisan tangan. |
+| K4 | Warna brand memakai placeholder netral sampai identitas client ada (overview Q8, Q19). |
+| K5 | Komponen overlay membungkus `bits-ui`; tampilan dan API milik `@seduhan/ui`. |
+| K6 | Mode gelap lewat atribut `data-theme` di `<html>`; nilai gelap menimpa variabel CSS role, jadi komponen tidak memakai pasangan `dark:`. |
+| K7 | Access token hanya disimpan di memori. Saat aplikasi dibuka, sesi dipulihkan lewat `POST /auth/refresh` (cookie), lalu `GET /auth/me`. |
+| K8 | Refresh token single-flight per tab; `REFRESH_SUPERSEDED` diulang sekali; `SESSION_INVALID` atau `REFRESH_SUPERSEDED` kedua mengakhiri sesi (ORG-T-08). |
+| K9 | Contract check berjalan sebagai test Vitest di project `server` (`*.contract.spec.ts`), memakai spec yang sudah di-bundle per file oleh `@redocly/cli`. |
+| K10 | TypeScript dikunci di 6.0.3, karena `typescript-eslint` 8.77 belum mendukung TypeScript 7. |
+| K11 | Storybook adalah playground komponen `@seduhan/ui`: controls, toggle tema, panel a11y, autodocs, dan `storybook build` di CI. Publish ke URL publik menunggu ADR hosting. |
+
+## 3. Struktur Package
+
+```
+package.json, pnpm-workspace.yaml, turbo.json, .nvmrc, .npmrc     # #82
+packages/
+  config/          @seduhan/config        tsconfig, ESLint, Prettier            # #82
+  design-tokens/   @seduhan/design-tokens  sumber token DTCG + build            # #83
+  ui/              @seduhan/ui             komponen tampilan + theme.css       # #83, #85, #86, #89, #90
+  web-core/        @seduhan/web-core       HTTP, error, sesi, guard, util      # #84, #87, #88
+apps/
+  warehouse/       @seduhan/warehouse      SvelteKit SPA sistem Yuli          # #90, #91
+api-spec/.bundled/                         hasil bundle spec (gitignored)     # #84
+```
+
+```mermaid
+graph LR
+  warehouse["apps/warehouse"] --> ui["@seduhan/ui"]
+  warehouse --> core["@seduhan/web-core"]
+  ui --> tokens["@seduhan/design-tokens"]
+  warehouse --> config["@seduhan/config"]
+  ui --> config
+  core --> config
+  tokens --> config
+```
+
+| Package | Boleh import | Tidak boleh import |
+|---|---|---|
+| `@seduhan/config` | - | package lain |
+| `@seduhan/design-tokens` | `@seduhan/config` (dev) | package lain |
+| `@seduhan/ui` | `@seduhan/design-tokens` (build), `bits-ui`, `@tanstack/svelte-table` | `@seduhan/web-core`, aplikasi, API, state aplikasi |
+| `@seduhan/web-core` | `axios`, `zod`, `@tanstack/svelte-query` (hanya tipe) | `@seduhan/ui`, aplikasi, file `.svelte` |
+| `apps/*` | semua package di atas | aplikasi lain |
+
+Semua package `private: true`, `type: module`, memakai `workspace:*` antar package, dan dikonsumsi sebagai source (export `.ts` dan `.svelte` langsung, tanpa langkah build) kecuali `@seduhan/design-tokens` yang menghasilkan CSS. `@seduhan/ui` dan `@seduhan/web-core` didaftarkan di `optimizeDeps.exclude` aplikasi (`svelte-best-practices.md` bagian 7).
+
+Export:
+
+| Package | Export |
+|---|---|
+| `@seduhan/ui` | `.` (semua komponen dan tipe), `./theme.css`, `./utils` (`cn`) |
+| `@seduhan/web-core` | `.` (semua API bagian 7), `./testing` (fake repository dan helper test), `./contract` (pemeriksa contract, bagian 8) |
+| `@seduhan/design-tokens` | `./tokens.json` (hasil gabungan, untuk Dart nanti) |
+| `@seduhan/config` | `./tsconfig.base.json`, `./eslint`, `./prettier` |
+
+## 4. Toolchain dan Versi Library
+
+Node 26 LTS (`.nvmrc`: `26`), `packageManager: pnpm@12.16.1`. Versi dikunci persis (`.npmrc` `save-exact=true`); naik versi lewat PR sendiri.
+
+| Library | Versi | Dipakai di |
+|---|---|---|
+| `typescript` | 6.0.3 | semua (K10) |
+| `svelte` | 5.63.0 | ui, warehouse |
+| `@sveltejs/kit` | 3.7.0 | warehouse |
+| `@sveltejs/adapter-static` | 4.0.2 | warehouse |
+| `@sveltejs/vite-plugin-svelte` | 7.4.0 | ui, warehouse |
+| `@sveltejs/package` | 4.0.1 | ui (`svelte-package` untuk cek export) |
+| `vite` | 8.4.6 | ui, warehouse |
+| `svelte-check` | 4.8.2 | ui, warehouse |
+| `tailwindcss`, `@tailwindcss/vite` | 4.3.5 | ui, warehouse |
+| `bits-ui` | 2.24.4 | ui |
+| `@internationalized/date` | 3.12.4 | ui (peer `bits-ui`) |
+| `class-variance-authority` | 0.7.1 | ui |
+| `tailwind-merge` | 3.7.3 | ui |
+| `clsx` | 2.1.1 | ui |
+| `unplugin-icons`, `@iconify-json/lucide` | 24.0.1, 1.2.170 | ui, warehouse (koleksi ikon: Lucide) |
+| `@fontsource-variable/inter` | 6.0.1 | ui |
+| `@tanstack/svelte-table` | 9.3.8 | ui |
+| `@tanstack/svelte-query` | 6.4.15 | warehouse |
+| `sveltekit-superforms` | 3.1.0 | warehouse |
+| `zod` | 4.6.7 | web-core, warehouse |
+| `axios` | 1.23.0 | web-core |
+| `style-dictionary` | 5.8.1 | design-tokens |
+| `@redocly/cli` | 2.99.0 | root (bundle spec) |
+| `storybook`, `@storybook/sveltekit`, `@storybook/addon-themes`, `@storybook/addon-a11y`, `@storybook/addon-docs`, `@storybook/addon-vitest` | 11.1.1 | ui |
+| `@storybook/addon-svelte-csf` | 5.1.6 | ui (story `*.stories.svelte`) |
+| `vitest`, `@vitest/browser-playwright` | 5.1.2 | semua package |
+| `vitest-browser-svelte` | 3.1.0 | ui, warehouse |
+| `@playwright/test` | 1.66.1 | warehouse (e2e) |
+| `turbo` | 2.11.17 | root |
+| `eslint`, `typescript-eslint`, `eslint-plugin-svelte` | 10.17.0, 8.77.0, 3.24.1 | config |
+| `prettier`, `prettier-plugin-svelte`, `prettier-plugin-tailwindcss` | 3.10.3, 4.2.0, 0.8.1 | config |
+
+Task Turborepo (#82): `build`, `check` (svelte-check atau `tsc --noEmit`), `lint`, `test` (Vitest semua project kecuali `contract`), `contract` (bagian 8), `storybook:build`, `e2e` (Playwright), `dev`. Root task `//#spec:bundle` menjalankan bundle spec (bagian 8.3).
+
+## 5. Design Token
+
+### 5.1 Sumber dan hasil
+
+```
+packages/design-tokens/
+  tokens/primitive/color.json     # palet dasar (oklch), DTCG $type color
+  tokens/semantic/light.json      # role -> referensi primitive
+  tokens/semantic/dark.json       # role -> referensi primitive (mode gelap)
+  tokens/scale.json               # spacing density, radius, shadow, motion, font
+  style-dictionary.config.js
+```
+
+- Build (`pnpm --filter @seduhan/design-tokens build`) menulis `packages/ui/src/theme.generated.css` dan `dist/tokens.json`. File hasil diawali komentar `/* Generated by @seduhan/design-tokens. Do not edit. */` dan **di-commit** (supaya `@seduhan/ui` bisa dipakai tanpa build), lalu CI mengecek file itu sama dengan hasil build ulang (`git diff --exit-code`).
+- `theme.generated.css` berisi dua blok: `@theme { ... }` dengan nilai terang dan semua token non-warna, lalu `[data-theme='dark'] { ... }` yang menimpa variabel warna role saja.
+- `packages/ui/src/theme.css` (tulisan tangan): `@import 'tailwindcss';`, `@import './theme.generated.css';`, `@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));` (hanya untuk kasus pihak ketiga), `@source` ke `src/**/*.svelte`, font Inter, dan gaya dasar (`body` memakai `bg-canvas text-ink`, `color-scheme` per tema).
+
+### 5.2 Primitive
+
+Nilai oklch diambil dari palet bawaan Tailwind v4 dengan nama yang sama: `neutral` dari `zinc` (50 sampai 950), `blue`, `green`, `amber`, `red`, dan untuk grafik `sky`, `violet`, `teal`, `orange`, `pink`, `lime` (masing-masing 50 sampai 950). `white` dan `black` ditambahkan.
+
+### 5.3 Role warna
+
+Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, sehingga utility-nya `bg-<role>`, `text-<role>`, `border-<role>`.
+
+| Role | Terang | Gelap |
+|---|---|---|
+| `canvas` | neutral.50 | neutral.950 |
+| `surface` | white | neutral.900 |
+| `surface-subtle` | neutral.50 | neutral.900 |
+| `surface-muted` | neutral.100 | neutral.800 |
+| `surface-raised` | white | neutral.800 |
+| `surface-overlay` | white | neutral.800 |
+| `ink` | neutral.900 | neutral.50 |
+| `ink-muted` | neutral.600 | neutral.400 |
+| `ink-subtle` | neutral.500 | neutral.500 |
+| `ink-disabled` | neutral.400 | neutral.600 |
+| `ink-inverse` | white | neutral.900 |
+| `line` | neutral.200 | neutral.800 |
+| `line-subtle` | neutral.100 | neutral.900 |
+| `line-strong` | neutral.300 | neutral.700 |
+| `brand-solid` | neutral.900 | neutral.50 |
+| `brand-solid-hover` | neutral.700 | neutral.200 |
+| `brand-fg` | white | neutral.900 |
+| `brand-surface` | neutral.100 | neutral.800 |
+| `brand-line` | neutral.300 | neutral.600 |
+| `danger-solid`, `danger-fg`, `danger-surface`, `danger-line` | red.600, white, red.50, red.200 | red.500, white, red.950, red.900 |
+| `success-*` (urutan sama) | green.600, white, green.50, green.200 | green.500, white, green.950, green.900 |
+| `warning-*` | amber.500, neutral.950, amber.50, amber.200 | amber.400, neutral.950, amber.950, amber.900 |
+| `info-*` | blue.600, white, blue.50, blue.200 | blue.500, white, blue.950, blue.900 |
+| `sidebar` | neutral.50 | neutral.950 |
+| `sidebar-active` | neutral.200 | neutral.800 |
+| `overlay` | black, alpha 0.4 | black, alpha 0.6 |
+| `focus-ring` | blue.500 | blue.400 |
+| `chart-1` sampai `chart-6` | blue.600, teal.600, amber.500, violet.600, pink.600, lime.600 | blue.400, teal.400, amber.400, violet.400, pink.400, lime.400 |
+
+`brand-*` sengaja netral (K4). Saat identitas client ada, hanya `semantic/light.json` dan `semantic/dark.json` yang berubah.
+
+### 5.4 Token non-warna
+
+| Variabel | Nilai | Utility |
+|---|---|---|
+| `--spacing-tight` | 6px | `gap-tight` |
+| `--spacing-cozy` | 8px | `gap-cozy` |
+| `--spacing-loose` | 12px | `gap-loose` |
+| `--spacing-control-x` | 16px | `px-control-x` |
+| `--spacing-control-y` | 8px | `py-control-y` |
+| `--spacing-compact` | 12px | `p-compact` |
+| `--spacing-surface` | 24px | `p-surface` |
+| `--font-sans` | `'Inter Variable', ui-sans-serif, system-ui, sans-serif` | `font-sans` |
+| `--default-transition-duration` | 150ms | `transition-*` |
+| `--default-transition-timing-function` | `cubic-bezier(0, 0, 0.2, 1)` (ease-out) | |
+
+Radius dan shadow memakai skala bawaan Tailwind v4 (`rounded-md` kontrol, `rounded-lg` wadah, `shadow-lg` hanya untuk permukaan mengambang).
+
+### 5.5 Tema di runtime
+
+- `<html data-theme="light|dark">`. Preferensi user (`light`, `dark`, `system`) disimpan di `localStorage` kunci `seduhan.theme`; `system` mengikuti `prefers-color-scheme`.
+- Script kecil inline di `app.html` menetapkan atribut sebelum render pertama (tanpa kedip). `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
+
+## 6. `@seduhan/ui`
+
+### 6.1 Konvensi
+
+- Satu folder per komponen: `src/components/<name>/` berisi `PascalCase.svelte`, `<name>.variants.ts` (cva), `<name>.types.ts` bila perlu, `index.ts`, `<Name>.stories.svelte`, dan test (`*.svelte.spec.ts` atau `*.spec.ts`). Logika murni di file `.ts` biasa (`svelte-testing.md` bagian 2).
+- Semua komponen menerima `class` (digabung lewat `cn`) dan meneruskan atribut HTML lain (`...rest`). Event berupa prop (`onclick`), konten berupa snippet (`children`), sesuai `svelte-best-practices.md`.
+- Kelas hanya dari token (bagian 5). Setiap elemen interaktif: hover, active, `disabled:opacity-50 disabled:cursor-not-allowed`, dan `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`.
+- Teks bawaan komponen (label tombol tutup, "Tidak ada data", dan sejenisnya) dalam bahasa Indonesia dan bisa ditimpa lewat prop `labels`.
+
+### 6.2 Komponen dasar (#85)
+
+| Komponen | Props utama | Catatan |
+|---|---|---|
+| `Button` | `variant: 'primary' \| 'secondary' \| 'ghost' \| 'danger'` (default `secondary`), `size: 'sm' \| 'md' \| 'icon'` (default `md`), `isLoading?: boolean`, `type` (default `button`), `href?` (render `<a>`), `children`, `loading?: Snippet` | `isLoading` memasang `disabled` dan `aria-busy="true"` dan menampilkan `Spinner` di kiri label. `primary` = `bg-brand-solid text-brand-fg`; `secondary` = border `line` tanpa isi; `ghost` tanpa border; `danger` = `bg-danger-solid`. Tinggi `md` 36px, `sm` 32px |
+| `TextField` | `value` (bindable), `type`, `id`, `name`, `placeholder`, `invalid?: boolean`, `prefix?: Snippet`, `suffix?: Snippet`, `disabled`, `readonly` | `invalid` memasang `aria-invalid` dan border `danger-line` |
+| `PasswordField` | props `TextField` kecuali `type`, `labels?: { show, hide }` | Tombol tampil/sembunyi dengan `aria-label` "Tampilkan password"/"Sembunyikan password" dan `aria-pressed` |
+| `Checkbox` | `checked` (bindable), `indeterminate?`, `id`, `name`, `disabled`, `children` (label) | Dibangun di atas `bits-ui` Checkbox |
+| `FormField` | `label: string`, `for: string`, `required?`, `hint?: string`, `error?: string \| string[]`, `children` | Menghubungkan `aria-describedby` ke hint dan error; error dirender `role="alert"` dengan `text-danger-solid` |
+| `Badge` | `tone: 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'` (default `neutral`), `children` | `bg-<tone>-surface text-<tone>-solid border-<tone>-line`, tanpa `font-mono` |
+| `Card` | `children`, `header?: Snippet`, `footer?: Snippet`, `padding?: 'surface' \| 'compact' \| 'none'` | `bg-surface border border-line rounded-lg`, tanpa shadow |
+| `Typography` | `as?: 'h1' \| 'h2' \| 'h3' \| 'p' \| 'span'`, `variant: 'title' \| 'heading' \| 'subheading' \| 'body' \| 'muted' \| 'label'`, `children` | `title` text-2xl semibold tracking-tight, `heading` text-xl semibold, `subheading` text-lg medium, `body` text-sm, `muted` text-sm `ink-muted`, `label` text-sm medium. Tidak ada ukuran di bawah `text-sm` |
+| `Spinner` | `size?: 'sm' \| 'md'`, `label?: string` (default "Memuat") | `role="status"` dengan teks tersembunyi |
+| `Skeleton` | `class` (ukuran dari pemanggil) | `animate-pulse bg-surface-muted rounded-md`, `aria-hidden="true"` |
+| `EmptyState` | `title?: string`, `description?: Snippet`, `icon?: Snippet`, `action?: Snippet` | Untuk state kosong dan error; border solid `line`, tanpa garis putus-putus |
+
+### 6.3 Komponen overlay (#86)
+
+Semua membungkus komponen `bits-ui` dengan nama yang sama dan meneruskan prop aksesibilitasnya. Permukaan mengambang memakai `bg-surface-overlay border border-line shadow-lg rounded-lg`.
+
+| Komponen | Props utama | Catatan |
+|---|---|---|
+| `Dialog` | `open` (bindable), `title: string`, `description?: string`, `size?: 'sm' \| 'md' \| 'lg'`, `children`, `footer?: Snippet`, `onOpenChange?` | Fokus terkunci, Escape menutup, fokus kembali ke pemicu; latar `bg-overlay` |
+| `ConfirmDialog` | `open` (bindable), `title`, `consequence: string`, `confirmLabel: string`, `tone?: 'default' \| 'danger'`, `isLoading?`, `onConfirm: () => void \| Promise<void>` | `consequence` wajib (`design-system.md` bagian 5). Tombol konfirmasi memakai `Button isLoading` |
+| `Toast` | `Toaster` dipasang sekali di layout; API `toast.success(message)`, `toast.error(message)`, `toast.info(message)` dari `toast.svelte.ts` | Maksimal 3 tampil, hilang setelah 5 detik (error 8 detik), `role="status"` atau `role="alert"` untuk error |
+| `Select` | `value` (bindable), `items: { value: string; label: string; disabled?: boolean }[]`, `placeholder?`, `invalid?`, `disabled?`, `id`, `name` | Untuk pilihan statis yang pendek |
+| `Combobox` | `value` (bindable), `items`, `inputValue` (bindable, untuk pencarian ke server), `isLoading?`, `placeholder?`, `labels?: { empty, loading }`, `invalid?`, `disabled?` | Untuk endpoint `/lookup`; pemanggil yang men-debounce `inputValue` |
+| `DropdownMenu` | `trigger: Snippet`, `items: { label: string; onSelect: () => void; tone?: 'default' \| 'danger'; disabled?: boolean; icon?: Snippet }[]` | |
+| `Tooltip` | `content: string`, `children`, `side?: 'top' \| 'right' \| 'bottom' \| 'left'` | Delay 300 ms; bukan satu-satunya tempat informasi penting |
+
+### 6.4 Tabel (#89)
+
+Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set tetap, `autoResetAll: false`.
+
+| Bagian | API |
+|---|---|
+| Primitif | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell` (props `align?: 'left' \| 'right'`, `numeric?: boolean` memasang `text-right tabular-nums`) |
+| `data-table.features.svelte.ts` | `dataTableFeatures`: sorting, column filtering, global filtering, pagination, row selection, column visibility |
+| `createDataTable` | `createDataTable<TData>(options: { data: () => TData[]; columns: ColumnDef[]; rowCount?: () => number; state: { sorting?, pagination?, rowSelection? } (getter dan setter); manualPagination?: boolean; manualSorting?: boolean; getRowId?: (row) => string })`; hanya dipanggil saat inisialisasi komponen (`effect_orphan`) |
+| `createDataTableColumnHelper` | `createDataTableColumnHelper<TData>()` |
+| `DataTable` | `table`, `isFetching?: boolean` (redup `opacity-60` dan `aria-busy`), `labels?: { empty }`, `stickyHeader?: boolean` (default `true`) |
+| `DataTableColumnHeader` | `column`, `title: string` (tombol urut dengan `aria-sort`) |
+| `DataTablePagination` | `table`, `labels?` (teks Indonesia "Halaman x dari y"); truncation di `data-table.pagination.ts` |
+| `DataTablePageSize` | `table`, `options?: number[]` (default `[10, 20, 50, 100]`, sesuai batas `per_page` 100 di `common.yaml`) |
+
+### 6.5 Shell (#90)
+
+| Komponen | Props utama | Catatan |
+|---|---|---|
+| `AppShell` | `sidebar: Snippet`, `header: Snippet`, `children` | `<main>` memegang padding halaman `p-6 lg:p-8`; di layar kecil sidebar menjadi sheet |
+| `Sidebar` | `items: NavItem[]` (dari `web-core`, sudah difilter permission), `currentPath: string`, `brand: Snippet` | `<nav aria-label="Navigasi utama">`; grup dengan label, ikon dan teks per item, `aria-current="page"` |
+| `Header` | `title: string`, `breadcrumbs?: { label: string; href?: string }[]`, `actions?: Snippet`, `user: { name: string; companyName: string }`, `onLogout: () => void`, `onChangePassword?: () => void` | Sticky; menu profil (`DropdownMenu`) berisi nama, company, ganti password, tema, dan keluar. Tanpa outlet switcher di warehouse |
+| `ThemeToggle` | - | Pilihan Terang, Gelap, Ikuti sistem (bagian 5.5) |
+| `MockBadge` | `active: boolean` | Badge `warning` "Data mock" di header saat ada `MOCK_FLAGS` yang `true` |
+
+`NavItem` didefinisikan di `@seduhan/ui` (presentasi) dan diisi aplikasi: `{ label: string; href: string; icon?: Component; permission?: string; children?: NavItem[] }`. Filter permission ada di `web-core` (bagian 7.6); `@seduhan/ui` hanya merender.
+
+### 6.6 Storybook (#83 dan setiap task komponen)
+
+- Framework `@storybook/sveltekit`, story `*.stories.svelte` dengan `@storybook/addon-svelte-csf`, addon `addon-themes` (decorator atribut `data-theme`, pilihan Terang dan Gelap), `addon-a11y` (mode `test: 'error'`, jadi pelanggaran a11y menggagalkan test story), `addon-docs` (autodocs), `addon-vitest` (project `storybook`).
+- Setiap komponen: story `Playground` dengan controls untuk semua prop dan variant, plus story per state (default, disabled, loading, invalid, kosong). Komponen yang butuh setup (tabel, dialog) memakai harness `*.demo.svelte` yang sama dengan test komponennya.
+- Story `Foundations/Tokens` menampilkan semua role warna, density, radius, dan tipografi.
+- `pnpm --filter @seduhan/ui storybook` (port 6006) dan `storybook:build` di CI.
+
+## 7. `@seduhan/web-core`
+
+```
+packages/web-core/src/
+  result.ts             # Result<T>
+  errors/               # AppError + subclass, mapApiError
+  api/                  # envelope DTO, parseApiResponse*, safeApiCall, createApiClient, refresh
+  session/              # SessionStore, auth repository interface, Me DTO
+  guard/                # requireAuth, redirectTo helpers
+  permission/           # can, canAny, filterNav
+  mock/                 # resolveRepository, mockDelay, hasActiveMock
+  list/                 # ListParams, PaginatedResult, toListQuery, mapPaginationMeta
+  format/               # formatIdr, formatQuantity, formatDateTime, dateTimeStringSchema, decimalStringSchema
+  contract/             # contractRegistry, defineDto, checkContracts (bagian 8)
+  testing/              # fake auth repository, fake axios adapter
+```
+
+### 7.1 `Result` dan error (#87)
+
+```ts
+export type Result<T> = { success: true; data: T } | { success: false; error: AppError };
+export const ok: <T>(data: T) => Result<T>;
+export const err: (error: AppError) => Result<never>;
+
+export class AppError extends Error {
+  readonly code: string;          // error.code dari API, atau kode lokal di bawah
+  readonly status: number | null; // status HTTP, null bila tanpa response
+  readonly details: unknown;
+}
+export class ValidationError extends AppError { readonly fieldErrors: Record<string, string[]>; } // 422 VALIDATION_ERROR
+export class UnauthorizedError extends AppError {}  // 401
+export class ForbiddenError extends AppError {}     // 403 (termasuk PASSWORD_CHANGE_REQUIRED, ORIGIN_NOT_ALLOWED)
+export class NotFoundError extends AppError {}      // 404
+export class ConflictError extends AppError {}      // 409 (CONFLICT_STALE, *_TAKEN, ...)
+export class LockedError extends AppError { readonly lockedUntil: Date | null; } // 423 ACCOUNT_LOCKED
+export class NetworkError extends AppError {}       // kode NETWORK_ERROR, tanpa response
+export class ResponseShapeError extends AppError {} // kode RESPONSE_SHAPE, response tidak cocok dengan DTO
+
+export function mapApiError(error: unknown): AppError;
+```
+
+- `mapApiError` membaca `response.data.error.{code,message,details}` dan memilih subclass dari status. `message` selalu dari backend; teks lokal hanya untuk `NETWORK_ERROR` ("Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.") dan `RESPONSE_SHAPE` ("Respons server tidak sesuai. Hubungi admin.").
+- `ValidationError.fieldErrors`: `details` berupa objek nama field ke pesan (string atau array string) dinormalkan ke `Record<string, string[]>`; dipakai `applyServerErrors` di skill `superforms`.
+
+### 7.2 Envelope dan parser (#84, #87)
+
+DTO envelope di `api/envelope.dto.ts`, didaftarkan ke contract (bagian 8): `paginationMetaDto` (`common#PaginationMeta`), `metaDto` (`common#Meta`), `errorDto` (`common#Error`), `errorEnvelopeDto` (`common#ErrorEnvelope`), `successEnvelopeDto` (`common#SuccessEnvelope`, dengan `data: z.unknown()`).
+
+```ts
+export function parseApiResponse<S extends z.ZodType>(schema: S, raw: unknown): z.output<S>;
+export function parseApiResponseWithMeta<S extends z.ZodType>(schema: S, raw: unknown):
+  { data: z.output<S>; meta: PaginationMetaDto };   // meta.pagination wajib ada
+export function safeApiCall<T>(fn: () => Promise<T>): Promise<Result<T>>;
+```
+
+- Dua tahap (`svelte-type-safety.md` bagian 5): envelope dengan `data: z.unknown()`, lalu `schema.safeParse(data)`. Gagal parse melempar `ResponseShapeError` berisi path field yang salah (tidak berisi nilai, supaya data pribadi tidak masuk log).
+- `safeApiCall` menangkap semua error dan mengembalikan `err(mapApiError(e))`; tidak pernah melempar.
+
+### 7.3 `createApiClient` dan alur refresh (#87)
+
+```ts
+export interface ApiClientOptions {
+  baseURL: string;                         // VITE_API_BASE_URL, contoh http://localhost:8080/api/v1
+  timeoutMs?: number;                      // default 15000
+  getAccessToken: () => string | null;
+  setAccessToken: (token: string | null) => void;
+  onSessionEnded: (reason: 'session_invalid' | 'refresh_superseded') => void;
+  onPasswordChangeRequired?: () => void;   // 403 PASSWORD_CHANGE_REQUIRED
+}
+export interface ApiClient {
+  readonly http: AxiosInstance;            // dipakai repository.impl
+  refresh(): Promise<Result<AccessTokenDto>>;  // POST /auth/refresh, single-flight
+}
+export function createApiClient(options: ApiClientOptions): ApiClient;
+```
+
+- `withCredentials: true` untuk semua request, supaya cookie `refresh_token` (`Path=/api/v1/auth`) terkirim ke refresh dan logout. Header `Authorization: Bearer <token>` dipasang bila ada token.
+- Refresh hanya dicoba bila response 401 dengan `error.code === 'UNAUTHENTICATED'` dan path request **bukan** `/auth/login`, `/auth/refresh`, atau `/auth/logout`. Request asli diulang **sekali** setelah refresh berhasil (penanda internal `_retried`).
+- Single-flight: satu `Promise` refresh per instance client; request lain yang dapat 401 selama refresh berjalan menunggu promise yang sama.
+- Respons refresh:
+
+| Respons | Tindakan |
+|---|---|
+| 200 | `setAccessToken(data.access_token)`, ulangi request yang menunggu |
+| 409 `REFRESH_SUPERSEDED` (pertama) | Ulangi `POST /auth/refresh` sekali, langsung (cookie terbaru sudah ditulis tab lain) |
+| 409 `REFRESH_SUPERSEDED` (kedua) | `setAccessToken(null)`, `onSessionEnded('refresh_superseded')` |
+| 401 `SESSION_INVALID` | `setAccessToken(null)`, `onSessionEnded('session_invalid')` |
+| 403 `ORIGIN_NOT_ALLOWED`, error jaringan, lainnya | Request yang menunggu gagal dengan error itu; sesi tidak diakhiri |
+
+```mermaid
+sequenceDiagram
+  participant P as Halaman
+  participant C as apiClient
+  participant A as Go API
+  P->>C: GET /users
+  C->>A: GET /users (Bearer lama)
+  A-->>C: 401 UNAUTHENTICATED
+  C->>A: POST /auth/refresh (cookie)
+  alt 200
+    A-->>C: access_token baru
+    C->>A: GET /users (Bearer baru)
+    A-->>C: 200
+    C-->>P: data
+  else 409 REFRESH_SUPERSEDED
+    C->>A: POST /auth/refresh (sekali lagi)
+    A-->>C: 200 atau gagal
+  else 401 SESSION_INVALID
+    C-->>P: UnauthorizedError
+    C->>P: onSessionEnded, ke halaman login
+  end
+```
+
+Catatan: tiap tab memegang access token sendiri. Logout di satu tab membuat tab lain gagal saat refresh berikutnya (`SESSION_INVALID`) lalu menampilkan login; sinkronisasi antar tab (BroadcastChannel) di luar fase ini.
+
+### 7.4 Sesi (#88)
+
+```ts
+export type SessionStatus = 'unknown' | 'authenticated' | 'anonymous';
+export interface SessionUser { id: string; name: string; username: string; email: string | null; mustChangePassword: boolean; }
+export interface SessionProfile { user: SessionUser; company: { id: string; name: string }; isOwner: boolean; permissions: ReadonlySet<string>; }
+
+export interface AuthRepository {               // implementasi real dan mock ada di fitur auth aplikasi
+  refresh(): Promise<Result<{ accessToken: string }>>;
+  getMe(): Promise<Result<SessionProfile>>;
+  logout(): Promise<Result<void>>;
+}
+
+export class SessionStore {                     // session.store.svelte.ts
+  constructor(repository: AuthRepository);
+  readonly status: SessionStatus;               // $state
+  readonly profile: SessionProfile | null;      // $state
+  readonly accessToken: string | null;          // hanya di memori (K7)
+  init(): Promise<SessionStatus>;               // single-flight: refresh lalu getMe; gagal = anonymous
+  signIn(accessToken: string): Promise<Result<SessionProfile>>; // dipanggil fitur login setelah POST /auth/login
+  signOut(): Promise<void>;                     // logout lalu bersihkan; selalu berakhir anonymous
+  end(): void;                                  // dipanggil onSessionEnded
+  setAccessToken(token: string | null): void;
+}
+export function createSessionStore(repository: AuthRepository): SessionStore;
+```
+
+- `meDto` (`org/auth#Me`) dan `accessTokenDto` (`org/auth#AccessToken`) ada di `session/me.dto.ts` dan didaftarkan ke contract. Mapper `mapMeDtoToProfile` mengubah `permissions` menjadi `Set`.
+- Aplikasi membuat satu `SessionStore` dan satu `ApiClient` di `src/lib/shared/infrastructure/` dan menghubungkan `getAccessToken`, `setAccessToken`, dan `onSessionEnded` ke store.
+
+### 7.5 Guard (#88)
+
+```ts
+export type GuardDecision = { allow: true } | { allow: false; redirect: string };
+export function requireAuth(session: SessionStore, url: URL): Promise<GuardDecision>;      // anonymous -> /login?redirectTo=<path+search>
+export function redirectIfAuthenticated(session: SessionStore, url: URL): Promise<GuardDecision>; // untuk /login
+export function safeRedirectTarget(value: string | null, fallback?: string): string;      // hanya path internal yang diawali '/', bukan '//'
+```
+
+`+layout.ts` grup `(app)` memanggil `requireAuth` lalu `redirect(307, decision.redirect)`. Guard hanya UX; API tetap memeriksa izin.
+
+### 7.6 Permission dan navigasi (#88)
+
+```ts
+export function can(profile: SessionProfile | null, code: string): boolean;
+export function canAny(profile: SessionProfile | null, codes: readonly string[]): boolean;
+export function filterNav<T extends { permission?: string; children?: T[] }>(items: readonly T[], profile: SessionProfile | null): T[];
+```
+
+Item tanpa `permission` tampil untuk semua user yang login. Grup yang semua anaknya tersaring ikut hilang. Owner tidak diperlakukan khusus, karena `permissions` owner sudah berisi semua kode.
+
+### 7.7 Mock (#88)
+
+```ts
+export function resolveRepository<T>(useMock: boolean, createMock: () => T, createImpl: () => T): T;
+export function mockDelay(ms?: number): Promise<void>;          // default 400 ms
+export function hasActiveMock(flags: Record<string, boolean>): boolean;
+```
+
+Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts` (`export const MOCK_FLAGS = { auth: true, user: true } as const;`).
+
+### 7.8 List dan format (#88)
+
+```ts
+export interface ListParams<TSort extends string = string> { page: number; perPage: number; search?: string; sortBy?: TSort; sortOrder?: 'asc' | 'desc'; }
+export interface PaginationMeta { page: number; perPage: number; totalData: number; totalPages: number; }
+export interface PaginatedResult<T> { items: T[]; meta: PaginationMeta; }
+export function toListQuery(params: ListParams, filters?: Record<string, string | undefined>): Record<string, string | number>; // snake_case, kosong dibuang
+export function mapPaginationMeta(dto: PaginationMetaDto): PaginationMeta;
+
+export function formatIdr(amount: number): string;     // rupiah utuh (pkg/money), Intl id-ID IDR tanpa desimal; melempar bila bukan safe integer
+export function formatQuantity(value: string, maxFractionDigits?: number): string; // decimal string, tanpa parseFloat; default 4 digit, nol di belakang dibuang
+export function formatDateTime(value: Date, style?: 'date' | 'datetime'): string;  // Intl id-ID
+export const decimalStringSchema: z.ZodString;          // /^-?\d+(\.\d+)?$/
+export const dateTimeStringSchema: z.ZodType<Date>;     // z.iso.datetime({ offset: true }) lalu transform ke Date; gagal di batas
+```
+
+## 8. DTO dan Contract Check (#84)
+
+### 8.1 Konvensi DTO
+
+- Lokasi: `src/features/<feature>/infrastructure/<feature>.dto.ts` di aplikasi, atau `packages/web-core/src/**/<name>.dto.ts` untuk DTO bersama. Satu schema Zod per komponen spec yang dipakai, nama `camelCase` + `Dto` (`userListItemDto`), tipe `UserListItemDto = z.output<typeof userListItemDto>`.
+- Field memakai nama wire (`snake_case`) persis seperti spec. Mapper (`<feature>.mapper.ts`) yang mengubahnya ke entity.
+- Setiap DTO didaftarkan ke komponen yang dicerminkannya:
+
+```ts
+export const userListItemDto = defineDto('org/users#UserListItem', z.object({ ... }));
+```
+
+- Referensi `'<file>#<Component>'`: `<file>` adalah path file spec tanpa `api-spec/modules/` dan tanpa `.yaml` (`org/users`, `inventory`), atau `common` untuk `api-spec/common.yaml`.
+- DTO mencerminkan komponen **utuh**: setiap field spec ada di DTO dan sebaliknya. Field opsional di spec (tidak ada di `required`) memakai `.optional()`; `nullable: true` memakai `.nullable()`.
+- Response endpoint yang dipakai aplikasi harus mereferensikan komponen bernama untuk `data` (atau `items` array-nya). Schema inline di path tidak bisa dipetakan; bila ada, spec diperbaiki dulu (`api-contract.md`).
+- Request body juga punya DTO (`createUserRequestDto`, `defineDto('org/users#CreateUserRequest', ...)`) supaya mapper ke wire ikut dicek.
+
+### 8.2 API contract
+
+```ts
+export const contractRegistry: z.core.$ZodRegistry<{ spec: string }>;
+export function defineDto<S extends z.ZodType>(spec: string, schema: S): S;   // register ke contractRegistry, kembalikan schema yang sama
+export interface ContractIssue { dto: string; spec: string; path: string; message: string; }
+export function checkContracts(options: { modules: Record<string, unknown>; bundledRoot: string }): ContractIssue[];
+```
+
+Setiap package yang punya DTO memiliki satu file `src/contract.contract.spec.ts`:
+
+```ts
+const modules = import.meta.glob('./**/*.dto.ts', { eager: true });
+test('DTO cocok dengan api-spec', () => {
+  expect(checkContracts({ modules, bundledRoot: '../../api-spec/.bundled' })).toEqual([]);
+});
+```
+
+`vitest.config.ts` punya project `contract` (Node) yang hanya menjalankan `*.contract.spec.ts`; task Turborepo `contract` = `vitest run --project contract`, bergantung pada `//#spec:bundle`.
+
+### 8.3 Bundle spec
+
+- Root script `spec:bundle` menjalankan `@redocly/cli bundle` untuk `api-spec/common.yaml` dan setiap `api-spec/modules/**/*.yaml`, menulis `api-spec/.bundled/<path>.json` (contoh `api-spec/.bundled/org/users.json`, `api-spec/.bundled/common.json`). Folder `.bundled/` masuk `.gitignore`.
+- Bundle per file: komponen dari `common.yaml` dan `shared.yaml` ikut tersalin ke bundle file pemakainya, jadi satu referensi `org/users#UserListItem` cukup untuk me-resolve semua `$ref`.
+
+### 8.4 Aturan perbandingan
+
+Schema Zod diubah dengan `z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'output' })`, komponen spec di-resolve dari bundle, lalu keduanya dinormalkan ke bentuk kanonik dan dibandingkan:
+
+| Aspek | Aturan |
+|---|---|
+| Tipe | `string`, `integer`, `number`, `boolean`, `object`, `array` harus sama. `z.number().int()` = `integer` |
+| Field | Nama field di kedua sisi harus sama persis (tidak ada field lebih atau kurang) |
+| `required` | Daftar field wajib harus sama |
+| `nullable` | Harus sama (`nullable: true` di spec = `.nullable()` di Zod) |
+| `enum` | Himpunan nilai harus sama (`null` di enum spec diabaikan karena sudah diwakili `nullable`); `z.literal` = enum satu nilai |
+| `format` | Dicek hanya untuk `uuid`, `date-time`, `date`, `email`. Format lain (`int64`, `password`) diabaikan |
+| `allOf` | Objek digabung (properties dan `required`) sebelum dibandingkan |
+| `$ref` | Di-resolve rekursif; objek inline dibandingkan sebagai bagian induknya |
+| Tanpa tipe (`details` di `Error`) | Hanya cocok dengan `z.unknown()` |
+| Objek bebas (`type: object` tanpa properties) | Hanya cocok dengan `z.record(z.string(), z.unknown())` |
+| Diabaikan | `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, `default`, `description`, `example` (aturan validasi form ada di schema form, bukan DTO) |
+| Tidak didukung | `oneOf`, `anyOf` di spec, `discriminator`, `additionalProperties` bertipe, union di Zod selain `nullable`. Menghasilkan issue "pola belum didukung", tidak pernah lolos diam-diam |
+
+Pesan issue: `<dto> -> <spec>: <path>: <pesan>`, contoh `userListItemDto -> org/users#UserListItem: $.roles[].code: ada di spec, tidak ada di DTO`. DTO yang referensinya tidak ditemukan juga issue.
+
+### 8.5 Hasil spike (2026-12-28)
+
+Spike di folder scratch (tidak di-commit) dengan `zod` 4.6.7 dan `@redocly/cli` 2.99.0 terhadap `api-spec/modules/org/users.yaml` dan `auth.yaml`:
+
+| Pasangan | Hasil |
+|---|---|
+| `PaginationMeta` (`common`) | Cocok |
+| `Error` (`details` tanpa tipe vs `z.unknown()`) | Cocok |
+| `Me` (objek inline `company`, array string) | Cocok |
+| `LoginResult` (`allOf` dari `AccessToken` dan objek `user`) | Cocok setelah `allOf` digabung |
+| `UserListItem` | Tertangkap beda: field `roles[].code` (nullable, opsional) ada di `RoleRef` spec tetapi lupa ditulis di DTO spike; cocok setelah ditambahkan |
+| `UserListItem` dengan `name` diganti `fullName` | Tertangkap: `required` beda, `name` hilang, `fullName` tidak ada di spec |
+
+Semua pasangan diuji ulang dengan target `openapi-3.0` dan hasilnya sama. Temuan yang menjadi aturan di bagian 8.4: `z.uuid()` dan `z.number().int()` menambahkan `pattern`, `minimum`, dan `maximum` yang harus diabaikan; target `openapi-3.0` menghasilkan `nullable: true` sehingga lebih mudah dibandingkan dengan spec daripada `anyOf` null di draft 2020-12; `z.literal` menjadi `enum` satu nilai; `z.object` menambahkan `additionalProperties: false` dan `z.record` menambahkan `additionalProperties: {}`, yang dipakai untuk mengenali objek bebas.
+
+## 9. `apps/warehouse` (#90, #91)
+
+### 9.1 Struktur
+
+```
+apps/warehouse/
+  package.json            # @seduhan/warehouse
+  svelte.config.js        # adapter-static, fallback 'index.html', alias $features -> src/features
+  vite.config.ts          # tailwindcss(), sveltekit(), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-query', 'sveltekit-superforms']
+  vitest.config.ts        # project server, client, contract
+  playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
+  .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1
+  src/
+    app.html              # script tema inline (bagian 5.5)
+    app.css               # @import '@seduhan/ui/theme.css'; @source '../../../packages/ui/src'
+    lib/shared/infrastructure/
+      di/mock-config.ts   # MOCK_FLAGS
+      api.ts              # apiClient + session (bagian 7.4)
+      nav.ts              # NAV_ITEMS
+      query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
+    features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
+    features/user/        # #91: fitur contoh
+    routes/
+      +layout.ts          # export const ssr = false; export const prerender = false
+      +layout.svelte      # QueryClientProvider, Toaster, import app.css
+      login/+page.ts, +page.svelte
+      (app)/+layout.ts    # requireAuth
+      (app)/+layout.svelte # AppShell, Sidebar, Header
+      (app)/+page.svelte  # dashboard kosong ("Selamat datang, <nama>")
+      (app)/settings/+page.svelte        # hub pengaturan (kartu sesuai permission)
+      (app)/settings/users/+page.svelte  # #91
+```
+
+### 9.2 Navigasi fase 0
+
+| Grup | Item | `href` | Permission |
+|---|---|---|---|
+| (tanpa label) | Dashboard | `/` | - |
+| Sistem | Pengaturan | `/settings` | `canAny` dari kartu hub |
+
+Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settings/roles`, `org.role.view`), Riwayat login (`/settings/login-history`, `org.login_history.view`), Company dan lokasi (`/settings/company`, `org.company.manage`). Pada fase ini hanya kartu User yang mengarah ke halaman nyata (#91); kartu lain tampil `disabled` dengan teks "Segera" sampai epic #78 membuatnya. Grup Inventory, Pembelian, Distribusi, dan Keuangan ditambahkan oleh epic fiturnya masing-masing.
+
+### 9.3 Login sementara (#90)
+
+- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori. `refresh()` gagal dengan `SESSION_INVALID` sampai user menekan "Masuk (mock)"; setelah itu mengembalikan token palsu. `getMe()` mengembalikan user mock dengan semua permission `org.*` di bagian 5.11 kontrak `org`.
+- `/login` berisi `Card` dengan judul "Masuk", paragraf "Layar login sebenarnya dibuat di epic #78." dan satu `Button variant="primary"` "Masuk (mock)". Setelah masuk, diarahkan ke `safeRedirectTarget(redirectTo)`.
+- `features/auth/infrastructure/auth.repository.impl.ts` sudah memakai endpoint nyata (`/auth/refresh`, `/auth/me`, `/auth/logout`) dengan DTO dari `web-core`, tetapi `MOCK_FLAGS.auth` tetap `true` sampai task INT AUT di epic #78.
+
+### 9.4 Fitur contoh daftar user (#91)
+
+| Bagian | Isi |
+|---|---|
+| Entity | `User { id, name, username, email: string \| null, status: 'active' \| 'inactive', mustChangePassword, lastLoginAt: Date \| null, roles: { id, code: string \| null, name }[] }` |
+| DTO | `userListItemDto` (`org/users#UserListItem`), `roleRefDto` (`org/users#RoleRef`) |
+| Repository | `UserRepository.list(params: ListParams<'name' \| 'username' \| 'created_at' \| 'last_login_at'>, filters: { status?, roleId? }): Promise<Result<PaginatedResult<User>>>` ke `GET /users` |
+| Mock | 35 user seed yang lolos `userListItemDto.parse`, search pada nama, username, email; sort dan pagination sama dengan API; `mockDelay` |
+| Halaman | `/settings/users`, breadcrumb Pengaturan > User, toolbar (cari dengan debounce 300 ms, filter status), `DataTable` kolom Nama, Username, Email, Role, Status (`Badge`), Login terakhir; empat state (`interaction-states`); tombol Tambah belum ada (#78) |
+
+## 10. Test
+
+| Project Vitest | Lingkungan | Pola file | Package |
+|---|---|---|---|
+| `server` | Node | `*.spec.ts`, `*.test.ts` (bukan `*.svelte.spec.ts`, bukan `*.contract.spec.ts`) | semua |
+| `client` | Chromium (`@vitest/browser-playwright`) | `*.svelte.spec.ts` | ui, warehouse |
+| `storybook` | Chromium (`@storybook/addon-vitest`) | `*.stories.svelte` | ui |
+| `contract` | Node | `*.contract.spec.ts` | web-core, warehouse |
+
+- `expect.requireAssertions: true` di semua project (`svelte-testing.md` bagian 5).
+- E2E Playwright (`*.e2e.ts`) hanya di `apps/warehouse`, terhadap `pnpm run preview`. Wajib di #90: anonim ke `/` diarahkan ke `/login?redirectTo=%2F`, masuk mock kembali ke `/`, keluar kembali ke `/login`.
+- Test wajib per task tercantum di acceptance issue masing-masing; test refresh (#87) memakai fake adapter axios dari `@seduhan/web-core/testing`, bukan `vi.mock`.
+
+## 11. CI
+
+Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `web` di `ubuntu-latest`:
+
+1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
+2. `pnpm install --frozen-lockfile`.
+3. `pnpm format:check`.
+4. `pnpm turbo run lint check test build contract storybook:build`.
+5. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
+6. `pnpm exec playwright install --with-deps chromium` lalu `pnpm turbo run e2e` (#90).
+
+Path filter, concurrency, dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
+
+## 12. Pemetaan ke Task
+
+| Task | Bagian dokumen ini | Catatan |
+|---|---|---|
+| #82 tooling | 3, 4, 11 | `typescript` 6.0.3 (K10) |
+| #83 tokens | 3, 5, 6.1, 6.6 | |
+| #84 contract | 7.2 (DTO envelope), 8 | |
+| #85 ui-base | 6.1, 6.2, 6.6 | |
+| #86 ui-overlay | 6.1, 6.3, 6.6 | |
+| #87 core-http | 7.1, 7.2, 7.3 | |
+| #88 core-session | 7.4 sampai 7.8 | |
+| #89 ui-table | 6.4, 6.6 | |
+| #90 shell | 5.5, 6.5, 9.1 sampai 9.3, 10, 11 langkah 6 | |
+| #91 sample | 9.4 | Task USR epic #78 melanjutkan fitur ini |
+
+## 13. Pertanyaan Terbuka
+
+| # | Pertanyaan | Dampak | Sementara |
+|---|---|---|---|
+| WF-Q1 | Identitas brand (logo, warna utama) dari client (overview Q8, Q19) | Nilai `brand-*` dan logo di sidebar | Netral (K4), teks "Yuli" sebagai logo |
+| WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook | Lokal saja |
+| WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
