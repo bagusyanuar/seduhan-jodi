@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-28 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -17,6 +17,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-28 | Developer warehouse | Draft awal (issue #81): package, versi library, token, API komponen, API `web-core`, alur refresh, DTO dan contract check, hasil spike, `apps/warehouse`, test, CI, pemetaan task #82 sampai #91 |
 | 0.2 | 2026-12-28 | Developer warehouse | Perbaikan review PR #92: DTO tanpa transform (tanggal tetap string, diubah di mapper), `safeRedirectTarget` berbasis `URL` dan same-origin, satu jalur refresh (`TokenRefresher`) dengan Web Locks lintas tab, perilaku `init()` saat error, project `contract`, urutan CI dan path filter, input Turborepo `api-spec/**`, `cn` dengan `extendTailwindMerge`, token oklch ter-resolve dan palet bawaan Tailwind dimatikan, syarat cookie dan CORS |
+| 0.3 | 2026-12-28 | Developer warehouse | Perbaikan review ulang PR #92: `safeRedirectTarget` juga memeriksa path setelah normalisasi `URL`, `onSessionEnded` hanya dari interceptor dan hanya saat sesi `authenticated`, token `null` gagal tanpa refresh, `init()` menyimpan token dari refresher, `playwright` di root, diagram cabang 409 |
 
 ---
 
@@ -118,7 +119,7 @@ Node 26 LTS (`.nvmrc`: `26`), `packageManager: pnpm@12.16.1`. Versi dikunci pers
 | `storybook`, `@storybook/sveltekit`, `@storybook/addon-themes`, `@storybook/addon-a11y`, `@storybook/addon-docs`, `@storybook/addon-vitest` | 11.1.1 | ui |
 | `@storybook/addon-svelte-csf` | 5.1.6 | ui (story `*.stories.svelte`) |
 | `vitest`, `@vitest/browser`, `@vitest/browser-playwright` | 5.1.2 | semua package |
-| `playwright` | 1.66.1 | ui, warehouse (browser untuk project `client` dan `storybook`) |
+| `playwright` | 1.66.1 | root devDependency (CLI `playwright install` di CI) dan ui, warehouse (browser untuk project `client` dan `storybook`) |
 | `vitest-browser-svelte` | 3.1.0 | ui, warehouse |
 | `@playwright/test` | 1.66.1 | warehouse (e2e) |
 | `turbo` | 2.11.17 | root |
@@ -362,7 +363,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient;
 
 - `withCredentials: true` untuk semua request, supaya cookie `refresh_token` (`Path=/api/v1/auth`) terkirim ke refresh dan logout. Header `Authorization: Bearer <token>` dipasang bila ada token.
 - Refresh hanya dicoba bila response 401 dengan `error.code === 'UNAUTHENTICATED'` dan path request **bukan** `/auth/login`, `/auth/refresh`, atau `/auth/logout`. Request asli diulang **sekali** (penanda internal `_retried`).
-- **Token sudah berganti**: setiap request mencatat token yang dipakainya. Bila request itu dapat 401 tetapi `getAccessToken()` sekarang sudah berbeda (refresh lain sudah selesai), request langsung diulang dengan token baru tanpa refresh.
+- **Token sudah berganti**: setiap request mencatat token yang dipakainya. Bila request itu dapat 401 tetapi `getAccessToken()` sekarang berisi token lain (refresh lain sudah selesai), request langsung diulang dengan token baru tanpa refresh. Bila `getAccessToken()` sekarang `null` (sesi sudah diakhiri), request langsung gagal dengan `UnauthorizedError` tanpa refresh dan tanpa diulang.
+- **Siapa yang memanggil `onSessionEnded`**: hanya interceptor, yaitu refresh yang dipicu 401 pada request biasa (berarti user sempat memegang token). `apiClient.refresh()` yang dipanggil langsung (oleh `SessionStore.init()`) hanya mengembalikan `Result` gagal dan **tidak** memanggil `onSessionEnded`, supaya pengunjung yang belum login tidak dianggap "sesi berakhir".
 - **Single-flight dalam tab**: satu `Promise` refresh per instance client; request lain yang dapat 401 selama refresh berjalan menunggu promise yang sama.
 - **Serial lintas tab**: isi refresh dijalankan di dalam `navigator.locks.request('seduhan.auth.refresh', ...)` (Web Locks API). Tab lain menunggu sampai refresh tab pertama selesai dan cookie barunya sudah tersimpan, sehingga beberapa tab yang dibuka bersamaan merotasi cookie bergantian dan tidak saling membuat `REFRESH_SUPERSEDED`. Bila `navigator.locks` tidak ada, refresh berjalan tanpa kunci.
 - Respons refresh:
@@ -371,8 +373,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient;
 |---|---|
 | 200 | `setAccessToken(data.access_token)`, ulangi request yang menunggu |
 | 409 `REFRESH_SUPERSEDED` (pertama) | Tunggu 250 ms, lalu ulangi `POST /auth/refresh` sekali (masih di dalam kunci) |
-| 409 `REFRESH_SUPERSEDED` (kedua) | `setAccessToken(null)`, `onSessionEnded('refresh_superseded')` |
-| 401 `SESSION_INVALID` | `setAccessToken(null)`, `onSessionEnded('session_invalid')` |
+| 409 `REFRESH_SUPERSEDED` (kedua) | `setAccessToken(null)`; jalur interceptor juga memanggil `onSessionEnded('refresh_superseded')` |
+| 401 `SESSION_INVALID` | `setAccessToken(null)`; jalur interceptor juga memanggil `onSessionEnded('session_invalid')` |
 | 403 `ORIGIN_NOT_ALLOWED`, error jaringan, lainnya | Request yang menunggu gagal dengan error itu; sesi tidak diakhiri |
 
 ```mermaid
@@ -396,6 +398,8 @@ sequenceDiagram
   else 409 REFRESH_SUPERSEDED
     C->>A: POST /auth/refresh (sekali lagi, setelah 250 ms)
     A-->>C: 200 atau gagal
+    C->>L: lepas kunci
+    Note over C: 200 lanjut seperti cabang 200, 409 kedua atau 401 seperti cabang SESSION_INVALID
   else 401 SESSION_INVALID
     C->>L: lepas kunci
     C-->>P: UnauthorizedError
@@ -441,13 +445,13 @@ export function createSessionStore(deps: { refresher: TokenRefresher; repository
 |---|---|
 | `status` bukan `unknown` | Langsung mengembalikan `status`, tanpa request (setelah `signIn`, `signOut`, atau `end`) |
 | Dipanggil lagi saat `init()` masih berjalan | Mengembalikan promise yang sama (single-flight) |
-| `refresher.refresh()` berhasil, lalu `getMe()` berhasil | `authenticated`, `profile` terisi |
+| `refresher.refresh()` berhasil, lalu `getMe()` berhasil | `init()` menyimpan `access_token` dari hasil refresh dengan `setAccessToken` (wajib, karena `mockRefresher` tidak terhubung ke store), lalu `authenticated`, `profile` terisi |
 | Refresh gagal `SESSION_INVALID` atau `REFRESH_SUPERSEDED` kedua, atau `getMe()` gagal 401 | `anonymous` |
 | Error lain (jaringan, 5xx, `ORIGIN_NOT_ALLOWED`, `RESPONSE_SHAPE`) | `status` tetap `unknown`, `bootError` terisi. Layout menampilkan `EmptyState` dengan pesan error dan tombol "Coba lagi" (`retryInit()`), bukan halaman login |
 
 - `meDto` (`org/auth#Me`) dan `accessTokenDto` (`org/auth#AccessToken`) ada di `session/me.dto.ts` dan didaftarkan ke contract. Mapper `mapMeDtoToProfile` mengubah `permissions` menjadi `Set`.
 - **Wiring di aplikasi** (`src/lib/shared/infrastructure/api.ts`): `apiClient = createApiClient({ getAccessToken: () => session.accessToken, setAccessToken: (t) => session.setAccessToken(t), onSessionEnded, onPasswordChangeRequired })`, lalu `session = createSessionStore({ refresher: MOCK_FLAGS.auth ? mockRefresher : apiClient, repository: authRepository })`. Supaya tidak saling menunggu saat dibuat, `getAccessToken` dan `setAccessToken` membaca variabel `session` lewat closure yang diisi setelah keduanya dibuat.
-- **Navigasi** ada di aplikasi, bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` memanggil `session.end()` lalu `goto('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `goto('/account/password')` (halamannya dibuat epic #78). `signOut()` diikuti `goto('/login', { replaceState: true })` dan `queryClient.clear()`.
+- **Navigasi** ada di aplikasi, bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` hanya bertindak bila `session.status === 'authenticated'` (selain itu diabaikan); bila ya, memanggil `session.end()` lalu `goto('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `goto('/account/password')` (halamannya dibuat epic #78). `signOut()` diikuti `goto('/login', { replaceState: true })` dan `queryClient.clear()`.
 
 ### 7.5 Guard (#88)
 
@@ -463,11 +467,12 @@ export function safeRedirectTarget(value: string | null, origin: string, fallbac
 1. `value` kosong atau `null`.
 2. `value` memuat `\` atau karakter kontrol (kode 0 sampai 31 dan 127).
 3. `value` tidak diawali tepat satu `/` (ditolak: `//evil.com`, `https://evil.com`, `javascript:...`).
-4. `const url = new URL(value, origin)`; `url.origin !== origin` ditolak.
-5. `url.pathname` adalah `/login` (mencegah loop).
-6. Hasil: `url.pathname + url.search + url.hash`.
+4. `const url = new URL(value, origin)` (melempar = ditolak); `url.origin !== origin` ditolak.
+5. **Periksa ulang setelah normalisasi**: `new URL()` menghapus dot segment dan men-decode `%2e`, sehingga `/.//evil.com` menjadi `//evil.com`. Karena itu `url.pathname` juga harus diawali tepat satu `/` (bukan `//`).
+6. `url.pathname` tanpa garis miring di akhir, dalam huruf kecil, sama dengan `/login` ditolak (mencegah loop, termasuk `/login/` dan `/a/../login`).
+7. Hasil: `url.pathname + url.search + url.hash`.
 
-Test wajib (project `server`): `/settings/users?page=2` lolos utuh; ditolak semua: `null`, `''`, `//evil.com`, `/\evil.com`, `/\t/evil.com`, `/\n/evil.com` (baris baru), `https://evil.com`, `javascript:alert(1)`, `/login?redirectTo=/x`.
+Test wajib (project `server`, `origin` = `https://app.example.id`): `/settings/users?page=2#x` lolos utuh; mengembalikan `fallback`: `null`, `''`, `//evil.com`, `/\evil.com`, `/\t/evil.com`, `/\n/evil.com` (karakter tab dan baris baru sungguhan), `https://evil.com`, `javascript:alert(1)`, `/.//evil.com`, `/a/..//evil.com`, `/%2e//evil.com`, `/%2e%2e//evil.com`, `/login`, `/login/`, `/./login`, `/a/../login`, `/login?redirectTo=/x`. Test tambahan: untuk setiap input di atas, `new URL(hasil, origin).origin === origin`. Algoritma ini diverifikasi dengan semua input tersebut di Node pada 2026-12-28.
 
 `+layout.ts` grup `(app)` memanggil `requireAuth` lalu `redirect(307, decision.redirect)`; status `unknown` dengan `bootError` dibiarkan lewat supaya layout bisa menampilkan tombol "Coba lagi". Guard hanya UX; API tetap memeriksa izin.
 
@@ -632,7 +637,7 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 ### 9.3 Login sementara (#90)
 
 - `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori, mengekspor `authRepositoryMock` (`AuthRepository`) dan `mockRefresher` (`TokenRefresher`). `mockRefresher.refresh()` gagal dengan `SESSION_INVALID` sampai user menekan "Masuk (mock)"; setelah itu mengembalikan token palsu. `getMe()` mengembalikan user mock dengan semua permission `org.*` di bagian 5.11 kontrak `org`.
-- `/login` berisi `Card` dengan judul "Masuk", paragraf "Layar login sebenarnya dibuat di epic #78." dan satu `Button variant="primary"` "Masuk (mock)". Setelah masuk, diarahkan ke `safeRedirectTarget(redirectTo)`.
+- `/login` berisi `Card` dengan judul "Masuk", paragraf "Layar login sebenarnya dibuat di epic #78." dan satu `Button variant="primary"` "Masuk (mock)". Setelah masuk, diarahkan ke `safeRedirectTarget(url.searchParams.get('redirectTo'), location.origin)`.
 - `features/auth/infrastructure/auth.repository.impl.ts` sudah memakai endpoint nyata (`/auth/me`, `/auth/logout`; refresh lewat `apiClient`) dengan DTO dari `web-core`, tetapi `MOCK_FLAGS.auth` tetap `true` sampai task INT AUT di epic #78.
 
 ### 9.4 Fitur contoh daftar user (#91)
@@ -664,7 +669,7 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 
 1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm exec playwright install --with-deps chromium` (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83).
+3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83).
 4. `pnpm format:check`.
 5. `pnpm turbo run lint check test build contract storybook:build`.
 6. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
@@ -682,7 +687,7 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ba
 | #85 ui-base | 6.1, 6.2, 6.6 | |
 | #86 ui-overlay | 6.1, 6.3, 6.6 | |
 | #87 core-http | 7.1, 7.2, 7.3 | Termasuk Web Locks dan test multi-tab dengan fake lock |
-| #88 core-session | 7.4 sampai 7.8 | `getProfile()` di acceptance = `SessionStore.init()` |
+| #88 core-session | 7.4 sampai 7.8 | `getProfile()` di acceptance = `SessionStore.init()`. Test wajib: pengunjung tanpa cookie menjalankan `init()`, hasilnya `anonymous` dan `onSessionEnded` tidak dipanggil; test `safeRedirectTarget` bagian 7.5 |
 | #89 ui-table | 6.4, 6.6 | |
 | #90 shell | 5.5, 6.5, 7.4 (wiring dan navigasi), 9.1 sampai 9.3, 10, 11 langkah 7 | |
 | #91 sample | 9.4 | Task USR epic #78 melanjutkan fitur ini |
