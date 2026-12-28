@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-28 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -18,6 +18,7 @@
 | 0.1 | 2026-12-28 | Developer warehouse | Draft awal (issue #81): package, versi library, token, API komponen, API `web-core`, alur refresh, DTO dan contract check, hasil spike, `apps/warehouse`, test, CI, pemetaan task #82 sampai #91 |
 | 0.2 | 2026-12-28 | Developer warehouse | Perbaikan review PR #92: DTO tanpa transform (tanggal tetap string, diubah di mapper), `safeRedirectTarget` berbasis `URL` dan same-origin, satu jalur refresh (`TokenRefresher`) dengan Web Locks lintas tab, perilaku `init()` saat error, project `contract`, urutan CI dan path filter, input Turborepo `api-spec/**`, `cn` dengan `extendTailwindMerge`, token oklch ter-resolve dan palet bawaan Tailwind dimatikan, syarat cookie dan CORS |
 | 0.3 | 2026-12-28 | Developer warehouse | Perbaikan review ulang PR #92: `safeRedirectTarget` juga memeriksa path setelah normalisasi `URL`, `onSessionEnded` hanya dari interceptor dan hanya saat sesi `authenticated`, token `null` gagal tanpa refresh, `init()` menyimpan token dari refresher, `playwright` di root, diagram cabang 409 |
+| 0.4 | 2026-12-28 | Developer warehouse | Perbaikan review ketiga PR #92: `setAccessToken` hanya mengganti token (status tidak berubah), test `onSessionEnded` dan token `null` dipindah ke #87, test handler di #90 |
 
 ---
 
@@ -434,10 +435,12 @@ export class SessionStore {                     // session.store.svelte.ts
   signIn(accessToken: string): Promise<Result<SessionProfile>>; // dipanggil fitur login setelah POST /auth/login
   signOut(): Promise<void>;                     // logout lalu bersihkan; selalu berakhir anonymous
   end(): void;                                  // dipanggil dari onSessionEnded: token dan profil dihapus, status anonymous
-  setAccessToken(token: string | null): void;
+  setAccessToken(token: string | null): void;  // hanya mengganti token, tidak mengubah status atau profile
 }
 export function createSessionStore(deps: { refresher: TokenRefresher; repository: AuthRepository }): SessionStore;
 ```
+
+**Siapa yang mengubah apa**: `setAccessToken` hanya mengganti `accessToken`; `status`, `profile`, dan `bootError` tidak berubah. Hanya `init`, `retryInit`, `signIn`, `signOut`, dan `end` yang mengubah `status` dan `profile`. Ini penting karena tabel refresh di bagian 7.3 memanggil `setAccessToken(null)` sebelum `onSessionEnded`, dan handler aplikasi bertindak hanya bila `status` masih `authenticated`.
 
 `init()` adalah pemuatan profil saat aplikasi dibuka (yang di skill dan acceptance #88 disebut `getProfile()`):
 
@@ -686,10 +689,10 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ba
 | #84 contract | 7.2 (DTO envelope), 8 | |
 | #85 ui-base | 6.1, 6.2, 6.6 | |
 | #86 ui-overlay | 6.1, 6.3, 6.6 | |
-| #87 core-http | 7.1, 7.2, 7.3 | Termasuk Web Locks dan test multi-tab dengan fake lock |
-| #88 core-session | 7.4 sampai 7.8 | `getProfile()` di acceptance = `SessionStore.init()`. Test wajib: pengunjung tanpa cookie menjalankan `init()`, hasilnya `anonymous` dan `onSessionEnded` tidak dipanggil; test `safeRedirectTarget` bagian 7.5 |
+| #87 core-http | 7.1, 7.2, 7.3 | Termasuk Web Locks dan test multi-tab dengan fake lock. Test wajib: `refresh()` yang dipanggil langsung dan dapat 401 `SESSION_INVALID` tidak memanggil `onSessionEnded`; request yang dapat 401 saat `getAccessToken()` sudah `null` gagal dengan `UnauthorizedError` tanpa memanggil `/auth/refresh` |
+| #88 core-session | 7.4 sampai 7.8 | `getProfile()` di acceptance = `SessionStore.init()`. Test wajib: pengunjung tanpa cookie (fake refresher gagal `SESSION_INVALID`) menjalankan `init()`, hasilnya `anonymous`; `setAccessToken` tidak mengubah `status`; test `safeRedirectTarget` bagian 7.5 |
 | #89 ui-table | 6.4, 6.6 | |
-| #90 shell | 5.5, 6.5, 7.4 (wiring dan navigasi), 9.1 sampai 9.3, 10, 11 langkah 7 | |
+| #90 shell | 5.5, 6.5, 7.4 (wiring dan navigasi), 9.1 sampai 9.3, 10, 11 langkah 7 | Test wajib: handler `onSessionEnded` tidak bernavigasi bila `status` bukan `authenticated`, dan bernavigasi sekali ke `/login?redirectTo=...` bila ya |
 | #91 sample | 9.4 | Task USR epic #78 melanjutkan fitur ini |
 
 ## 13. Pertanyaan Terbuka
