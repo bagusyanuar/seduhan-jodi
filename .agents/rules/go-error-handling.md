@@ -34,14 +34,17 @@ Proper error handling is critical for security, observability, and client reliab
 *   **Inspect and Map**: The Handler maps domain errors to HTTP status codes and machine-readable error codes:
     ```go
     if errors.Is(err, domain.ErrUserNotFound) {
-        return response.Fail(c, fiber.StatusNotFound, "USER_NOT_FOUND", err.Error())
+        return response.Fail(c, fiber.StatusNotFound, "NOT_FOUND", "User tidak ditemukan")
     }
     if errors.Is(err, domain.ErrEmailAlreadyUsed) {
-        return response.Fail(c, fiber.StatusConflict, "EMAIL_ALREADY_EXISTS", err.Error())
+        return response.Fail(c, fiber.StatusConflict, "EMAIL_TAKEN", "Email sudah dipakai user lain")
     }
-    return response.Fail(c, fiber.StatusInternalServerError, "INTERNAL_SERVER_ERROR", "internal server error")
+    return err // unknown errors go to the platform error handler: 500 INTERNAL_SERVER_ERROR, logged with the request ID
     ```
 *   **Standard Envelope**: Always use `pkg/response.Fail` or `pkg/response.FailWithDetails`.
+*   **User-facing message (hybrid rule, `docs/architecture/web-foundation.md` section 7.1)**: `message` is shown to the user as-is by the web and Flutter apps, so it is **Indonesian, short, and actionable** ("Email sudah dipakai user lain"). Never pass `err.Error()`, SQL text, stack traces, IDs of other companies, or English library messages. Machine-readable data goes in `details` (for example `locked_until`).
+*   **Codes**: `code` is a stable UPPER_SNAKE string from the module contract's error table; clients branch on `code`, never on `message`. Field-level problems use `VALIDATION_ERROR` (422) with `details` keyed by the field **path** (JSON names joined by dots, array indices as numbers, no root struct name: `items.0.unit_price`, built from `FieldError.Namespace()`) and messages **without the field name** ("wajib diisi", "minimal 8 karakter"); a business rule tied to one field keeps its own code (`EMAIL_TAKEN`, `CURRENT_PASSWORD_WRONG`) so the client can place it under that field.
+*   **5xx**: never write a 5xx response by hand; return the error and let the platform handler answer `INTERNAL_SERVER_ERROR` (the client shows its own text plus the `X-Request-ID`).
 
 ## 4. Panics
 *   Do not use `panic()` for control flow.

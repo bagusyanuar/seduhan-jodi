@@ -32,8 +32,12 @@ export function useMenuItemForm(options: { onSuccess: () => void }) {
         else await mutations.create.mutateAsync(validated.data);
       } catch (error) {
         const appError = error instanceof AppError ? error : mapApiError(error);
-        applyServerErrors(validated, appError); // ValidationError.fieldErrors → field errors
-        validated.message = appError.message;
+        if (isErrorCode(appError, 'MENU_NAME_TAKEN')) {
+          setError(validated, 'name', appError.message); // business rule tied to one field
+          return;
+        }
+        const unmatched = applyServerErrors(validated, appError, { labels: menuItemFieldLabels });
+        validated.message = [appError.message, ...unmatched].join('; ');
         return;
       }
       validated.message = 'Berhasil disimpan';
@@ -64,6 +68,8 @@ export function useMenuItemForm(options: { onSuccess: () => void }) {
 - `defaults(zod4(schema))` **and** `validators: zod4(schema)`, same schema.
 - `resetForm: false`; the caller decides what happens after success.
 - `onUpdate` is the single place for the submit branch and the form's side effects (message, close, navigate). It calls `mutateAsync`, never a use-case, and never invalidates queries itself: that is the mutation's `onSuccess`.
+- `applyServerErrors(form, error, { keyMap?, labels? })` lives in the app (`src/lib/shared/forms/apply-server-errors.ts`), wraps `toFieldErrors` from `@seduhan/web-core` (snake_case paths to camelCase, `knownKeys` from the form data), and returns messages whose field is not in the form as "Label: pesan"; they go into `message`, never dropped (`web-foundation.md` section 7.1). `labels` maps form keys to the field labels shown on screen.
+- A business-rule error tied to one field (`EMAIL_TAKEN`, `CURRENT_PASSWORD_WRONG`) is placed under that field with `isErrorCode` and superforms `setError` before falling back to `message`.
 - The submit button reads `$submitting` (true while `onUpdate` awaits the mutation), not `mutation.isPending`: one loading signal per button.
 - Return the raw `superForm` object when there is nothing to add; narrow it once entity-specific methods exist.
 

@@ -90,7 +90,11 @@ components:
         message:
           type: string
         details:
-          description: Per-field errors for VALIDATION_ERROR (field name to message), or business context such as locked_until.
+          description: >-
+            Per-field errors for VALIDATION_ERROR: an object from field path to messages. A path is the JSON
+            field names joined by dots with array indices as numbers and no root struct name (name,
+            items.0.unit_price, address.city); messages are Indonesian and do not repeat the field name.
+            For other codes, business context such as locked_until.
     ErrorEnvelope:
       type: object
       required:
