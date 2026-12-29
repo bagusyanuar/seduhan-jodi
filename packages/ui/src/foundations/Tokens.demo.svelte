@@ -23,7 +23,9 @@
 		{ title: 'Accent', roles: ['accent-solid', 'accent-fg', 'accent-surface', 'accent-line'] },
 		{
 			title: 'Status',
-			roles: tones.flatMap((tone) => ['solid', 'fg', 'surface', 'line'].map((p) => `${tone}-${p}`))
+			roles: tones.flatMap((tone) =>
+				['solid', 'fg', 'surface', 'line', 'text'].map((p) => `${tone}-${p}`)
+			)
 		},
 		{ title: 'Lainnya', roles: ['sidebar', 'sidebar-active', 'overlay', 'focus-ring'] },
 		{ title: 'Chart', roles: ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'chart-6'] }
