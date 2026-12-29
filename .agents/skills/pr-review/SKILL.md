@@ -37,7 +37,7 @@ It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents)
 | go | `*.go`, `go.mod`, `go.work` | `go-best-practices`, `go-security-audit` (handlers, auth, SQL, secrets), `go-test-generator`, `rbac-lookup`, `observability-health` |
 | migrations | `**/migrations/**` | `db-migration` |
 | api | `api-spec/**` | `add-endpoint` |
-| svelte | `apps/warehouse`, `apps/backoffice`, `packages/ui`, `packages/web-core`, `packages/domain` | `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, `cva-tailwind`, `ux-audit` |
+| svelte | `apps/warehouse`, `apps/cafe`, `packages/ui`, `packages/web-core`, `packages/domain` | `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, `cva-tailwind`, `ux-audit` |
 | flutter | `apps/pos`, `apps/kds`, `apps/ess`, `packages/dart` | `flutter-feature-testing`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-build-check` |
 | docs | `docs/**` | `new-prd`, `new-adr`, `new-user-story` |
 | ci | `.github/**`, `scripts/**` | Bash 3.2 compatibility (macOS), every action tag exists (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`), tool versions pinned |

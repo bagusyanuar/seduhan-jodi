@@ -5,7 +5,7 @@ Sistem untuk jaringan kafe Seduhan Jodi dengan banyak outlet: POS offline-first,
 | | |
 |---|---|
 | **Prefiks ID** | `CAF` |
-| **Aplikasi** | Backoffice cafe (web, nama final menyusul), `apps/pos`, `apps/kds`, `apps/ess` (Flutter), `apps/cafe-api` (backend) |
+| **Aplikasi** | `apps/cafe` (web), `apps/pos`, `apps/kds`, `apps/ess` (Flutter), `apps/cafe-api` (backend) |
 | **Modul backend** | `org`, `catalog`, `sales`, `inventory`, `procurement`, `hr`, nanti `finance` |
 | **Pemilik** | Developer sistem cafe (ADR-0011) |
 | **Fase** | Menyusul setelah sistem warehouse (ADR-0010) |

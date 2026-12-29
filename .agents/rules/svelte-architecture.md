@@ -1,9 +1,9 @@
 ---
 description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, hand-written DTOs and Zod schemas checked against api-spec, mappers, mock repositories, client-side guards, outlet scope.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
-  - "apps/backoffice/**"
+  - "apps/cafe/**"
   - "apps/warehouse/**"
   - "packages/web-core/**"
   - "packages/domain/**"
@@ -12,7 +12,7 @@ paths:
 
 # Backoffice Architecture (SvelteKit SPA)
 
-Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md) and [ADR-0015](../../docs/architecture/adr/0015-hand-written-dto-and-contract-check.md), with one web app per system ([ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md)): `apps/warehouse` (Yuli) and `apps/backoffice` (Seduhan Jodi, final name pending). Recipe: `feature-architecture` skill. Paths below are relative to the app root (`apps/<app>/`) unless they start with `packages/`.
+Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md) and [ADR-0015](../../docs/architecture/adr/0015-hand-written-dto-and-contract-check.md), with one web app per system ([ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md)): `apps/warehouse` (Yuli) and `apps/cafe` (Seduhan Jodi). Recipe: `feature-architecture` skill. Paths below are relative to the app root (`apps/<app>/`) unless they start with `packages/`.
 
 ## 1. SPA, Not SSR
 `adapter-static` with `fallback: 'index.html'` and `ssr = false` in the root `+layout.ts`. The Go API is the only server.

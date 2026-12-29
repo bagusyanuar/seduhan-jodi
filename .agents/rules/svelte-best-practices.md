@@ -1,9 +1,9 @@
 ---
 description: Svelte 5 only: runes, $props, event props, snippets, effect init rules, .svelte.ts, Vite optimizeDeps exclusion.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
-  - "apps/backoffice/**"
+  - "apps/cafe/**"
   - "apps/warehouse/**"
   - "packages/web-core/**"
   - "packages/domain/**"

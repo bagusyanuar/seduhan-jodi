@@ -27,7 +27,7 @@ description: >-
 | Go shared foundation | `go-core/pkg`, `go-core/platform` | |
 | System backend app | `warehouse-api`, `cafe-api` | `warehouse-api` |
 | Flutter app | `pos`, `kds`, `ess` (optionally `pos/<feature>`) | `pos/payment` |
-| Web apps | `warehouse`, `backoffice` (optionally `<app>/<module>`) | `warehouse/procurement` |
+| Web apps | `warehouse`, `cafe` (optionally `<app>/<module>`) | `warehouse/procurement` |
 | Shared packages | `ui`, `web-core`, `design-tokens`, `config`, `dart-<name>` | |
 | Contract | `api-spec` | |
 | Database | `migrations` | |

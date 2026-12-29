@@ -10,7 +10,7 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 - **API types and response schemas are hand-written** per feature in `infrastructure/<feature>.dto.ts` and verified against `api-spec/` via `pnpm turbo run contract` (ADR-0015). Shared HTTP/session/error plumbing lives in `@seduhan/web-core` (`packages/web-core`).
 - **UI primitives** come from `@seduhan/ui` (`packages/ui`). Extend it instead of building one-off primitives here.
 - **No outlets** in this system: no outlet switcher, no outlet in query keys. Company scope comes from the session.
-- **Separate app, shared logic:** never import from `apps/backoffice`. Logic needed by both apps moves to `packages/domain/<module>` (`svelte-architecture.md` section 7).
+- **Separate app, shared logic:** never import from `apps/cafe`. Logic needed by both apps moves to `packages/domain/<module>` (`svelte-architecture.md` section 7).
 - Svelte 5 runes only, no `any`, Indonesian UI copy.
 
 ## Rules that apply here

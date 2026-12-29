@@ -22,7 +22,7 @@ description: >-
    - a specific fix, or "not fixable here" with the reason (for example, a `packages/ui` internal that needs a library change)
 4. **Recognize justified overrides** (for example, a centered form header breaking continuity on purpose for Jakob's Law). State the override explicitly instead of flagging it or silently passing it.
 5. **Rank most severe first:** a real bug users will hit (broken state, misleading affordance, inaccessible target) > inconsistency with this project's tokens and patterns > purely aesthetic preference.
-6. **Do not apply fixes.** Report, then ask which findings to act on. If asked to fix, rerun `check`, `lint`, and the server-project tests for `@seduhan/backoffice` afterward and report the results plainly.
+6. **Do not apply fixes.** Report, then ask which findings to act on. If asked to fix, rerun `check`, `lint`, and the server-project tests for `@seduhan/cafe` afterward and report the results plainly.
 
 ## Output
 

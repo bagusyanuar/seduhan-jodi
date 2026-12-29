@@ -1,9 +1,9 @@
 ---
 description: Backoffice app shell (sidebar, sticky header with outlet switcher), ERP navigation, content grid, cards, component reuse order, semantic HTML.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**"
+globs: "apps/cafe/**,apps/warehouse/**"
 paths:
-  - "apps/backoffice/**"
+  - "apps/cafe/**"
   - "apps/warehouse/**"
 ---
 

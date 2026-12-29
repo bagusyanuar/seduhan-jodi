@@ -25,7 +25,7 @@ Milik bersama. Perubahan direview pemilik kedua sistem.
 | Sistem | Folder | Prefiks ID | Aplikasi | Pemilik |
 |---|---|---|---|---|
 | Warehouse (Yuli) | [`warehouse/`](./warehouse/README.md) | `WRH` | `warehouse` (web) | Developer sistem warehouse |
-| Cafe (Seduhan Jodi) | [`cafe/`](./cafe/README.md) | `CAF` | Backoffice cafe (web), `pos`, `kds`, `ess` | Developer sistem cafe |
+| Cafe (Seduhan Jodi) | [`cafe/`](./cafe/README.md) | `CAF` | `cafe` (web), `pos`, `kds`, `ess` | Developer sistem cafe |
 
 ## Spek Modul Bersama
 

@@ -40,7 +40,7 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 | Database | PostgreSQL | Satu database per sistem (Yuli dan Seduhan Jodi), schema dan migration per modul. Lihat ADR-0008 dan ADR-0010 |
 | POS, KDS, ESS | Flutter | Aplikasi tablet Android dan iPad. Lihat ADR-0003 |
 | Offline-first POS | PowerSync | Sync Postgres ke SQLite di setiap tablet, upload lewat Go API. Lihat ADR-0004 |
-| Aplikasi web | SvelteKit | `warehouse` untuk sistem Yuli (Inventory, Distribution, Finance, Office) dan backoffice sistem Seduhan Jodi (POS, Inventory, Finance, HRIS, Office). Lihat ADR-0006 dan ADR-0010 |
+| Aplikasi web | SvelteKit | `warehouse` untuk sistem Yuli (Inventory, Distribution, Finance, Office) dan `cafe` untuk sistem Seduhan Jodi (POS, Inventory, Finance, HRIS, Office). Lihat ADR-0006 dan ADR-0010 |
 | Monorepo | pnpm workspace + Turborepo | Ditambah `go.mod`/`go.work` untuk Go dan pub workspace untuk Dart. Lihat ADR-0001 |
 | Kontrak API | OpenAPI | Satu spec, di-generate ke server Go, client TypeScript, dan client Dart |
 
