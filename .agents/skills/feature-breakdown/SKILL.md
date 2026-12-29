@@ -61,7 +61,7 @@ Plan the feature as **slices**: one slice = one usable piece end to end (for exa
 |---|---|---|---|---|
 | Design (one per epic) | `[DESIGN]` | `type:design` | API spec, event payloads, tables, permissions, screens (section 3) | Foundation, if missing |
 | Backend | `[BE]` | `layer:backend` | Migration, domain, usecase, handler, permission seed, events, tests | Design |
-| Frontend | `[FE]` | `layer:web` or `layer:flutter` | Screens and states against the **mock repository** generated from the spec (`feature-architecture`, `api-integration`); merges with its `MOCK_FLAGS` entry on | Design |
+| Frontend | `[FE]` | `layer:web` or `layer:flutter` | Screens and states against the **mock repository** aligned with the spec (`feature-architecture`, `api-integration`, validated against `infrastructure/<feature>.dto.ts` for Web); merges with its `MOCK_FLAGS` entry on | Design |
 | Integration | `[INT]` | `layer:integration` | Flip the `MOCK_FLAGS` entry to the real API, fix contract gaps, end-to-end check of the slice's acceptance criteria | Backend and Frontend of the slice |
 
 - **Fullstack exception**: a slice small enough for one person in about one day (S size; for example a simple settings page or a small master list) may be one task with prefix `[FS]` and labels `layer:backend` + `layer:web`. It is blocked by the design task and needs no mock or `[INT]` task. Use it only when splitting adds more coordination than it saves.

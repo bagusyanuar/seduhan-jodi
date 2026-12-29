@@ -28,7 +28,7 @@ description: >-
 | System backend app | `warehouse-api`, `cafe-api` | `warehouse-api` |
 | Flutter app | `pos`, `kds`, `ess` (optionally `pos/<feature>`) | `pos/payment` |
 | Web apps | `warehouse`, `backoffice` (optionally `<app>/<module>`) | `warehouse/procurement` |
-| Shared packages | `ui`, `api-client`, `dart-<name>` | |
+| Shared packages | `ui`, `web-core`, `design-tokens`, `config`, `dart-<name>` | |
 | Contract | `api-spec` | |
 | Database | `migrations` | |
 | Docs (type `docs`) | the docs area alone, without a `docs/` prefix: `prd`, `adr`, `agents`, or a product area `office`, `inventory`, `pos`, ... | `docs(inventory): ...`, `docs(adr): ...` |
@@ -62,7 +62,7 @@ feat(api/sales): add upload
 ## 2. One Scope per Commit
 - Inspect `git status` and `git diff` first.
 - Changes spanning several scopes are split into several commits, staging specific files (`git add <paths>`), never a blanket `git add .`.
-- **Exception:** a single feature that must change together to stay consistent (spec + generated clients + handler) may be one commit with the most specific shared scope, e.g. `feat(api-spec): ...`, listing each part in the body.
+- **Exception:** a single feature that must change together to stay consistent (spec + DTOs + handler) may be one commit with the most specific shared scope, e.g. `feat(api-spec): ...`, listing each part in the body.
 
 ## 3. Verify Before Proposing
 Run checks only for affected packages:

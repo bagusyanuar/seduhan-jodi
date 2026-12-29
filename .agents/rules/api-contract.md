@@ -12,9 +12,10 @@ The OpenAPI spec in `api-spec/` is the single contract between the Go API, the S
 
 ## 1. Spec First
 - Change the spec **before** writing handler or client code.
-- After any spec change, run codegen (`pnpm turbo run generate`) so the Go server types, TypeScript client, and Dart client stay identical.
-- **Never hand-edit generated files.** Fix the spec or the generator config instead.
-- **Generated code is not committed.** `packages/api-client`, `packages/dart/api_client`, and generated Go server types are gitignored and produced by `pnpm turbo run generate`, which `dev`, `build`, `test`, and `analyze` depend on. This avoids regeneration conflicts between parallel branches.
+- **Web (TypeScript) and Go use hand-written DTOs** kept equal to `api-spec/` (ADR-0015):
+  - Web: DTOs and Zod response schemas in `infrastructure/<feature>.dto.ts` are checked automatically against `api-spec/` with `z.toJSONSchema()` (`pnpm turbo run contract`).
+  - Go: DTOs in `modules/<module>/delivery/` are hand-written and checked manually against `api-spec/` during PR review (`pr-review` checklist).
+- **Flutter (Dart):** after any spec change affecting Flutter, run Dart codegen (`packages/dart/api_client`, ADR-0007). Never hand-edit or commit generated Dart client files (`packages/dart/api_client` is gitignored).
 
 ## 2. Conventions
 - OpenAPI 3.x with shared components in `api-spec/common.yaml`. A small module is one file, `api-spec/modules/<module>.yaml`. A module with several features is a folder, `api-spec/modules/<module>/<feature>.yaml`, where each file is a standalone OpenAPI document (own `info`, `paths`, `components`) and schemas used by more than one feature file live in `<module>/shared.yaml` (example: `api-spec/modules/org/`). Split a file when it grows past about 600 lines.

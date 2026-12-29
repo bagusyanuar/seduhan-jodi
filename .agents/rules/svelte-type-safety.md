@@ -1,11 +1,11 @@
 ---
-description: Strict TypeScript. No any, explicit types, generated response schemas through parseApiResponse, satisfies-pinned form schemas, date and decimal string handling.
+description: Strict TypeScript. No any, explicit types, hand-written response schemas through parseApiResponse, satisfies-pinned form schemas, date and decimal string handling.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/backoffice-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/backoffice/**"
   - "apps/warehouse/**"
-  - "packages/backoffice-core/**"
+  - "packages/web-core/**"
   - "packages/domain/**"
   - "packages/ui/**"
 ---
@@ -18,12 +18,12 @@ paths:
 
 ## 2. Explicit Types
 - Function parameters, return types, and complex variables have explicit types.
-- Domain entities live in `domain/<feature>.entity.ts`. Wire types come from `packages/api-client` (generated).
+- Domain entities live in `domain/<feature>.entity.ts`. Wire DTO types and response Zod schemas live in `infrastructure/<feature>.dto.ts` (verified against `api-spec/`).
 - Use SvelteKit's generated `./$types` for load functions.
 
 ## 3. Runtime Validation
 TypeScript types vanish at runtime. Data crossing a boundary is validated.
-- **API responses:** `parseApiResponse(schema, response.data)` (or `parseApiResponseWithMeta` for lists) with the **generated** Zod schema for that endpoint. A type annotation on an axios response is a claim, not a check.
+- **API responses:** `parseApiResponse(schema, response.data)` (or `parseApiResponseWithMeta` for lists) with the hand-written Zod schema in `infrastructure/<feature>.dto.ts` (verified against `api-spec/` via `pnpm turbo run contract`). A type annotation on an HTTP response is a claim, not a check.
 - **Forms:** Zod schema in `domain/<feature>.schema.ts`, pinned with `satisfies`, never with a `: z.ZodType<T>` annotation (the annotation widens the type and superForm loses `$form.<field>` inference).
 
 ```ts
@@ -37,7 +37,7 @@ export const menuItemSchema = z.object({
 - Form messages are in Indonesian, matching the UI.
 
 ## 4. Boundary Types
-- **Dates** arrive as strings. The generated schema or the mapper must reject unparseable values (`dateStringSchema`), so a bad value fails at the boundary instead of becoming `Invalid Date` later.
+- **Dates** arrive as strings. The DTO schema or the mapper must reject unparseable values (`dateStringSchema`), so a bad value fails at the boundary instead of becoming `Invalid Date` later.
 - **Money** is an integer number of minor units. Never divide or multiply as floats; format with a shared IDR formatter at display time.
 - **Quantities** are decimal strings. Keep them as strings or a decimal type through the mapper; never `parseFloat` for arithmetic.
 - **IDs** are UUID strings.

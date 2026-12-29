@@ -37,7 +37,7 @@ It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents)
 | go | `*.go`, `go.mod`, `go.work` | `go-best-practices`, `go-security-audit` (handlers, auth, SQL, secrets), `go-test-generator`, `rbac-lookup`, `observability-health` |
 | migrations | `**/migrations/**` | `db-migration` |
 | api | `api-spec/**` | `add-endpoint` |
-| svelte | `apps/warehouse`, `apps/backoffice`, `packages/ui`, `packages/backoffice-core`, `packages/domain` | `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, `cva-tailwind`, `ux-audit` |
+| svelte | `apps/warehouse`, `apps/backoffice`, `packages/ui`, `packages/web-core`, `packages/domain` | `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, `cva-tailwind`, `ux-audit` |
 | flutter | `apps/pos`, `apps/kds`, `apps/ess`, `packages/dart` | `flutter-feature-testing`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-build-check` |
 | docs | `docs/**` | `new-prd`, `new-adr`, `new-user-story` |
 | ci | `.github/**`, `scripts/**` | Bash 3.2 compatibility (macOS), every action tag exists (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`), tool versions pinned |
@@ -64,7 +64,8 @@ Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
 2. **Correctness.** Logic errors, wrong error mapping, nil or empty handling, off-by-one, wrong scope filter, broken edge cases from the acceptance criteria.
 3. **Robustness** (section 4). Mandatory for every go, migrations, svelte, and flutter lens.
-4. **Rules.** Each matched rule from step 2, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`) and `AGENTS.md` critical instructions (spec first, generated code not committed, no AI attribution).
+4. **Rules.** Each matched rule from step 2, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`) and `AGENTS.md` critical instructions (spec first, new Web DTOs in `infrastructure/<feature>.dto.ts` registered in the contract check, generated Dart code not committed, no AI attribution).
+   - **Go DTO vs spec:** for every changed handler, compare JSON field names, types, required, nullable, enum values, and every response status code with `api-spec/`; list the checked endpoints in the review comment.
 5. **Tests.** Assertions prove the behavior (not only that code runs); failure and concurrency paths covered where the plan asks; integration tests skip cleanly without `TEST_DATABASE_URL`; no sleeps used as synchronization.
 6. **Docs.** Behavior changes update the PRD, module spec, contract, or event catalog in the same PR (`docs.md`).
 7. **CI.** All checks green on the head commit. A red check is a blocker even when the code looks right.

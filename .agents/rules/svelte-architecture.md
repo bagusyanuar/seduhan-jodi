@@ -1,18 +1,18 @@
 ---
-description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, generated API client and Zod schemas, mappers, mock repositories, client-side guards, outlet scope.
+description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, hand-written DTOs and Zod schemas checked against api-spec, mappers, mock repositories, client-side guards, outlet scope.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/backoffice-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/backoffice/**"
   - "apps/warehouse/**"
-  - "packages/backoffice-core/**"
+  - "packages/web-core/**"
   - "packages/domain/**"
   - "packages/ui/**"
 ---
 
 # Backoffice Architecture (SvelteKit SPA)
 
-Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md), with one web app per system ([ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md)): `apps/warehouse` (Yuli) and `apps/backoffice` (Seduhan Jodi, final name pending). Recipe: `feature-architecture` skill. Paths below are relative to the app root (`apps/<app>/`) unless they start with `packages/`.
+Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md) and [ADR-0015](../../docs/architecture/adr/0015-hand-written-dto-and-contract-check.md), with one web app per system ([ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md)): `apps/warehouse` (Yuli) and `apps/backoffice` (Seduhan Jodi, final name pending). Recipe: `feature-architecture` skill. Paths below are relative to the app root (`apps/<app>/`) unless they start with `packages/`.
 
 ## 1. SPA, Not SSR
 `adapter-static` with `fallback: 'index.html'` and `ssr = false` in the root `+layout.ts`. The Go API is the only server.
@@ -25,10 +25,10 @@ Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md),
 ## 2. Data Flow (Anti-Corruption Layer)
 
 ```
-API response → parseApiResponse(generated Zod schema) → generated DTO type → mapper → domain entity → UI
+API response → parseApiResponse(Zod schema) → DTO type → mapper → domain entity → UI
 ```
 
-- **DTO types and response Zod schemas are generated** from `api-spec/` into `packages/api-client`. Never hand-write a DTO or response schema for an endpoint that exists in the spec; fix the spec instead (`api-contract.md`).
+- **DTO types and response Zod schemas are hand-written** per feature in `infrastructure/<feature>.dto.ts` and verified against `api-spec/` via `pnpm turbo run contract` (`api-contract.md`, ADR-0015). If the API returns something the spec does not describe, fix the spec (or the Go handler) rather than letting the DTO diverge.
 - **Mappers are hand-written**, pure, and go both ways (DTO → entity, entity input → request DTO). A domain object never goes to the wire as-is.
 - Every response passes through `parseApiResponse` / `parseApiResponseWithMeta`. Reading `response.data.data` directly is a violation.
 - Money arrives as integer minor units and quantities as decimal strings; mappers keep them precise (`money-precision.md`). Format only in presentation.
@@ -38,7 +38,7 @@ API response → parseApiResponse(generated Zod schema) → generated DTO type �
 ```
 src/features/<feature>/
   domain/          entity, repository interface, form schema (business rules)
-  infrastructure/  mapper, repository.impl (generated client), repository.mock
+  infrastructure/  DTOs + Zod response schemas, mapper, repository.impl, repository.mock
   application/     container (mock vs impl), use-cases (factory + singleton), store (only if feature-wide)
   presentation/    pages/, components/, hooks/ (queries, forms, query keys), guards/
 src/lib/shared/    result, app-error, api helpers (parseApiResponse, safeApiCall), MOCK_FLAGS
@@ -47,7 +47,7 @@ src/routes/        file-based routing; pages only compose feature pages
 
 - **Dependency direction:** `presentation → application → domain`, `infrastructure → domain`. `application` never imports `presentation`. `src/lib/shared/` never imports `src/features/`.
 - Features map to backend modules where possible (`sales`, `catalog`, `inventory`, `procurement`, `distribution`, `finance`, `hr`, `org`), split further by screen group when a module grows large.
-- Zod appears in exactly two places per feature: form rules in `domain/<feature>.schema.ts` and generated response schemas from `packages/api-client`.
+- Zod appears in two places per feature: form rules in `domain/<feature>.schema.ts` and response/DTO schemas in `infrastructure/<feature>.dto.ts` (verified against `api-spec/`).
 
 ## 4. Mocks
 - Mock vs real is chosen **only** in `src/lib/shared/infrastructure/di/mock-config.ts` (`MOCK_FLAGS`), resolved by each feature's `<feature>.container.ts`. No `useMock` flags anywhere else.
@@ -66,7 +66,7 @@ src/routes/        file-based routing; pages only compose feature pages
 
 ## 7. Multiple Web Apps (ADR-0010)
 - Each app owns its routes, shell, menu, theme, and pages. **Never branch on the company or app name** in shared code; if two apps need different screens, each app has its own page.
-- Shared code lives only in packages: `@seduhan/ui` (presentational), `@seduhan/api-client` (generated), `packages/backoffice-core` (session, company/outlet context, API helpers, guards, `MOCK_FLAGS` plumbing), and `packages/domain/<module>` (headless: entity, mapper, repository, use-cases, form schema; no `.svelte` files).
+- Shared code lives only in packages: `@seduhan/ui` (presentational), `@seduhan/web-core` (`packages/web-core`: HTTP client, envelope/error mapping, session, company/outlet context, guards, `MOCK_FLAGS` plumbing), and `packages/domain/<module>` (headless: DTOs, entity, mapper, repository, use-cases, form schema; no `.svelte` files).
 - Dependency direction: `apps → packages`. Apps never import each other; packages never import apps.
 - Write a feature inside the app that needs it first. Move its non-UI layers to `packages/domain/<module>` when a second app needs the same logic, not earlier.
 - `apps/warehouse` has no outlets (single warehouse), so it has no outlet switcher and no outlet in query keys; company scope still comes from the session.

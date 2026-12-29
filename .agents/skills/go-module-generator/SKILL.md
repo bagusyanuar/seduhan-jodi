@@ -44,7 +44,7 @@ Rules this recipe applies (read them, do not restate them in code comments): `go
   - `List`: `Count` then paginated query with explicit columns.
 
 ## 4. Delivery (`modules/<module>/delivery/`)
-- `<entity>_dto.go`: request DTOs with `validate:` tags, response DTOs. Use the generated server types from `api-spec/` when available.
+- `<entity>_dto.go`: hand-written request DTOs with `validate:` tags and response DTOs matching `api-spec/` (checked manually against the spec during PR review, ADR-0015).
 - `<entity>_handler.go`:
   1. `c.Bind().Body(&req)` → 400 `INVALID_BODY`
   2. `if ok, err := response.ValidateOrFail(c, req); !ok { return err }` → 422

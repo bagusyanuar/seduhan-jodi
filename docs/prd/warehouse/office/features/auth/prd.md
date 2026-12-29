@@ -7,11 +7,11 @@
 | **Kode ID** | `WRH-OFC-AUT` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-27 |
+| **Terakhir diperbarui** | 2026-12-29 |
 | **Fase rilis** | Fase 0–1 |
 | **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [User](../user/prd.md), [Role dan permission](../role/prd.md), rule `go-authentication.md` |
 
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
 | 0.2 | 2026-12-27 | Developer warehouse | Login dengan email atau username (BR-CORE-ORG-001, keputusan epic #64); masa toleransi refresh 30 detik (FR-005) |
+| 0.3 | 2026-12-29 | Developer warehouse | Ganti nama `packages/backoffice-core` menjadi `packages/web-core` (ADR-0015) |
 
 ---
 
@@ -192,7 +193,7 @@ Tidak ada di fase 1.
 | Jenis | Deskripsi | Dampak | Mitigasi |
 |---|---|---|---|
 | Dependensi | `pkg/jwt`, `pkg/password`, `pkg/limiter`, `pkg/validator`, `pkg/contextutil` | Tinggi | Sudah ada di `packages/go-core` |
-| Dependensi | Modul `org` di `packages/go-core` (spek bersama), `platform/middleware`, dan `packages/backoffice-core` (sesi di aplikasi web) | Tinggi | Fase 0 (ADR-0011) |
+| Dependensi | Modul `org` di `packages/go-core` (spek bersama), `platform/middleware`, dan `packages/web-core` (sesi di aplikasi web) | Tinggi | Fase 0 (ADR-0011, ADR-0015) |
 | Risiko | Limiter in-memory | Sedang | Ganti ke PostgreSQL sebelum API dijalankan lebih dari satu instance |
 
 ## 16. Pertanyaan Terbuka

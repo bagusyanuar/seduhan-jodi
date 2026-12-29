@@ -1,11 +1,11 @@
 ---
 description: Svelte/TS file, folder, type, and constant naming with layer dot-suffixes.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/backoffice-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/backoffice/**"
   - "apps/warehouse/**"
-  - "packages/backoffice-core/**"
+  - "packages/web-core/**"
   - "packages/domain/**"
   - "packages/ui/**"
 ---
@@ -33,7 +33,8 @@ This project strictly follows the naming conventions outlined below to ensure a 
   - `project.entity.ts` (Domain Layer)
   - `project.schema.ts` (Domain Layer — zod schemas for business/form rules)
   - `project.repository.ts` (Domain Layer — the contract)
-  - `project.mapper.ts` (Infrastructure Layer — generated DTO ↔ entity; DTO types and response schemas come from `@seduhan/api-client`, so there are no `*.dto.ts` / `*.validator.ts` files)
+  - `project.dto.ts` (Infrastructure Layer — hand-written DTO types + Zod response schemas, verified against `api-spec/` via `pnpm turbo run contract`)
+  - `project.mapper.ts` (Infrastructure Layer — DTO ↔ entity)
   - `project.repository.impl.ts` / `project.repository.mock.ts` (Infrastructure Layer)
   - `project.container.ts` (Application Layer — composition root)
   - `project.use-cases.ts` (Application Layer)
@@ -67,4 +68,4 @@ This project strictly follows the naming conventions outlined below to ensure a 
 ## 7. Monorepo Packages
 
 - **`packages/ui`**: components `PascalCase.svelte` in `src/components/<name>/`, variants in `<name>.variants.ts`, types in `<name>.types.ts`. Package name `@seduhan/ui`.
-- **`packages/api-client`**: generated. Never rename or edit its files by hand.
+- **`packages/web-core`**: shared web HTTP client, envelope/error helpers, session, guards, and utilities. Package name `@seduhan/web-core`.
