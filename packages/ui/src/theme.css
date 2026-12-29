@@ -6,7 +6,7 @@
 /* Only for third-party markup: roles already carry their dark value, so components never use dark:. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-@source './**/*.svelte';
+@source './**/*.{svelte,ts}';
 
 @layer base {
 	html {

@@ -8,6 +8,6 @@ export default defineConfig({
 	optimizeDeps: {
 		// Every dependency that ships Svelte components or runes goes here
 		// (svelte-best-practices.md section 7), e.g. bits-ui once it is added.
-		exclude: []
+		exclude: ['bits-ui']
 	}
 });

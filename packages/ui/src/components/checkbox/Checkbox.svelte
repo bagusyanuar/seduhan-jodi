@@ -1,0 +1,74 @@
+<script module lang="ts">
+	export type { CheckboxProps } from './checkbox.types';
+</script>
+
+<script lang="ts">
+	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
+	import IconCheck from '~icons/lucide/check';
+	import IconMinus from '~icons/lucide/minus';
+	import { cn } from '../../utils/cn';
+	import { DISABLED_STATE, FOCUS_RING } from '../../utils/interactive';
+	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
+	import type { CheckboxProps } from './checkbox.types';
+
+	let {
+		checked = $bindable(false),
+		indeterminate = $bindable(false),
+		id,
+		disabled = false,
+		required = false,
+		'aria-describedby': ariaDescribedBy,
+		'aria-invalid': ariaInvalid,
+		class: className,
+		children: label,
+		...rest
+	}: CheckboxProps = $props();
+
+	const generatedId = $props.id();
+	const field = getFormFieldContext();
+	const controlId = $derived(id ?? field?.id ?? generatedId);
+	const describedBy = $derived(joinIds(ariaDescribedBy, field?.describedBy));
+	const invalid = $derived(
+		ariaInvalid === true || ariaInvalid === 'true' || (field?.invalid ?? false)
+	);
+</script>
+
+<div class={cn('gap-cozy inline-flex items-center', className)}>
+	<CheckboxPrimitive.Root
+		{...rest}
+		bind:checked
+		bind:indeterminate
+		id={controlId}
+		{disabled}
+		required={required || (field?.required ?? false)}
+		aria-describedby={describedBy}
+		aria-invalid={invalid || undefined}
+		class={cn(
+			'bg-surface text-brand-fg flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
+			// Hover only when valid, so it never hides the danger border.
+			invalid ? 'border-danger-line' : 'border-line-strong not-disabled:hover:border-ink-subtle',
+			'data-[state=checked]:border-brand-solid data-[state=checked]:bg-brand-solid data-[state=indeterminate]:border-brand-solid data-[state=indeterminate]:bg-brand-solid',
+			FOCUS_RING,
+			DISABLED_STATE
+		)}
+	>
+		{#snippet children({ checked: isChecked, indeterminate: isIndeterminate })}
+			{#if isIndeterminate}
+				<IconMinus class="size-3.5" aria-hidden="true" />
+			{:else if isChecked}
+				<IconCheck class="size-3.5" aria-hidden="true" />
+			{/if}
+		{/snippet}
+	</CheckboxPrimitive.Root>
+	{#if label}
+		<label
+			for={controlId}
+			class={cn(
+				'text-ink text-sm select-none',
+				disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
+			)}
+		>
+			{@render label()}
+		</label>
+	{/if}
+</div>
