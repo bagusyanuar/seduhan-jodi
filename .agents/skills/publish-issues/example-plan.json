@@ -21,7 +21,7 @@
       "layer": "design",
       "context": "Contract for all ITM tasks. Implements the data and permission sections of the ITM PRD.",
       "scope": "OpenAPI paths and schemas for uoms, categories, items, item UoMs, barcodes; migration plan for inventory schema; permission codes.",
-      "acceptance": "- API spec merged and codegen runs\n- Design note added to the epic",
+      "acceptance": "- API spec merged\n- Design note added to the epic",
       "blocked_by": [],
       "size": "M"
     },

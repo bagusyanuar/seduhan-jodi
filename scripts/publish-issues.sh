@@ -359,7 +359,7 @@ for key in $ORDER; do
         "\n\n### Dependencies\n\n" + (if $deps == "" then "None" else ($deps | gsub("\\\\n"; "\n") | rtrimstr("\n")) end)
         + (if ($t.dependency_notes // "") != "" then "\n" + $t.dependency_notes else "" end) +
         "\n\n### Definition of Done\n\n" +
-        "- [ ] API spec updated first and codegen run (no generated code committed)\n" +
+        "- [ ] API spec updated first; DTOs match the spec (Web: pnpm turbo run contract, Go: checked in review); no generated code committed\n" +
         "- [ ] Migrations have up and down, scope columns and indexes per rules\n" +
         "- [ ] Permissions seeded and checked; data scoped by company/outlet/location\n" +
         "- [ ] Events go through the outbox and are listed in docs/architecture/modules-and-events.md\n" +
