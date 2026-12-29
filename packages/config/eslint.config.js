@@ -9,10 +9,16 @@ import tseslint from 'typescript-eslint';
  * @param {object} [options]
  * @param {boolean} [options.svelte] - Enable Svelte linting rules
  * @param {unknown} [options.svelteConfig] - SvelteKit / Svelte config object
+ * @param {string} [options.tsconfigRootDir] - Root directory for projectService (defaults to cwd)
  * @param {string[]} [options.ignores] - Additional ignore globs
  */
 export function createConfig(options = {}) {
-	const { svelte: useSvelte = false, svelteConfig, ignores = [] } = options;
+	const {
+		svelte: useSvelte = false,
+		svelteConfig,
+		tsconfigRootDir = process.cwd(),
+		ignores = []
+	} = options;
 
 	return tseslint.config(
 		{
@@ -26,12 +32,17 @@ export function createConfig(options = {}) {
 			]
 		},
 		js.configs.recommended,
-		...tseslint.configs.recommended,
+		...tseslint.configs.recommendedTypeChecked,
 		{
 			languageOptions: {
 				globals: {
 					...globals.browser,
 					...globals.node
+				},
+				parserOptions: {
+					projectService: true,
+					tsconfigRootDir,
+					...(useSvelte ? { extraFileExtensions: ['.svelte'] } : {})
 				}
 			},
 			rules: {
@@ -54,12 +65,18 @@ export function createConfig(options = {}) {
 							parserOptions: {
 								extraFileExtensions: ['.svelte'],
 								parser: tseslint.parser,
+								projectService: true,
+								tsconfigRootDir,
 								...(svelteConfig ? { svelteConfig } : {})
 							}
 						}
 					}
 				]
 			: []),
+		{
+			files: ['**/*.js', '**/*.cjs'],
+			...tseslint.configs.disableTypeChecked
+		},
 		prettier
 	);
 }
