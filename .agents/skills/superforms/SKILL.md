@@ -2,7 +2,7 @@
 name: superforms
 description: >-
   sveltekit-superforms + Zod forms in the SPA backoffice: the superForm(defaults(zod4(schema))) recipe,
-  form hooks owning submit and side effects, create/edit reset seam, rendering messages and backend
+  form hooks owning submit through TanStack Query mutations (mutateAsync), create/edit reset seam, rendering messages and backend
   validation errors, submit trigger placement, field markup, safe redirects. Use when writing a form,
   a use-<name>-form.svelte.ts hook, or a domain form schema.
 ---
@@ -11,12 +11,14 @@ description: >-
 
 Rules: `svelte-type-safety.md` (schemas), `svelte-architecture.md` (SPA). There is no server: superforms runs fully client-side with `SPA: true`.
 
+Division of work: superforms owns validation and form state (`$form`, `$errors`, `$submitting`, `message`); the write itself goes through the feature's TanStack Query mutation (`use-<feature>-mutations.svelte.ts`, `feature-architecture` skill step 10), which also owns cache invalidation.
+
 ## 1. Hook Recipe
 `presentation/hooks/use-<name>-form.svelte.ts`; never build the form inside the component.
 
 ```ts
 export function useMenuItemForm(options: { onSuccess: () => void }) {
-  const queryClient = useQueryClient();
+  const mutations = useMenuItemMutations();
   let editingId = $state<string | null>(null);
 
   const form = superForm(defaults(zod4(menuItemSchema)), {
@@ -25,15 +27,15 @@ export function useMenuItemForm(options: { onSuccess: () => void }) {
     resetForm: false,
     async onUpdate({ form: validated }) {
       if (!validated.valid) return;
-      const result = editingId
-        ? await menuItemUseCases.update(editingId, validated.data)
-        : await menuItemUseCases.create(validated.data);
-      if (!result.success) {
-        applyServerErrors(validated, result.error); // VALIDATION_ERROR details → field errors
-        validated.message = result.error.message;
+      try {
+        if (editingId) await mutations.update.mutateAsync({ id: editingId, input: validated.data });
+        else await mutations.create.mutateAsync(validated.data);
+      } catch (error) {
+        const appError = error instanceof AppError ? error : mapApiError(error);
+        applyServerErrors(validated, appError); // ValidationError.fieldErrors → field errors
+        validated.message = appError.message;
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: menuItemKeys.lists() });
       validated.message = 'Berhasil disimpan';
       options.onSuccess();
     }
@@ -61,7 +63,8 @@ export function useMenuItemForm(options: { onSuccess: () => void }) {
 - `SPA: true` always; without it the form silently does nothing.
 - `defaults(zod4(schema))` **and** `validators: zod4(schema)`, same schema.
 - `resetForm: false`; the caller decides what happens after success.
-- `onUpdate` is the single place for the submit branch and its side effects (invalidate, close, navigate).
+- `onUpdate` is the single place for the submit branch and the form's side effects (message, close, navigate). It calls `mutateAsync`, never a use-case, and never invalidates queries itself: that is the mutation's `onSuccess`.
+- The submit button reads `$submitting` (true while `onUpdate` awaits the mutation), not `mutation.isPending`: one loading signal per button.
 - Return the raw `superForm` object when there is nothing to add; narrow it once entity-specific methods exist.
 
 ## 2. Always Render `message`
@@ -100,6 +103,7 @@ Update the store first, then navigate. Never pass `?redirectTo=` straight to `go
 ## Checklist
 - [ ] `SPA: true`; `defaults` and `validators` use the same schema
 - [ ] Schema in `domain/<feature>.schema.ts`, pinned with `satisfies`
+- [ ] `onUpdate` calls `mutateAsync` from `use-<feature>-mutations` (no direct use-case call, no `invalidateQueries` in the form hook)
 - [ ] `onUpdate` sets `message` on success and every failure; backend validation details mapped to fields
 - [ ] Component renders `message`
 - [ ] Create/edit reset via `form.reset({ data })` from an effect on `open`

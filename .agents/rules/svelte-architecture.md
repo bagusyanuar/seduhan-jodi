@@ -17,7 +17,7 @@ Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md) 
 ## 1. SPA, Not SSR
 `adapter-static` with `fallback: 'index.html'` and `ssr = false` in the root `+layout.ts`. The Go API is the only server.
 - **Never create** `+page.server.ts`, `+layout.server.ts`, `hooks.server.ts`, or form actions. They never run.
-- `+page.ts` / `+layout.ts` are for **guards and redirects only**. Data fetching lives in `presentation/hooks/` via TanStack Query.
+- `+page.ts` / `+layout.ts` are for **guards and redirects only**. Data fetching **and mutations** live in `presentation/hooks/` via TanStack Query: reads through `createQuery`, every create/update/delete through `createMutation` in `use-<feature>-mutations.svelte.ts`. Components and form hooks never call use-cases directly; superforms handles validation and form state, then calls `mutateAsync` (`superforms` skill).
 - Guards are a UX affordance, never a security boundary. The API authorizes every request.
 - Env vars are `VITE_*` and inlined into the bundle: never put a secret in one.
 - The session survives reload only through the API (`getProfile()` once on boot, single-flight).
@@ -40,7 +40,7 @@ src/features/<feature>/
   domain/          entity, repository interface, form schema (business rules)
   infrastructure/  DTOs + Zod response schemas, mapper, repository.impl, repository.mock
   application/     container (mock vs impl), use-cases (factory + singleton), store (only if feature-wide)
-  presentation/    pages/, components/, hooks/ (queries, forms, query keys), guards/
+  presentation/    pages/, components/, hooks/ (queries, mutations, forms, query keys), guards/
 src/lib/shared/    result, app-error, api helpers (parseApiResponse, safeApiCall), MOCK_FLAGS
 src/routes/        file-based routing; pages only compose feature pages
 ```
