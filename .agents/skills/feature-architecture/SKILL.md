@@ -37,6 +37,7 @@ src/features/<feature>/
 | Reused markup in the feature | `presentation/components` | `PascalCase.svelte` |
 | Table column defs + its cells | `presentation/components/<subject>-table/` | `<subject>-table.columns.ts` |
 | Query keys | `presentation/hooks` | `<feature>.query-keys.ts` |
+| Mutations (create/update/delete + cache invalidation) | `presentation/hooks` | `use-<feature>-mutations.svelte.ts` |
 | Page/form state | `presentation/hooks` | `use-<name>.svelte.ts` |
 | Feature-specific redirect | `presentation/guards` | `<feature>.guard.ts` |
 
@@ -73,6 +74,7 @@ export interface MenuItemRepository {
   list(params: MenuItemListParams): Promise<Result<PaginatedResult<MenuItem>>>;
   create(input: MenuItemInput): Promise<Result<MenuItem>>;
   update(id: string, input: MenuItemInput): Promise<Result<MenuItem>>;
+  remove(id: string): Promise<Result<void>>;
 }
 export type MenuItemListParams = ListParams<'name' | 'created_at'>;
 ```
@@ -124,7 +126,7 @@ Factory taking the repository, plus a pre-wired singleton. Pass-through is fine;
 ### 9. Store (only when feature-wide)
 Only for state the whole feature or app shares (the `org` feature's session and active outlet are examples). Export the class and the singleton. Session-like state is tri-state; one-time hydration is single-flight.
 
-### 10. Query keys and queries (`presentation/hooks/`)
+### 10. Query keys, queries, and mutations (`presentation/hooks/`)
 Keys include the active outlet for outlet-level data:
 
 ```ts
@@ -136,6 +138,42 @@ export const menuItemKeys = {
 ```
 
 `createQuery` calls the use-case and throws on `Result.error`. A page's list state (query, table, dialogs) lives in `use-<feature>-page.svelte.ts`; the page component only composes. Values the template binds to are exposed as `get`/`set` pairs.
+
+Every write goes through `createMutation`, one hook per feature. Each `mutationFn` calls the use-case and throws `Result.error` (an `AppError`), exactly like queries, and cache invalidation lives in the mutation's `onSuccess` so forms and buttons share it:
+
+```ts
+// presentation/hooks/use-menu-item-mutations.svelte.ts
+function unwrap<T>(result: Result<T>): T {
+  if (!result.success) throw result.error;
+  return result.data;
+}
+
+export function useMenuItemMutations() {
+  const queryClient = useQueryClient();
+  const invalidateLists = () => queryClient.invalidateQueries({ queryKey: menuItemKeys.lists() });
+
+  const create = createMutation(() => ({
+    mutationFn: async (input: MenuItemInput) => unwrap(await menuItemUseCases.create(input)),
+    onSuccess: invalidateLists
+  }));
+  const update = createMutation(() => ({
+    mutationFn: async ({ id, input }: { id: string; input: MenuItemInput }) =>
+      unwrap(await menuItemUseCases.update(id, input)),
+    onSuccess: invalidateLists
+  }));
+  const remove = createMutation(() => ({
+    mutationFn: async (id: string) => unwrap(await menuItemUseCases.remove(id)),
+    onSuccess: invalidateLists
+  }));
+
+  return { create, update, remove };
+}
+```
+
+- Call the hook during component or hook init (it uses context), never inside an event handler.
+- Never set `retry` on a mutation (TanStack's default is 0): a retried POST can create twice. Safe repeats need an idempotency key designed in the spec.
+- Invalidate the `lists()` prefix (and the `detail` key when the feature has one); do not hand-edit cached lists unless a design calls for optimistic updates.
+- Forms call `mutateAsync` from `onUpdate` (`superforms` skill). Buttons outside a form (delete, toggle status) call `mutate` and read `isPending` and `error` from the mutation (`interaction-states` skill).
 
 ### 11. Route
 `src/routes/(app)/<path>/+page.svelte` only renders the feature page via the `$features` alias. The `(app)` group's `+layout.ts` already guards authentication. Add the nav entry with its required permission.
@@ -158,5 +196,6 @@ pnpm --filter @seduhan/cafe exec vitest run --project server
 - [ ] Use-case spec against a fake repository (success and error)
 - [ ] Mock fails where the real one fails; `MOCK_FLAGS` entry added
 - [ ] Outlet-level query keys include the active outlet
+- [ ] Every write goes through `createMutation` in `use-<feature>-mutations.svelte.ts` (no `retry`, invalidation in `onSuccess`); no component or form hook calls a use-case directly
 - [ ] Nav entry and actions gated by permission
 - [ ] No `any`; route page only composes

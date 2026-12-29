@@ -62,6 +62,19 @@ The Doherty Threshold: feedback within ~400ms keeps a user's attention on task; 
 
 This works visually but re-implements what `isLoading` already gives for free (`aria-busy`, guaranteed-in-sync `disabled`), and ties the disabled state to a hand-tracked flag that has to be kept in sync manually instead of by the component itself. Prefer `isLoading={$submitting}` unless the button's label genuinely needs to change text mid-submit (as here, "MASUK" → "Memproses...") — in that case keep the `{#if}` for the label only, but still pass `isLoading` so `aria-busy`/`disabled` stay component-owned rather than duplicated by hand.
 
+Buttons outside a form (delete, toggle status, approve) run a TanStack Query mutation (`feature-architecture` skill step 10) and read its state directly; the failure surfaces as a toast with the backend `message`, never silently:
+
+```svelte
+<ConfirmDialog bind:open={confirmOpen} title="Hapus menu?" consequence="Menu hilang dari semua outlet."
+  confirmLabel="Hapus" tone="danger" isLoading={mutations.remove.isPending}
+  onConfirm={() => mutations.remove.mutate(item.id, {
+    onSuccess: () => { confirmOpen = false; toast.success('Menu dihapus'); },
+    onError: (error) => toast.error(error.message)
+  })} />
+```
+
+A form's submit button keeps `isLoading={$submitting}` even though it also awaits a mutation: one loading signal per button.
+
 **The general rule**: `disabled` and the loading indicator must read from the exact same signal. Two separately-tracked flags for "is this busy" and "is this disabled" will eventually drift out of sync — one becomes stale after a refactor and the button is clickable while a request is in flight, or permanently disabled after one fails.
 
 ## Focus State Is Not Optional
@@ -83,6 +96,7 @@ This overlaps with `ux-heuristics-slicing`'s Jakob's Law section, from the state
 - [ ] The loading branch is a `Skeleton` shaped like the real content for a structured view, or a `Spinner`/`isLoading` button state for a short unstructured wait
 - [ ] If the view uses `placeholderData: keepPreviousData`, the populated branch itself shows an `isFetching` cue (dim + `aria-busy`, and/or a small `Spinner`) — `isPending` alone misses every search/sort/page refetch
 - [ ] The empty branch has its own message and, where relevant, an action to resolve it — never folded into the error branch
+- [ ] Mutation buttons outside a form use `isLoading={mutation.isPending}` and show the mutation's error (toast or inline), never swallow it
 - [ ] Every submit/async button uses `isLoading` (not a hand-rolled `{#if submitting}<Icon spin>{/if}`) unless the label must change text, in which case `isLoading` is still passed alongside the manual label swap
 - [ ] `disabled` and the loading indicator read from the same signal, never two separately-tracked flags
 - [ ] Every custom (non-`@seduhan/ui`) interactive element keeps a visible `focus-visible` ring
