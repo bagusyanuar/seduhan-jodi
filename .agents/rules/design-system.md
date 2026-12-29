@@ -13,7 +13,7 @@ paths:
 
 Tokens and class rules: `svelte-tailwind.md`. The backoffice is a dense, data-heavy ERP used all day by office staff: clarity and calm beat decoration.
 
-> Brand identity (logo, primary color) is pending from the client. These principles apply now; the brand palette plugs into the `brand-*` roles later. The same token source feeds Flutter (ADR-0003).
+> The warehouse primary color is chosen (petrol, `docs/architecture/web-foundation.md` K4); logos and the cafe palette are pending. These principles apply to every brand; a palette plugs into the `brand-*` roles through its seed. The same token source feeds Flutter (ADR-0003).
 
 ## 1. No Generic Defaults
 - Not every card is `bg-white p-4 shadow-md text-gray-800`. Use roles, density tokens, and `packages/ui` primitives.

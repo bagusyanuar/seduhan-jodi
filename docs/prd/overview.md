@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
 | **Terakhir diperbarui** | 2026-12-29 |
@@ -19,6 +19,7 @@
 | 0.4 | 2026-12-25 | Tech lead project | Yuli dan Seduhan Jodi menjadi dua sistem terpisah dengan database dan deployment sendiri dalam satu monorepo, integrasi menyusul, sistem Yuli dikerjakan lebih dulu (ADR-0010 menggantikan ADR-0009) |
 | 0.5 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
 | 0.6 | 2026-12-29 | Tech lead project | Aplikasi web sistem Seduhan Jodi memakai folder `apps/cafe` dan backend `apps/cafe-api`, sejajar dengan `apps/warehouse` dan `apps/warehouse-api`; nama yang tampil ke user tetap pertanyaan 18 |
+| 0.7 | 2026-12-29 | Developer warehouse | Catatan pertanyaan 8: warna utama sistem warehouse dipilih (petrol), logo dan warna cafe masih terbuka |
 
 ---
 
@@ -187,7 +188,7 @@ Urutan area di dalam sistem Seduhan Jodi dan target go-live masing-masing sistem
 | 5 | Delivery ojol: order diinput manual di POS, atau perlu integrasi langsung dengan platform? Platform apa saja yang dipakai? | Owner | Terbuka | |
 | 6 | Apakah harga menu berbeda per outlet dan per channel (dine-in, takeaway, ojol)? | Owner | Terbuka | |
 | 7 | Prioritas area, urutan fase rilis, dan target go-live? | Owner | Sebagian dijawab | Sistem Yuli lebih dulu. Urutan area Seduhan Jodi dan target go-live belum ditentukan |
-| 8 | Apakah sudah ada identitas brand (logo, warna) untuk aplikasi? | Owner | Terbuka | |
+| 8 | Apakah sudah ada identitas brand (logo, warna) untuk aplikasi? | Owner | Terbuka | Warna utama sistem warehouse dipilih developer 2026-12-29: petrol (`web-foundation.md` K4), bisa diganti lewat file seed. Logo dan warna sistem cafe masih terbuka |
 | 9 | Apakah printer dapur cukup sebagai cadangan KDS saat internet putus (ADR-0007)? | Owner | Terbuka | |
 | 10 | Apakah kebijakan "saat offline, meja hanya dilayani dari tablet yang membukanya" sudah disetujui secara tertulis (ADR-0004)? | Owner | Terbuka | |
 | 11 | Apakah Seduhan Jodi punya gudang atau dapur produksi sendiri, atau semua barang dikirim langsung ke outlet? | Owner | Dijawab | Barang dikirim langsung ke outlet dan disimpan di outlet masing-masing |
