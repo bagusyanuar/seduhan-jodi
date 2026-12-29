@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -20,6 +20,7 @@
 | 0.3 | 2026-12-28 | Developer warehouse | Perbaikan review ulang PR #92: `safeRedirectTarget` juga memeriksa path setelah normalisasi `URL`, `onSessionEnded` hanya dari interceptor dan hanya saat sesi `authenticated`, token `null` gagal tanpa refresh, `init()` menyimpan token dari refresher, `playwright` di root, diagram cabang 409 |
 | 0.4 | 2026-12-28 | Developer warehouse | Perbaikan review ketiga PR #92: `setAccessToken` hanya mengganti token (status tidak berubah), test `onSessionEnded` dan token `null` dipindah ke #87, test handler di #90 |
 | 0.5 | 2026-12-29 | Developer warehouse | Tema brand dari seed (K3, K4, K12): file seed per brand di `tokens/brands/` diturunkan jadi ramp dan role `brand-*`, `accent-*`, dan neutral; neutral placeholder `neutral` Tailwind menggantikan `zinc`; atribut `data-brand` untuk beberapa brand dalam satu build; pemeriksaan kontras dan hue saat build; `warning-fg` memakai amber.950 supaya status lepas dari brand; `culori` 4.0.2; catatan ThemeProvider runtime di luar fase 0 (bagian 5.6 sampai 5.8) |
+| 0.6 | 2026-12-29 | Developer warehouse | Node 22 LTS menggantikan Node 26 (keputusan user: versi yang ada di mesin developer), `engines.node` `>=22.18 <23`, pertanyaan terbuka WF-Q4 untuk upgrade sebelum Node 22 EOL |
 
 ---
 
@@ -92,7 +93,7 @@ Export:
 
 ## 4. Toolchain dan Versi Library
 
-Node 26 LTS (`.nvmrc`: `26`), `packageManager: pnpm@12.16.1`. Versi dikunci persis (`.npmrc` `save-exact=true`); naik versi lewat PR sendiri.
+Node 22 LTS (`.nvmrc`: `22`, `engines.node`: `>=22.18 <23`), `packageManager: pnpm@12.16.1`. Node 22 dipakai karena versi itu yang terpasang di mesin developer (v22.22.2); 22.18 adalah 22.x pertama dengan type stripping TypeScript aktif bawaan, yang dibutuhkan `node build.ts` (bagian 5.1). Node 22 EOL 2027-04-30 (WF-Q4). Versi dikunci persis (`.npmrc` `save-exact=true`); naik versi lewat PR sendiri.
 
 | Library | Versi | Dipakai di |
 |---|---|---|
@@ -782,3 +783,4 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ba
 | WF-Q1 | Identitas brand (logo, warna utama) dari client (overview Q8, Q19) | Seed `tokens/brands/warehouse.json` dan logo di sidebar | Seed netral (K4), teks "Yuli" sebagai logo |
 | WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook. Aplikasi dan API wajib satu site karena cookie `SameSite=Strict` (bagian 7.3), dan origin aplikasi masuk `HTTP_ALLOWED_ORIGINS` | Lokal saja |
 | WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
+| WF-Q4 | Kapan upgrade dari Node 22 (EOL 2027-04-30) ke LTS berikutnya | `.nvmrc`, `engines.node`, CI, mesin developer | Node 22; upgrade lewat PR sendiri sebelum 2027-04-30 |
