@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.10 |
+| **Versi** | 0.11 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -25,6 +25,7 @@
 | 0.8 | 2026-12-29 | Developer warehouse | Web app sistem Seduhan Jodi memakai folder `apps/cafe` (sebelumnya `apps/backoffice`, nama sementara) |
 | 0.9 | 2026-12-29 | Developer warehouse | Warna brand `warehouse` dipilih (keputusan user, WF-Q1 bagian warna): primary petrol `#155e75` dengan neutral setara `zinc` (hue 286, chroma 0.016), tanpa accent; seed placeholder netral tetap menjadi fixture test dan titik awal brand baru (K4, bagian 5.3, 5.6, 13) |
 | 0.10 | 2026-12-29 | Developer warehouse | Batas aplikasi dan `@seduhan/ui` (keputusan user): aplikasi memakai komponen styled dengan tampilan tetap, `class` hanya untuk layout luar, `bits-ui` dan TanStack Table tidak di-import langsung oleh aplikasi, `@seduhan/ui` me-re-export tipe dan helper TanStack (bagian 3, 6.1, 6.4) |
+| 0.11 | 2026-12-29 | Developer warehouse | Seed `warehouse`: `primaryDark` `oklch(70% 0.12 224)` karena primary.400 (chroma 0.066) terlihat pucat di mode gelap, dan accent plum `oklch(50% 0.14 325)` untuk sorotan non-interaktif (keputusan user; K4, bagian 5.6) |
 
 ---
 
@@ -41,7 +42,7 @@ Aturan umum (Svelte 5, SPA, layer fitur, token, state) tetap di rule `.agents/ru
 | K1 | Tidak ada generator OpenAPI. DTO dan schema Zod response ditulis tangan per fitur, lalu dicek terhadap `api-spec/` di CI (ADR-0015, bagian 8). |
 | K2 | Package logika web bersama bernama `@seduhan/web-core` (`packages/web-core`), menggantikan nama `backoffice-core` di ADR-0011. |
 | K3 | Token desain bersumber dari `packages/design-tokens`: seed per brand (bagian 5.6) diturunkan jadi ramp dan role, ditambah primitive tetap dan scale dalam format DTCG. Style Dictionary menghasilkan `packages/ui/src/theme.generated.css`, yang di-import `theme.css` tulisan tangan. |
-| K4 | Brand `warehouse` memakai petrol `#155e75` (cyan-800) dengan neutral setara `zinc` (hue 286, chroma 0.016) dan tanpa accent, dipilih user 2026-12-29 (WF-Q1 bagian warna; logo masih menunggu client, overview Q8, Q19). Seed placeholder netral (primary hitam, neutral abu murni setara palet `neutral` Tailwind) dipakai sebagai fixture test (bagian 5.7) dan sebagai titik awal brand yang identitasnya belum ada. Mengganti brand berarti mengganti file seed, tanpa menyentuh role atau komponen. |
+| K4 | Brand `warehouse` memakai petrol `#155e75` (cyan-800) dengan neutral setara `zinc` (hue 286, chroma 0.016), `primaryDark` `oklch(70% 0.12 224)` supaya mode gelap tidak pucat, dan accent plum `oklch(50% 0.14 325)`, dipilih user 2026-12-29 (WF-Q1 bagian warna; logo masih menunggu client, overview Q8, Q19). Seed placeholder netral (primary hitam, neutral abu murni setara palet `neutral` Tailwind) dipakai sebagai fixture test (bagian 5.7) dan sebagai titik awal brand yang identitasnya belum ada. Mengganti brand berarti mengganti file seed, tanpa menyentuh role atau komponen. |
 | K5 | Komponen overlay membungkus `bits-ui`; tampilan dan API milik `@seduhan/ui`. |
 | K6 | Mode gelap lewat atribut `data-theme` di `<html>`; nilai gelap menimpa variabel CSS role, jadi komponen tidak memakai pasangan `dark:`. |
 | K7 | Access token hanya disimpan di memori. Saat aplikasi dibuka, sesi dipulihkan lewat `POST /auth/refresh` (cookie), lalu `GET /auth/me`. |
@@ -240,13 +241,15 @@ Satu file per brand di `tokens/brands/<nama>.json`. Seed `warehouse` (K4):
 
 ```json
 {
-  "$description": "Petrol untuk sistem Yuli (WF-Q1, warna dipilih 2026-12-29; logo masih menunggu client)",
+  "$description": "Petrol untuk sistem Yuli (WF-Q1, warna dipilih 2026-12-29; logo masih menunggu client). primaryDark lebih pekat dari primary.400 supaya mode gelap tidak pucat; accent plum untuk sorotan non-interaktif",
   "primary": "#155e75",
+  "primaryDark": "oklch(70% 0.12 224)",
+  "accent": "oklch(50% 0.14 325)",
   "neutral": { "hue": 286, "chroma": 0.016 }
 }
 ```
 
-Hasilnya: `brand-solid` terang `oklch(45.003% 0.0771 224.283)` dengan `brand-fg` putih (7.27:1) dan hover lebih terang `oklch(53.003% 0.0771 224.283)` (5.16:1); `brand-solid` gelap primary.400 `oklch(70.8% 0.0655 224.283)` dengan `brand-fg` neutral.950 (7.78:1) dan hover `oklch(62.8% 0.0655 224.283)` (5.72:1). Tidak ada error atau peringatan hue (selisih 39° dari info, 40° dari chart-2 teal).
+Hasilnya: `brand-solid` terang `oklch(45.003% 0.0771 224.283)` dengan `brand-fg` putih (7.27:1) dan hover lebih terang `oklch(53.003% 0.0771 224.283)` (5.16:1); `brand-solid` gelap `primaryDark` `oklch(70% 0.12 224)` dengan `brand-fg` neutral.950 (7.65:1) dan hover `oklch(62% 0.1164 224)` (5.62:1; chroma di-clamp ke gamut). Primary.400 (`oklch(70.8% 0.0655 224.283)`) tidak dipakai karena chroma-nya terlalu rendah untuk warna seterang itu dan terlihat pucat. `accent-solid` terang plum `oklch(50% 0.14 325)` dengan `accent-fg` putih (6.47:1); gelap accent.400 `oklch(70.8% 0.119 325)` dengan `accent-fg` neutral.950 (7.24:1). Tidak ada error atau peringatan hue (primary: 39° dari info, 40° dari chart-2 teal; accent: 32° dari chart-4 violet, 36° dari chart-5 pink, 62° dari danger dan info).
 
 Seed placeholder netral (fixture test bagian 5.7, dan titik awal brand baru):
 
