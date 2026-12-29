@@ -20,11 +20,13 @@ Contract source of truth: `api-spec/` (`api-contract.md`). Envelope: `go-respons
 Success: `{ success: true, message?, data, meta? }`, where list endpoints carry `meta.pagination` `{ page, per_page, total_data, total_pages }`.
 Error: `{ success: false, data: null, error: { code, message, details? } }`. Error fields are **nested under `error`**.
 
-- `src/lib/shared/infrastructure/api/api-schema.ts` defines the envelope schema (`data: z.unknown()`, validated in a second step) and:
+- `@seduhan/web-core` defines the envelope schema (`data: z.unknown()`, validated in a second step) and:
   - `parseApiResponse(schema, raw)` for single resources (discards meta)
   - `parseApiResponseWithMeta(schema, raw)` for lists (`{ data, meta }`)
-- The error mapper reads `response.data.error.{code,message,details}` and maps codes to `AppError` subclasses (`UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ValidationError`, `ConflictError`). Show the backend's message; do not replace it with a generic string.
-- `VALIDATION_ERROR` details map back onto form fields (`superforms` skill).
+- `mapApiError` (inside `safeApiCall`) maps by code first, then status, to `AppError` subclasses: `ValidationError`, `UnprocessableError`, `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `LockedError`, `ServerError` (with `requestId`), `NetworkError`, `ResponseShapeError` (`web-foundation.md` section 7.1).
+- Messages are hybrid: show `error.message` as-is. The backend writes it in Indonesian; `mapApiError` already replaces it with local text for network, response-shape, 5xx, 429, and unknown errors. Never write your own generic string in a feature, and never branch on `message`: branch on `code` with `isErrorCode`.
+- `CANCELED` errors (aborted requests) are never shown.
+- `VALIDATION_ERROR` details map back onto form fields through `applyServerErrors` (`superforms` skill).
 
 ## 3. Repository Impl
 

@@ -40,4 +40,4 @@ Consistency in naming across all layers prevents confusion and reduces cognitive
 
 ## 4. Sentinel Errors
 *   Always prefix with `Err` in PascalCase (e.g., `ErrUserNotFound`, `ErrEmailAlreadyExists`, `ErrInvalidCredentials`).
-*   Error codes in HTTP responses should be uppercase snake_case strings matching the error (e.g., `"USER_NOT_FOUND"`, `"EMAIL_ALREADY_EXISTS"`).
+*   Error codes in HTTP responses are stable uppercase snake_case strings from the module contract's error table (e.g., `"NOT_FOUND"`, `"EMAIL_TAKEN"`, `"INVALID_CREDENTIALS"`); messages follow `go-error-handling.md` section 3.

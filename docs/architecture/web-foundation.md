@@ -27,7 +27,7 @@
 | 0.10 | 2026-12-29 | Developer warehouse | Batas aplikasi dan `@seduhan/ui` (keputusan user): aplikasi memakai komponen styled dengan tampilan tetap, `class` hanya untuk layout luar, `bits-ui` dan TanStack Table tidak di-import langsung oleh aplikasi, `@seduhan/ui` me-re-export tipe dan helper TanStack (bagian 3, 6.1, 6.4) |
 | 0.11 | 2026-12-29 | Developer warehouse | Seed `warehouse`: `primaryDark` `oklch(70% 0.12 224)` karena primary.400 (chroma 0.066) terlihat pucat di mode gelap, dan accent plum `oklch(50% 0.14 325)` untuk sorotan non-interaktif (keputusan user; K4, bagian 5.6) |
 | 0.12 | 2026-12-29 | Developer warehouse | Role `<tone>-text` (danger, success, warning, info) untuk teks berwarna di atas `<tone>-surface`, `surface`, atau `canvas`: `<tone>-solid` di atas `<tone>-surface` tidak mencapai 4.5:1 (temuan test a11y Badge di #85; keputusan user); `<tone>-solid` tidak pernah menjadi warna teks, termasuk error `FormField` (`text-danger-text`) |
-| 0.13 | 2026-12-29 | Developer warehouse | Error handling (keputusan user): pemetaan kode dulu lalu status, `UnprocessableError` untuk 422 aturan bisnis, `ServerError` dengan `requestId`, pesan hybrid (backend berbahasa Indonesia, teks lokal hanya jaringan, bentuk respons, 5xx, 429), `isErrorCode`, `toFieldErrors` (snake_case ke camelCase), `applyServerErrors` milik aplikasi, dan tabel siapa yang menampilkan error (bagian 7.1) |
+| 0.13 | 2026-12-29 | Developer warehouse | Error handling (keputusan user): pemetaan kode dulu lalu status, `UnprocessableError` untuk 422 aturan bisnis, `ServerError` dengan `requestId`, pesan hybrid (backend berbahasa Indonesia, teks lokal hanya jaringan, bentuk respons, 5xx, 429), `isErrorCode` generik, `toFieldErrors` dengan `knownKeys` dan format path (`items.0.unit_price`), kode lokal `CANCELED` dan `UNKNOWN_ERROR`, `applyServerErrors` milik aplikasi (#90), dan tabel siapa yang menampilkan error (bagian 7.1) |
 
 ---
 
@@ -393,7 +393,7 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 ```
 packages/web-core/src/
   result.ts             # Result<T>
-  errors/               # AppError + subclass, mapApiError
+  errors/               # AppError + subclass, mapApiError, isErrorCode, toFieldErrors
   api/                  # envelope DTO, parseApiResponse*, safeApiCall, createApiClient, refresh
   session/              # SessionStore, auth repository interface, Me DTO
   guard/                # requireAuth, redirectTo helpers
@@ -429,11 +429,14 @@ export class NetworkError extends AppError {}       // kode NETWORK_ERROR, tanpa
 export class ResponseShapeError extends AppError {} // kode RESPONSE_SHAPE, response tidak cocok dengan DTO
 
 export function mapApiError(error: unknown): AppError;
-export function isErrorCode(error: unknown, ...codes: string[]): error is AppError;
+export function isErrorCode<C extends string>(error: unknown, ...codes: C[]):
+  error is AppError & { readonly code: C };
+export interface UnmatchedFieldError { key: string; messages: string[] }
 export function toFieldErrors(
   fieldErrors: Record<string, string[]>,
+  knownKeys: readonly string[],
   keyMap?: Record<string, string>
-): { fields: Record<string, string[]>; unmatched: string[] };
+): { fields: Record<string, string[]>; unmatched: UnmatchedFieldError[] };
 ```
 
 **Pemetaan** (`mapApiError`, urutan dicek dari atas):
@@ -441,13 +444,15 @@ export function toFieldErrors(
 | Kondisi | Class |
 |---|---|
 | Error sudah `AppError` | dikembalikan apa adanya |
-| Tanpa response (axios tanpa `response`) | `NetworkError` |
+| Request dibatalkan (axios `CanceledError`, `AbortSignal` dari TanStack Query) | `AppError` kode `CANCELED`; tidak pernah ditampilkan |
+| Error axios tanpa `response` | `NetworkError` |
 | Kode `VALIDATION_ERROR` | `ValidationError` |
 | Kode `ACCOUNT_LOCKED` | `LockedError` (`lockedUntil` dari `details.locked_until`) |
 | Status 401 / 403 / 404 / 409 | `UnauthorizedError` / `ForbiddenError` / `NotFoundError` / `ConflictError` |
 | Status 422 (kode lain) | `UnprocessableError` |
-| Status 500 sampai 599 | `ServerError` (`requestId` dari header `X-Request-ID`) |
-| Lainnya (400 `INVALID_BODY`, 413 `HTTP_413`, 429, ...) | `AppError` |
+| Status 500 sampai 599 | `ServerError` (`requestId` dari header `x-request-id`; axios menyimpan nama header dalam huruf kecil) |
+| Status lain (400 `INVALID_BODY`, 413 `HTTP_413`, 429, ...) | `AppError` dengan kode dari backend |
+| Bukan error axios (bug di kode klien) | `AppError` kode `UNKNOWN_ERROR` |
 
 Kode selalu dibawa dari backend, jadi fitur memeriksa kasus khusus dengan `isErrorCode(error, 'EMAIL_TAKEN')`, bukan dengan `instanceof` saja.
 
@@ -459,13 +464,17 @@ Kode selalu dibawa dari backend, jadi fitur memeriksa kasus khusus dengan `isErr
 | `RESPONSE_SHAPE` | "Respons server tidak sesuai. Hubungi admin." |
 | `ServerError` | "Terjadi kesalahan di server. Coba lagi beberapa saat lagi." |
 | Status 429 | "Terlalu banyak permintaan. Coba lagi sebentar lagi." |
+| `UNKNOWN_ERROR` | "Terjadi kesalahan yang tidak terduga. Coba lagi." |
+
+`mapApiError` menaruh teks lokal itu di `AppError.message`, jadi pemanggil selalu cukup membaca `error.message`; pesan backend untuk kasus tersebut tidak dipakai.
 
 Kode `HTTP_<status>` dari framework (404 route, 405, 413) memakai pesan backend; `platform/errors.go` menerjemahkannya. Subclass `RateLimitedError` ditambahkan baru setelah ada endpoint yang membatasi laju request.
 
 **Error per field**:
-- `ValidationError.fieldErrors`: `details` berupa objek nama field ke pesan (string atau array string) dinormalkan ke `Record<string, string[]>`. Nama field mengikuti json backend (snake_case), dan pesannya tanpa nama field ("wajib diisi"), karena FE menampilkannya di bawah label.
-- `toFieldErrors` mengubah key snake_case menjadi camelCase per segmen path (`base_price` ke `basePrice`, `items.0.unit_price` ke `items.0.unitPrice`); `keyMap` menimpa key yang namanya beda sama sekali. Pesan yang key-nya tidak ada di form tidak boleh hilang: aplikasi menggabungkannya ke `message` form.
-- `applyServerErrors(form, error, keyMap?)` milik aplikasi (`src/lib/shared/forms/`), karena `web-core` tidak boleh import superforms: memanggil `toFieldErrors`, memasang hasilnya ke `$errors`, dan mengembalikan `unmatched` (skill `superforms`).
+- `ValidationError.fieldErrors`: `details` berupa objek path field ke pesan (string atau array string) dinormalkan ke `Record<string, string[]>`. Pesannya tanpa nama field ("wajib diisi"), karena FE menampilkannya di bawah label.
+- **Format path** (sama di backend, `api-spec/common.yaml`, dan `go-error-handling.md`): nama json tiap segmen dipisah titik, indeks array sebagai angka, tanpa nama struct root: `name`, `items.0.unit_price`, `address.city`. Backend membentuknya dari `FieldError.Namespace()` (#115), sehingga error di baris array yang berbeda tidak bertumpuk.
+- `toFieldErrors` per segmen path: segmen yang mengandung `_` diubah ke camelCase dengan angka tetap ikut (`address_line_1` ke `addressLine1`), segmen yang sudah camelCase dan indeks array tidak berubah. `keyMap` diberi key mentah dari backend dan dicek sebelum konversi. Path dianggap cocok bila path lengkapnya atau segmen pertamanya ada di `knownKeys`; sisanya masuk `unmatched`, tidak pernah dibuang.
+- `applyServerErrors(form, error, options?: { keyMap?; labels? })` milik aplikasi (`src/lib/shared/forms/apply-server-errors.ts`, dibuat di #90), karena `web-core` tidak boleh import superforms: mengambil `knownKeys` dari data form, memanggil `toFieldErrors`, memasang `fields` ke `$errors`, dan mengembalikan `unmatched` sebagai teks "Label: pesan" (label dari `labels[key]`, atau key bila tidak ada) untuk digabung ke `message` form dengan pemisah "; " (skill `superforms`).
 - Error aturan bisnis yang terkait satu field (`EMAIL_TAKEN`, `CURRENT_PASSWORD_WRONG`) dipasang ke field itu oleh fitur lewat `isErrorCode`.
 
 **Siapa yang menampilkan**:
@@ -473,14 +482,15 @@ Kode `HTTP_<status>` dari framework (404 route, 405, 413) memakai pesan backend;
 | Error | Tempat |
 |---|---|
 | Query gagal (halaman memuat data) | Inline di halaman: cabang `isError` dengan pesan dan tombol "Coba lagi"; tidak ada toast global |
-| `ForbiddenError` saat memuat halaman | `EmptyState` "Kamu tidak punya akses ke halaman ini" |
+| `ForbiddenError` kode `FORBIDDEN` atau `OWNER_ONLY` saat memuat halaman | `EmptyState` "Kamu tidak punya akses ke halaman ini" |
+| `CANCELED` | Tidak ditampilkan |
 | Mutasi dari form | `message` form plus error per field (skill `superforms`) |
 | Mutasi dari tombol di luar form | `toast.error(error.message)` di `onError` pemanggil (skill `interaction-states`) |
 | `ServerError` | Pesan lokal, ditambah "Kode: <requestId>" dengan `text-ink-muted` bila `requestId` ada |
 | 401 | `apiClient` (bagian 7.3): sesi berakhir, guard mengarahkan ke `/login` |
 | 403 `PASSWORD_CHANGE_REQUIRED` | `onPasswordChangeRequired` (bagian 7.3) |
 
-`X-Request-ID` hanya terbaca browser bila backend memasukkannya ke CORS `ExposeHeaders`.
+Backend **wajib** memasukkan `X-Request-ID` ke CORS `ExposeHeaders` (`org-contract.md` bagian 8.1, #115); tanpa itu browser menyembunyikan header tersebut.
 
 ### 7.2 Envelope dan parser (#84, #87)
 
@@ -604,7 +614,7 @@ export function createSessionStore(deps: { refresher: TokenRefresher; repository
 | Dipanggil lagi saat `init()` masih berjalan | Mengembalikan promise yang sama (single-flight) |
 | `refresher.refresh()` berhasil, lalu `getMe()` berhasil | `init()` menyimpan `access_token` dari hasil refresh dengan `setAccessToken` (wajib, karena `mockRefresher` tidak terhubung ke store), lalu `authenticated`, `profile` terisi |
 | Refresh gagal `SESSION_INVALID` atau `REFRESH_SUPERSEDED` kedua, atau `getMe()` gagal 401 | `anonymous` |
-| Error lain (jaringan, 5xx, `ORIGIN_NOT_ALLOWED`, `RESPONSE_SHAPE`) | `status` tetap `unknown`, `bootError` terisi. Layout menampilkan `EmptyState` dengan pesan error dan tombol "Coba lagi" (`retryInit()`), bukan halaman login |
+| Error lain (jaringan, 5xx, `ORIGIN_NOT_ALLOWED`, `RESPONSE_SHAPE`) | `status` tetap `unknown`, `bootError` terisi. Layout menampilkan `EmptyState` dengan pesan error (ditambah "Kode: <requestId>" untuk `ServerError`) dan tombol "Coba lagi" (`retryInit()`), bukan halaman login |
 
 - `meDto` (`org/auth#Me`) dan `accessTokenDto` (`org/auth#AccessToken`) ada di `session/me.dto.ts` dan didaftarkan ke contract. Mapper `mapMeDtoToProfile` mengubah `permissions` menjadi `Set`.
 - **Wiring di aplikasi** (`src/lib/shared/infrastructure/api.ts`): `apiClient = createApiClient({ getAccessToken: () => session.accessToken, setAccessToken: (t) => session.setAccessToken(t), onSessionEnded, onPasswordChangeRequired })`, lalu `session = createSessionStore({ refresher: MOCK_FLAGS.auth ? mockRefresher : apiClient, repository: authRepository })`. Supaya tidak saling menunggu saat dibuat, `getAccessToken` dan `setAccessToken` membaca variabel `session` lewat closure yang diisi setelah keduanya dibuat.
@@ -769,6 +779,8 @@ apps/warehouse/
       api.ts              # apiClient + session (bagian 7.4)
       nav.ts              # NAV_ITEMS
       query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
+    lib/shared/forms/
+      apply-server-errors.ts # applyServerErrors (bagian 7.1)
     features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
     features/user/        # #91: fitur contoh
     routes/
@@ -843,10 +855,10 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ca
 | #84 contract | 7.2 (DTO envelope), 8 | |
 | #85 ui-base | 6.1, 6.2, 6.6 | |
 | #86 ui-overlay | 6.1, 6.3, 6.6 | |
-| #87 core-http | 7.1, 7.2, 7.3 | Termasuk Web Locks dan test multi-tab dengan fake lock. Test wajib: `refresh()` yang dipanggil langsung dan dapat 401 `SESSION_INVALID` tidak memanggil `onSessionEnded`; request yang dapat 401 saat `getAccessToken()` sudah `null` gagal dengan `UnauthorizedError` tanpa memanggil `/auth/refresh` |
+| #87 core-http | 7.1, 7.2, 7.3 | Termasuk Web Locks dan test multi-tab dengan fake lock. Test wajib: `refresh()` yang dipanggil langsung dan dapat 401 `SESSION_INVALID` tidak memanggil `onSessionEnded`; request yang dapat 401 saat `getAccessToken()` sudah `null` gagal dengan `UnauthorizedError` tanpa memanggil `/auth/refresh`. Error (bagian 7.1): setiap baris tabel pemetaan termasuk `CANCELED` dan `UNKNOWN_ERROR`; teks lokal di `message`; `requestId` dari `x-request-id`; `isErrorCode` mempersempit tipe di kedua cabang (test tipe); `toFieldErrors` untuk key yang sudah camelCase, angka (`address_line_1`), indeks array, `keyMap` yang menang atas konversi, dan path tak dikenal masuk `unmatched` |
 | #88 core-session | 7.4 sampai 7.8 | `getProfile()` di acceptance = `SessionStore.init()`. Test wajib: pengunjung tanpa cookie (fake refresher gagal `SESSION_INVALID`) menjalankan `init()`, hasilnya `anonymous`; `setAccessToken` tidak mengubah `status`; test `safeRedirectTarget` bagian 7.5 |
 | #89 ui-table | 6.4, 6.6 | |
-| #90 shell | 5.5, 6.5, 7.4 (wiring dan navigasi), 9.1 sampai 9.3, 10, 11 langkah 7 | Test wajib: handler `onSessionEnded` tidak bernavigasi bila `status` bukan `authenticated`, dan bernavigasi sekali ke `/login?redirectTo=...` bila ya |
+| #90 shell | 5.5, 6.5, 7.1 (`applyServerErrors`), 7.4 (wiring dan navigasi), 9.1 sampai 9.3, 10, 11 langkah 7 | Test wajib: handler `onSessionEnded` tidak bernavigasi bila `status` bukan `authenticated`, dan bernavigasi sekali ke `/login?redirectTo=...` bila ya; `applyServerErrors` memasang field yang dikenal dan mengembalikan sisanya sebagai "Label: pesan" |
 | #91 sample | 9.4 | Task USR epic #78 melanjutkan fitur ini |
 
 ## 13. Pertanyaan Terbuka
