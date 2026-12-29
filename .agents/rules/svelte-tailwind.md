@@ -26,7 +26,7 @@ Never write a raw palette class (`bg-white`, `text-slate-900`) or a hex literal.
 | Text | `ink`, `ink-muted`, `ink-subtle`, `ink-disabled`, `ink-inverse` |
 | Borders | `line`, `line-subtle`, `line-strong` |
 | Brand | `brand-solid`, `brand-solid-hover`, `brand-fg`, `brand-surface`, `brand-line` |
-| Accent | `accent-solid`, `accent-solid-hover`, `accent-fg`, `accent-surface`, `accent-line` (optional second brand color; same as `brand-*` when the brand has none) |
+| Accent | `accent-solid`, `accent-fg`, `accent-surface`, `accent-line` (optional second brand color, no hover because it is never interactive; same as `brand-*` when the brand has none) |
 | Status | `danger-*`, `success-*`, `warning-*`, `info-*` (`solid`, `fg`, `surface`, `line`) |
 | Other | `sidebar`, `sidebar-active`, `overlay`, `focus-ring`, `chart-1` … `chart-6` |
 

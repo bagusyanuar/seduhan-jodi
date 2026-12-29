@@ -17,7 +17,7 @@ Tokens and class rules: `svelte-tailwind.md`. The backoffice is a dense, data-he
 
 ## 1. No Generic Defaults
 - Not every card is `bg-white p-4 shadow-md text-gray-800`. Use roles, density tokens, and `packages/ui` primitives.
-- **One brand accent**, used sparingly for primary actions and active state. Neutrals carry the rest.
+- **One brand color**, used sparingly for primary actions and active state. Neutrals carry the rest.
 - **`accent-*` is not a second primary.** Use it only for non-interactive highlights (illustrations, empty-state icons, a highlighted figure), never for buttons, links, status, or charts.
 - **Semantic hues are fixed:** success, warning, danger, info. Never decorative.
 - **Charts** use the fixed `chart-1` … `chart-6` ramp, never per-chart hand-picked colors, and never borrow a chart hue for a button.
