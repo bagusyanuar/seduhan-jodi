@@ -27,7 +27,7 @@ Never write a raw palette class (`bg-white`, `text-slate-900`) or a hex literal.
 | Borders | `line`, `line-subtle`, `line-strong` |
 | Brand | `brand-solid`, `brand-solid-hover`, `brand-fg`, `brand-surface`, `brand-line` |
 | Accent | `accent-solid`, `accent-fg`, `accent-surface`, `accent-line` (optional second brand color, no hover because it is never interactive; same as `brand-*` when the brand has none) |
-| Status | `danger-*`, `success-*`, `warning-*`, `info-*` (`solid`, `fg`, `surface`, `line`) |
+| Status | `danger-*`, `success-*`, `warning-*`, `info-*` (`solid`, `fg`, `surface`, `line`, `text`). `<tone>-text` is the colored text on `<tone>-surface`, `surface`, or `canvas` (at least 4.5:1); `<tone>-solid` is a fill, not a text color on a tinted surface |
 | Other | `sidebar`, `sidebar-active`, `overlay`, `focus-ring`, `chart-1` … `chart-6` |
 
 > The warehouse brand seed is petrol (`#155e75`, zinc-like neutral; `docs/architecture/web-foundation.md` K4). A brand without a chosen identity starts from the neutral placeholder seed (`packages/design-tokens/tokens/brands/<brand>.json`); never hard-code a guess. A new brand color is a seed change, never a component change (`docs/architecture/web-foundation.md` section 5.6).

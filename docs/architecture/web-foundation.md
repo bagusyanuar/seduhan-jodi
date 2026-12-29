@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.11 |
+| **Versi** | 0.12 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -26,6 +26,7 @@
 | 0.9 | 2026-12-29 | Developer warehouse | Warna brand `warehouse` dipilih (keputusan user, WF-Q1 bagian warna): primary petrol `#155e75` dengan neutral setara `zinc` (hue 286, chroma 0.016), tanpa accent; seed placeholder netral tetap menjadi fixture test dan titik awal brand baru (K4, bagian 5.3, 5.6, 13) |
 | 0.10 | 2026-12-29 | Developer warehouse | Batas aplikasi dan `@seduhan/ui` (keputusan user): aplikasi memakai komponen styled dengan tampilan tetap, `class` hanya untuk layout luar, `bits-ui` dan TanStack Table tidak di-import langsung oleh aplikasi, `@seduhan/ui` me-re-export tipe dan helper TanStack (bagian 3, 6.1, 6.4) |
 | 0.11 | 2026-12-29 | Developer warehouse | Seed `warehouse`: `primaryDark` `oklch(70% 0.12 224)` karena primary.400 (chroma 0.066) terlihat pucat di mode gelap, dan accent plum `oklch(50% 0.14 325)` untuk sorotan non-interaktif (keputusan user; K4, bagian 5.6) |
+| 0.12 | 2026-12-29 | Developer warehouse | Role `<tone>-text` (danger, success, warning, info) untuk teks berwarna di atas `<tone>-surface`, `surface`, atau `canvas`: `<tone>-solid` di atas `<tone>-surface` tidak mencapai 4.5:1 (temuan test a11y Badge di #85; keputusan user) |
 
 ---
 
@@ -204,13 +205,14 @@ Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, s
 | `success-*` (urutan sama) | green.600, white, green.50, green.200 | green.500, white, green.950, green.900 |
 | `warning-*` | amber.500, amber.950, amber.50, amber.200 | amber.400, amber.950, amber.950, amber.900 |
 | `info-*` | blue.600, white, blue.50, blue.200 | blue.500, white, blue.950, blue.900 |
+| `danger-text`, `success-text`, `warning-text`, `info-text` | red.700, green.700, amber.700, blue.700 | red.300, green.300, amber.300, blue.300 |
 | `sidebar` | neutral.50 | neutral.950 |
 | `sidebar-active` | neutral.200 | neutral.800 |
 | `overlay` | black, alpha 0.4 | black, alpha 0.6 |
 | `focus-ring` | blue.500 | blue.400 |
 | `chart-1` sampai `chart-6` | blue.600, teal.600, amber.500, violet.600, pink.600, lime.600 | blue.400, teal.400, amber.400, violet.400, pink.400, lime.400 |
 
-Tabel ini memakai nama step, jadi berlaku untuk seed apa pun; dengan seed placeholder netral (K4) role `brand-*` sama dengan neutral. Warna status tidak bergantung pada brand (`warning-fg` memakai amber.950, bukan neutral). Bila seed tidak punya `accent`, semua role `accent-*` bernilai sama dengan pasangan `brand-*`-nya. `accent-*` tidak punya varian hover karena tidak dipakai untuk elemen interaktif; pemakaiannya dibatasi (`design-system.md` bagian 1). Saat identitas client ada, hanya `tokens/brands/<brand>.json` yang berubah.
+Tabel ini memakai nama step, jadi berlaku untuk seed apa pun; dengan seed placeholder netral (K4) role `brand-*` sama dengan neutral. Warna status tidak bergantung pada brand (`warning-fg` memakai amber.950, bukan neutral). `<tone>-solid` adalah isi (tombol, titik, ikon besar); teks berwarna di atas `<tone>-surface`, `surface`, atau `canvas` memakai `<tone>-text`, yang dijaga test minimal 4.5:1 untuk setiap brand dan mode. Bila seed tidak punya `accent`, semua role `accent-*` bernilai sama dengan pasangan `brand-*`-nya. `accent-*` tidak punya varian hover karena tidak dipakai untuk elemen interaktif; pemakaiannya dibatasi (`design-system.md` bagian 1). Saat identitas client ada, hanya `tokens/brands/<brand>.json` yang berubah.
 
 ### 5.4 Token non-warna
 
@@ -329,7 +331,7 @@ Fase 0 hanya memasang tema saat build (K12). Bila nanti warna brand diatur dari 
 | `PasswordField` | props `TextField` kecuali `type`, `labels?: { show, hide }` | Tombol tampil/sembunyi dengan `aria-label` "Tampilkan password"/"Sembunyikan password" dan `aria-pressed` |
 | `Checkbox` | `checked` (bindable), `indeterminate?`, `id`, `name`, `disabled`, `children` (label) | Dibangun di atas `bits-ui` Checkbox |
 | `FormField` | `label: string`, `for: string`, `required?`, `hint?: string`, `error?: string \| string[]`, `children` | Menghubungkan `aria-describedby` ke hint dan error; error dirender `role="alert"` dengan `text-danger-solid` |
-| `Badge` | `tone: 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'` (default `neutral`), `children` | `bg-<tone>-surface text-<tone>-solid border-<tone>-line`, tanpa `font-mono` |
+| `Badge` | `tone: 'neutral' \| 'success' \| 'warning' \| 'danger' \| 'info'` (default `neutral`), `children` | `bg-<tone>-surface text-<tone>-text border-<tone>-line` (`neutral`: `bg-surface-muted text-ink border-line`), tanpa `font-mono` |
 | `Card` | `children`, `header?: Snippet`, `footer?: Snippet`, `padding?: 'surface' \| 'compact' \| 'none'` | `bg-surface border border-line rounded-lg`, tanpa shadow |
 | `Typography` | `as?: 'h1' \| 'h2' \| 'h3' \| 'p' \| 'span'`, `variant: 'title' \| 'heading' \| 'subheading' \| 'body' \| 'muted' \| 'label'`, `children` | `title` text-2xl semibold tracking-tight, `heading` text-xl semibold, `subheading` text-lg medium, `body` text-sm, `muted` text-sm `ink-muted`, `label` text-sm medium. Tidak ada ukuran di bawah `text-sm` |
 | `Spinner` | `size?: 'sm' \| 'md'`, `label?: string` (default "Memuat") | `role="status"` dengan teks tersembunyi |
