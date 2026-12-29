@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'apps/warehouse/**'
-      - 'apps/backoffice/**'
+      - 'apps/cafe/**'
       - 'packages/**'
       - '!packages/go-core/**'
       - '!packages/dart/**'
@@ -23,7 +23,7 @@ on:
       - main
     paths:
       - 'apps/warehouse/**'
-      - 'apps/backoffice/**'
+      - 'apps/cafe/**'
       - 'packages/**'
       - '!packages/go-core/**'
       - '!packages/dart/**'

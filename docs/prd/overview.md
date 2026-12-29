@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [Index PRD](./README.md), [ADR](../architecture/adr/README.md), [ADR-0010](../architecture/adr/0010-separate-systems-per-management.md) |
 
 ## Riwayat Perubahan
@@ -18,6 +18,7 @@
 | 0.3 | 2026-12-25 | Tech lead project | Jawaban owner untuk pertanyaan 4, 11–17: pembelian dan penyimpanan per outlet, pembukuan dipisah, harga khusus Yuli, satu HRIS dan satu tim HR, approval PO oleh manajemen Seduhan Jodi, master supplier di kantor dengan outlet bebas memilih supplier |
 | 0.4 | 2026-12-25 | Tech lead project | Yuli dan Seduhan Jodi menjadi dua sistem terpisah dengan database dan deployment sendiri dalam satu monorepo, integrasi menyusul, sistem Yuli dikerjakan lebih dulu (ADR-0010 menggantikan ADR-0009) |
 | 0.5 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
+| 0.6 | 2026-12-29 | Tech lead project | Aplikasi web sistem Seduhan Jodi memakai folder `apps/cafe` dan backend `apps/cafe-api`, sejajar dengan `apps/warehouse` dan `apps/warehouse-api`; nama yang tampil ke user tetap pertanyaan 18 |
 
 ---
 
@@ -73,8 +74,8 @@ flowchart TB
 |---|---|---|---|
 | Manajemen dan gudang Yuli | Yuli | Membeli dari supplier, menyimpan di gudang, menjual dan mengirim ke customer B2B. Tidak memproduksi, dan saat ini tidak berjualan eceran | `warehouse` (web) |
 | Kantor Seduhan Jodi | Seduhan Jodi | Master data (termasuk daftar supplier dan barang untuk semua outlet), approval PO outlet, keuangan, laporan | Backoffice Seduhan Jodi (web, nama diputuskan nanti) |
-| Outlet Seduhan Jodi | Seduhan Jodi | Melayani pelanggan, membeli barang sendiri ke Yuli dan supplier lain, menerima dan menyimpan stok outlet | POS, KDS, backoffice Seduhan Jodi |
-| Owner | Keduanya | Memantau kedua bisnis, dengan akun di masing-masing sistem | `warehouse` dan backoffice Seduhan Jodi |
+| Outlet Seduhan Jodi | Seduhan Jodi | Melayani pelanggan, membeli barang sendiri ke Yuli dan supplier lain, menerima dan menyimpan stok outlet | POS, KDS, `cafe` |
+| Owner | Keduanya | Memantau kedua bisnis, dengan akun di masing-masing sistem | `warehouse` dan `cafe` |
 | HR | Diputuskan nanti | Satu tim HR untuk karyawan kedua bisnis | Diputuskan nanti |
 | Karyawan | Seduhan Jodi (Yuli diputuskan nanti) | Absensi, jadwal, cuti, slip gaji | ESS |
 
@@ -196,6 +197,6 @@ Urutan area di dalam sistem Seduhan Jodi dan target go-live masing-masing sistem
 | 15 | Siapa yang mengelola data supplier dan mapping barang Seduhan Jodi: kantor untuk semua outlet, atau tiap outlet sendiri? Apakah tiap outlet bebas memilih supplier? | Owner | Dijawab | Cenderung dikelola kantor untuk semua outlet. Outlet bebas memilih supplier. Cara outlet membeli ke supplier yang belum terdaftar ditetapkan di PRD Inventory |
 | 16 | Apakah tim HR satu untuk kedua company, atau tiap company punya HR sendiri? | Owner | Dijawab | Satu tim HR untuk kedua company |
 | 17 | Apakah PO dari outlet butuh approval (misalnya di atas nilai tertentu), dan oleh siapa? | Owner | Dijawab | Ya, disetujui manajemen Seduhan Jodi. Batas nilai dan siapa tepatnya ditetapkan di PRD Inventory |
-| 18 | Apa nama aplikasi web sistem Seduhan Jodi? | Owner, tech lead | Terbuka | |
+| 18 | Apa nama aplikasi web sistem Seduhan Jodi? | Owner, tech lead | Terbuka | Nama teknis (folder dan package) sudah ditetapkan tech lead: `apps/cafe` dan `apps/cafe-api`. Nama yang tampil ke user menunggu owner |
 | 19 | Seberapa beda tampilan (layout, warna, logo) yang diinginkan untuk aplikasi Yuli dan Seduhan Jodi? Apakah butuh alamat web terpisah? | Owner | Terbuka | |
 | 20 | Kapan integrasi kedua sistem dan laporan gabungan owner dibutuhkan? | Owner | Terbuka | |

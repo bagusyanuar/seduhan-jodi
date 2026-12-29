@@ -1,9 +1,9 @@
 ---
 description: Strict TypeScript. No any, explicit types, hand-written response schemas through parseApiResponse, satisfies-pinned form schemas, date and decimal string handling.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
-  - "apps/backoffice/**"
+  - "apps/cafe/**"
   - "apps/warehouse/**"
   - "packages/web-core/**"
   - "packages/domain/**"

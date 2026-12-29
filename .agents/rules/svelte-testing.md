@@ -1,9 +1,9 @@
 ---
 description: Frontend testing. Filename suffix picks the suite, inject fakes instead of module mocks, reproduce before fixing, e2e for guards.
 trigger: glob
-globs: "apps/backoffice/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
-  - "apps/backoffice/**"
+  - "apps/cafe/**"
   - "apps/warehouse/**"
   - "packages/web-core/**"
   - "packages/domain/**"

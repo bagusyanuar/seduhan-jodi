@@ -27,7 +27,7 @@ apps/
 │       ├── config/              # system-specific configuration
 │       └── bootstrap/
 │           └── modules.go       # ordered list of the modules this system uses
-└── cafe-api/                    # Seduhan Jodi system backend (thin, final name pending), same shape
+└── cafe-api/                    # Seduhan Jodi system backend (thin), same shape
 packages/
 └── go-core/                     # shared Go module
     ├── go.mod

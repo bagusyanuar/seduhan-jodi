@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.11 |
+| **Versi** | 0.12 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [Overview produk](./overview.md), [Index PRD](./README.md), [ADR](../architecture/adr/README.md) |
 
 ## Riwayat Perubahan
@@ -24,6 +24,7 @@
 | 0.9 | 2026-12-25 | Tech lead project | Istilah uang muka pembelian, pencocokan tiga arah, jadwal pembayaran, nota retur, selisih harga beli |
 | 0.10 | 2026-12-25 | Tech lead project | G17 dan G18 terjawab (PRD Distribution); piutang dan pembayaran customer pindah ke Finance; istilah konfirmasi diterima |
 | 0.11 | 2026-12-25 | Tech lead project | G13 terjawab untuk sistem warehouse (PRD Finance warehouse) |
+| 0.12 | 2026-12-29 | Tech lead project | Istilah bermakna ganda **Cafe** dan **Warehouse**: sistem, aplikasi (`apps/cafe`, `apps/warehouse`), dan tempat fisik |
 
 ---
 
@@ -63,6 +64,7 @@ Kata-kata berikut paling sering menimbulkan salah paham. Selalu pakai bentuk len
 | **Delivery** vs **Pengiriman** | Delivery: tipe order POS lewat ojol | Pengiriman barang: Yuli mengirim barang ke customer B2B | Tulis **delivery** hanya untuk ojol. Di kode: `delivery` vs `shipment` |
 | **Penjualan** | Penjualan POS ke pelanggan cafe | Penjualan B2B Yuli ke customer-nya | Tulis **penjualan POS** atau **penjualan B2B**. Modul `sales` vs `distribution` |
 | **Transfer stok** vs **Jual-beli Yuli–Seduhan Jodi** | Pindah barang antar lokasi dalam satu sistem | Yuli menjual ke Seduhan Jodi dengan sales order dan invoice di sistem Yuli, dan Seduhan Jodi membeli dengan PO di sistemnya | Barang dari Yuli ke Seduhan Jodi **selalu** jual-beli, tidak pernah transfer stok |
+| **Cafe** / **Warehouse** | Nama sistem (sistem cafe untuk Seduhan Jodi, kode `CAF`; sistem warehouse untuk Yuli, kode `WRH`) dan nama aplikasinya (`apps/cafe`, `apps/cafe-api`, `apps/warehouse`, `apps/warehouse-api`) | Tempat fisik: cafe sebagai tempat jualan, warehouse sebagai gudang | Untuk tempat fisik tulis **outlet** atau **gudang Yuli**. Kata cafe dan warehouse hanya untuk sistem atau aplikasi |
 | **Sistem** vs **Company** | Sistem: satu deployment dengan database dan aplikasi sendiri (sistem Yuli, sistem Seduhan Jodi) | Company: data perusahaan di dalam satu sistem | Saat ini satu sistem berisi satu company |
 | **Harga** | Harga jual menu | Harga beli bahan dari supplier | Tulis **harga jual** atau **harga beli** |
 | **Diskon** | Diskon di POS (ke pelanggan) | Diskon dari supplier di pembelian | Tulis **diskon penjualan** atau **diskon pembelian** |

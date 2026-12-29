@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik dokumen** | Tech lead project |
 | **Approver (client)** | Owner |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [Overview produk](./overview.md), [Glossary](./glossary.md), [Index PRD](./README.md) |
 
 ## Riwayat Perubahan
@@ -18,6 +18,7 @@
 | 0.3 | 2026-12-25 | Tech lead project | Pembelian Seduhan Jodi dilakukan outlet manager dengan approval manajemen Seduhan Jodi, purchasing khusus Yuli, satu tim HR untuk kedua company |
 | 0.4 | 2026-12-25 | Tech lead project | Dua sistem terpisah (ADR-0010): kolom sistem dan aplikasi per persona, owner punya akun di kedua sistem, lokasi HRIS untuk Yuli diputuskan nanti |
 | 0.5 | 2026-12-25 | Tech lead project | Area Warehouse diganti nama menjadi Inventory (kode `INV`), dan PRD disusun per sistem (ADR-0013) |
+| 0.6 | 2026-12-29 | Tech lead project | Aplikasi web sistem Seduhan Jodi disebut `cafe` (folder `apps/cafe`) |
 
 ---
 
@@ -30,7 +31,7 @@ Dokumen ini menjelaskan **siapa saja pengguna sistem**: tugasnya, kondisi kerjan
 - **Desain UI:** ukuran target sentuh, jumlah langkah, dan kepadatan informasi menyesuaikan kondisi kerja persona.
 - **Role dan permission:** daftar persona menjadi bahan awal daftar role di area Office. Persona **bukan** role: satu orang bisa menjalankan beberapa persona, dan role final ditetapkan di PRD Office.
 
-Owner menjalankan dua bisnis dengan **sistem terpisah** (ADR-0010): sistem Yuli (aplikasi web `warehouse`) dan sistem Seduhan Jodi (POS, KDS, ESS, dan backoffice Seduhan Jodi). Kecuali owner, setiap persona bekerja di satu sistem. Owner punya akun di masing-masing sistem.
+Owner menjalankan dua bisnis dengan **sistem terpisah** (ADR-0010): sistem Yuli (aplikasi web `warehouse`) dan sistem Seduhan Jodi (POS, KDS, ESS, dan aplikasi web `cafe`). Kecuali owner, setiap persona bekerja di satu sistem. Owner punya akun di masing-masing sistem.
 
 Istilah mengikuti [glossary](./glossary.md). Bagian yang ditandai **Konfirmasi** perlu jawaban owner (lihat [bagian 7](#7-pertanyaan-terbuka)).
 
@@ -44,14 +45,14 @@ Istilah mengikuti [glossary](./glossary.md). Bagian yang ditandai **Konfirmasi**
 | `WTR` | Waiter | Seduhan Jodi | Outlet | POS | POS |
 | `DPR` | Dapur dan bar | Seduhan Jodi | Outlet | KDS, printer dapur | POS |
 | `SPV` | Supervisor | Seduhan Jodi | Outlet | POS | POS |
-| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, backoffice Seduhan Jodi | POS, Inventory, HRIS |
+| `OMG` | Outlet manager | Seduhan Jodi | Outlet | POS, `cafe` | POS, Inventory, HRIS |
 | `GDG` | Staf gudang Yuli | Yuli | Gudang Yuli | `warehouse` | Inventory, Distribution |
 | `SLS` | Admin penjualan Yuli | Yuli | Kantor Yuli | `warehouse` | Distribution |
 | `PUR` | Purchasing Yuli | Yuli | Kantor Yuli | `warehouse` | Inventory, Finance |
-| `FNC` | Finance | Per sistem | Kantor | `warehouse` atau backoffice Seduhan Jodi | Finance |
+| `FNC` | Finance | Per sistem | Kantor | `warehouse` atau `cafe` | Finance |
 | `HRD` | HR | Diputuskan nanti | Kantor | Diputuskan nanti | HRIS |
-| `OWN` | Owner | Keduanya (akun terpisah) | Mana saja | `warehouse` dan backoffice Seduhan Jodi (laptop dan ponsel) | Semua |
-| `ADM` | Admin sistem | Per sistem | Kantor | `warehouse` atau backoffice Seduhan Jodi | Office |
+| `OWN` | Owner | Keduanya (akun terpisah) | Mana saja | `warehouse` dan `cafe` (laptop dan ponsel) | Semua |
+| `ADM` | Admin sistem | Per sistem | Kantor | `warehouse` atau `cafe` | Office |
 | `KRY` | Karyawan | Seduhan Jodi (Yuli diputuskan nanti) | Semua unit | ESS | HRIS |
 
 Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari kode area (`OFC`, `INV`, `DST`, `POS`, `FIN`, `HR`) dan kode sistem (`WRH`, `CAF`). Kode tidak pernah dipakai ulang.

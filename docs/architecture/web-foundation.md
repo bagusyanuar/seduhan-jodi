@@ -4,9 +4,9 @@
 |---|---|
 | **Paket** | `packages/config`, `packages/design-tokens`, `packages/ui`, `packages/web-core`, `apps/warehouse` |
 | **Kode ID** | `WEB-FOUNDATION` |
-| **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
+| **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.7 |
+| **Versi** | 0.8 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -22,6 +22,7 @@
 | 0.5 | 2026-12-29 | Developer warehouse | Tema brand dari seed (K3, K4, K12): file seed per brand di `tokens/brands/` diturunkan jadi ramp dan role `brand-*`, `accent-*`, dan neutral; neutral placeholder `neutral` Tailwind menggantikan `zinc`; atribut `data-brand` untuk beberapa brand dalam satu build; pemeriksaan kontras dan hue saat build; `warning-fg` memakai amber.950 supaya status lepas dari brand; `culori` 4.0.2; catatan ThemeProvider runtime di luar fase 0 (bagian 5.6 sampai 5.8) |
 | 0.6 | 2026-12-29 | Developer warehouse | Node 22 LTS menggantikan Node 26 (keputusan user: versi yang ada di mesin developer), `engines.node` `>=22.18 <23`, pertanyaan terbuka WF-Q4 untuk upgrade sebelum Node 22 EOL |
 | 0.7 | 2026-12-29 | Developer warehouse | Temuan #83: Storybook 11 sudah memuat Svelte CSF di framework (`defineMeta` dari `@storybook/sveltekit`), jadi `@storybook/addon-svelte-csf` dihapus; `@sveltejs/kit` menjadi devDependency `ui` sebagai peer `@storybook/sveltekit`; build script `esbuild` diizinkan lewat `allowBuilds` di `pnpm-workspace.yaml`; blok pertama `theme.generated.css` memakai `@theme static` (review PR #99: `@theme` biasa membuang variabel mode terang yang tidak dipakai utility) |
+| 0.8 | 2026-12-29 | Developer warehouse | Web app sistem Seduhan Jodi memakai folder `apps/cafe` (sebelumnya `apps/backoffice`, nama sementara) |
 
 ---
 
@@ -161,7 +162,7 @@ packages/design-tokens/
 - Nilai warna ditulis sebagai oklch yang sudah di-resolve (`outputReferences: false`), jadi primitive dan ramp tidak ikut menjadi variabel.
 - Blok `@theme` diawali `--color-*: initial;`, sehingga palet bawaan Tailwind (`bg-white`, `text-slate-900`, dan sejenisnya) tidak menghasilkan utility. Kelas warna mentah gagal di build, bukan hanya dilarang di review (`svelte-tailwind.md` bagian 2).
 - `dist/tokens.json` berisi role ter-resolve per brand dan mode (`{ brands: { warehouse: { light, dark } }, scale }`), untuk Dart nanti.
-- Brand default ditetapkan di `build.ts` (`DEFAULT_BRAND = 'warehouse'`). Fase 0 hanya punya brand `warehouse`; `apps/backoffice` nanti menambah `tokens/brands/cafe.json` dan memasang `data-brand="cafe"`.
+- Brand default ditetapkan di `build.ts` (`DEFAULT_BRAND = 'warehouse'`). Fase 0 hanya punya brand `warehouse`; `apps/cafe` nanti menambah `tokens/brands/cafe.json` dan memasang `data-brand="cafe"`.
 - `packages/ui/src/theme.css` (tulisan tangan): `@import 'tailwindcss';`, `@import './theme.generated.css';`, `@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));` (hanya untuk kasus pihak ketiga), `@source` ke `src/**/*.svelte`, font Inter, dan gaya dasar (`body` memakai `bg-canvas text-ink`, `color-scheme` per tema).
 
 ### 5.2 Primitive
@@ -759,7 +760,7 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 6. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
 7. `pnpm turbo run e2e` (#90).
 
-Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/backoffice/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
+Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
 
 ## 12. Pemetaan ke Task
 

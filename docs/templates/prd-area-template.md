@@ -5,7 +5,7 @@
 | **Sistem** | Warehouse / Cafe |
 | **Area** | Office / Inventory / Distribution / POS / Finance / HRIS |
 | **Kode ID** | `<SISTEM>-<AREA>`, contoh `WRH-INV`, `CAF-POS` |
-| **Permukaan (app)** | Contoh: `pos` (tablet), `kds`, layar laporan di `backoffice` |
+| **Permukaan (app)** | Contoh: `pos` (tablet), `kds`, layar laporan di `cafe` |
 | **Modul backend** | Contoh: `sales`, `catalog` |
 | **Status** | Draft / Review / Approved / Deprecated |
 | **Versi** | 0.1 |
