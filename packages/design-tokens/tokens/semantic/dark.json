@@ -108,6 +108,11 @@
 			"$type": "color",
 			"$value": "{red.900}"
 		},
+		"danger-text": {
+			"$type": "color",
+			"$value": "{red.300}",
+			"$description": "Colored text on danger-surface, surface, or canvas (at least 4.5:1)"
+		},
 		"success-solid": {
 			"$type": "color",
 			"$value": "{green.500}"
@@ -123,6 +128,11 @@
 		"success-line": {
 			"$type": "color",
 			"$value": "{green.900}"
+		},
+		"success-text": {
+			"$type": "color",
+			"$value": "{green.300}",
+			"$description": "Colored text on success-surface, surface, or canvas (at least 4.5:1)"
 		},
 		"warning-solid": {
 			"$type": "color",
@@ -140,6 +150,11 @@
 			"$type": "color",
 			"$value": "{amber.900}"
 		},
+		"warning-text": {
+			"$type": "color",
+			"$value": "{amber.300}",
+			"$description": "Colored text on warning-surface, surface, or canvas (at least 4.5:1)"
+		},
 		"info-solid": {
 			"$type": "color",
 			"$value": "{blue.500}"
@@ -155,6 +170,11 @@
 		"info-line": {
 			"$type": "color",
 			"$value": "{blue.900}"
+		},
+		"info-text": {
+			"$type": "color",
+			"$value": "{blue.300}",
+			"$description": "Colored text on info-surface, surface, or canvas (at least 4.5:1)"
 		},
 		"sidebar": {
 			"$type": "color",

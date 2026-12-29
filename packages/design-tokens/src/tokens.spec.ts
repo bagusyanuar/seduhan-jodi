@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { wcagContrast } from 'culori';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSources } from './sources.ts';
 import { GENERATED_HEADER, buildTokens, type TokenSources } from './tokens.ts';
@@ -34,7 +35,7 @@ const ROLES = [
 	'accent-surface',
 	'accent-line',
 	...['danger', 'success', 'warning', 'info'].flatMap((tone) =>
-		['solid', 'fg', 'surface', 'line'].map((part) => `${tone}-${part}`)
+		['solid', 'fg', 'surface', 'line', 'text'].map((part) => `${tone}-${part}`)
 	),
 	'sidebar',
 	'sidebar-active',
@@ -89,6 +90,23 @@ describe('theme.generated.css', () => {
 	it('does not expose primitives or ramps as variables', () => {
 		expect(css).not.toMatch(/--color-(neutral|primary|accent|red|green|amber|blue)-\d/);
 		expect(css).not.toContain('var(');
+	});
+
+	it('keeps every <tone>-text at 4.5:1 on its surface, surface, and canvas', async () => {
+		const { json } = await buildTokens(sources);
+		for (const [brand, modes] of Object.entries(json.brands)) {
+			for (const [mode, roles] of Object.entries(modes)) {
+				for (const tone of ['danger', 'success', 'warning', 'info']) {
+					const text = roles[`${tone}-text`]!;
+					for (const background of [`${tone}-surface`, 'surface', 'canvas']) {
+						const ratio = wcagContrast(text, roles[background]!);
+						expect(ratio, `${brand} ${mode} ${tone}-text on ${background}`).toBeGreaterThanOrEqual(
+							4.5
+						);
+					}
+				}
+			}
+		}
 	});
 
 	it('matches a fresh build of the sources', async () => {
