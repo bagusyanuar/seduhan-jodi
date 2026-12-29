@@ -376,7 +376,7 @@ Kode persona dipakai sebagai singkatan di tabel PRD, sengaja dibuat berbeda dari
 
 ### 6.1 Persona dan aplikasi
 
-| Persona | POS | KDS | Backoffice Seduhan Jodi | `warehouse` (Yuli) | ESS |
+| Persona | POS | KDS | `cafe` (Seduhan Jodi) | `warehouse` (Yuli) | ESS |
 |---|---|---|---|---|---|
 | Kasir | Utama | | | | Ya |
 | Waiter | Utama | | | | Ya |

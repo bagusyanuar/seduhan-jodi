@@ -73,7 +73,7 @@ flowchart TB
 | Unit | Sistem | Peran | Aplikasi yang dipakai |
 |---|---|---|---|
 | Manajemen dan gudang Yuli | Yuli | Membeli dari supplier, menyimpan di gudang, menjual dan mengirim ke customer B2B. Tidak memproduksi, dan saat ini tidak berjualan eceran | `warehouse` (web) |
-| Kantor Seduhan Jodi | Seduhan Jodi | Master data (termasuk daftar supplier dan barang untuk semua outlet), approval PO outlet, keuangan, laporan | Backoffice Seduhan Jodi (web, nama diputuskan nanti) |
+| Kantor Seduhan Jodi | Seduhan Jodi | Master data (termasuk daftar supplier dan barang untuk semua outlet), approval PO outlet, keuangan, laporan | `cafe` (web) |
 | Outlet Seduhan Jodi | Seduhan Jodi | Melayani pelanggan, membeli barang sendiri ke Yuli dan supplier lain, menerima dan menyimpan stok outlet | POS, KDS, `cafe` |
 | Owner | Keduanya | Memantau kedua bisnis, dengan akun di masing-masing sistem | `warehouse` dan `cafe` |
 | HR | Diputuskan nanti | Satu tim HR untuk karyawan kedua bisnis | Diputuskan nanti |
@@ -100,7 +100,7 @@ Semua outlet melayani tiga tipe order:
 | Yuli | `warehouse` (web) | Inventory, Distribution, Finance, Office | Staf gudang Yuli, admin penjualan Yuli, purchasing Yuli, finance Yuli, owner |
 | Seduhan Jodi | `pos` (tablet) | POS | Kasir, waiter, supervisor |
 | Seduhan Jodi | `kds` (tablet dapur) | POS | Dapur dan bar |
-| Seduhan Jodi | Backoffice Seduhan Jodi (web) | POS (menu, laporan, shift), Inventory, Finance, HRIS, Office | Outlet manager, finance, HR, admin sistem, owner |
+| Seduhan Jodi | `cafe` (web) | POS (menu, laporan, shift), Inventory, Finance, HRIS, Office | Outlet manager, finance, HR, admin sistem, owner |
 | Seduhan Jodi | `ess` (ponsel) | HRIS | Semua karyawan |
 
 Detail per area ada di [`README.md`](./README.md). Keputusan teknis ada di ADR-0001 sampai ADR-0010.
