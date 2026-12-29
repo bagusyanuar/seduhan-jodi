@@ -1,16 +1,25 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import Checkbox, { type CheckboxProps } from './Checkbox.svelte';
+	import Checkbox from './Checkbox.svelte';
+	import type { CheckboxProps } from './checkbox.types';
 
 	const { Story } = defineMeta({
 		title: 'Komponen/Checkbox',
 		component: Checkbox,
 		render: template,
-		args: { checked: false, indeterminate: false, disabled: false },
+		args: {
+			checked: false,
+			indeterminate: false,
+			disabled: false,
+			required: false,
+			name: 'active'
+		},
 		argTypes: {
 			checked: { control: 'boolean' },
 			indeterminate: { control: 'boolean' },
-			disabled: { control: 'boolean' }
+			disabled: { control: 'boolean' },
+			required: { control: 'boolean' },
+			name: { control: 'text' }
 		}
 	});
 </script>

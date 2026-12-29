@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { cn } from '../../utils/cn';
 	import type { TextFieldProps } from './text-field.types';
-	import { FOCUS_WITHIN_RING } from '../../utils/interactive';
+	import { FIELD_FOCUS_RING } from '../../utils/interactive';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 
 	let {
@@ -31,8 +31,9 @@
 <div
 	class={cn(
 		'gap-tight bg-surface px-control-x text-ink flex h-9 items-center rounded-md border text-sm transition-colors',
-		FOCUS_WITHIN_RING,
-		isInvalid ? 'border-danger-line' : 'border-line hover:border-line-strong',
+		FIELD_FOCUS_RING,
+		isInvalid ? 'border-danger-line' : 'border-line',
+		!disabled && !isInvalid && 'hover:border-line-strong',
 		disabled && 'cursor-not-allowed opacity-50',
 		className
 	)}

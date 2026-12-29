@@ -1,5 +1,6 @@
 <script lang="ts">
-	import Checkbox, { type CheckboxProps } from './Checkbox.svelte';
+	import Checkbox from './Checkbox.svelte';
+	import type { CheckboxProps } from './checkbox.types';
 
 	let { checked = $bindable(false), ...props }: CheckboxProps = $props();
 </script>

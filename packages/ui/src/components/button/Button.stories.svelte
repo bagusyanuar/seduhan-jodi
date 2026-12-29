@@ -15,7 +15,8 @@
 			size: { control: 'select', options: ['sm', 'md', 'icon'] },
 			isLoading: { control: 'boolean' },
 			disabled: { control: 'boolean' },
-			href: { control: 'text' }
+			href: { control: 'text' },
+			type: { control: 'select', options: ['button', 'submit', 'reset'] }
 		}
 	});
 </script>

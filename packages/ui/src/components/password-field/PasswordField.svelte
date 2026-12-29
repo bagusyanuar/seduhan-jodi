@@ -10,7 +10,7 @@
 	import IconEye from '~icons/lucide/eye';
 	import IconEyeOff from '~icons/lucide/eye-off';
 	import { cn } from '../../utils/cn';
-	import { DISABLED_STATE, FOCUS_RING } from '../../utils/interactive';
+	import { DISABLED_STATE, INSET_FOCUS_RING } from '../../utils/interactive';
 	import TextField from '../text-field/TextField.svelte';
 
 	let { value = $bindable(), labels, disabled, ...rest }: PasswordFieldProps = $props();
@@ -25,8 +25,8 @@
 		<button
 			type="button"
 			class={cn(
-				'text-ink-muted hover:bg-surface-muted hover:text-ink -mr-2 inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors',
-				FOCUS_RING,
+				'text-ink-muted not-disabled:hover:bg-surface-muted not-disabled:hover:text-ink -mr-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors',
+				INSET_FOCUS_RING,
 				DISABLED_STATE
 			)}
 			aria-label={visible ? hideLabel : showLabel}

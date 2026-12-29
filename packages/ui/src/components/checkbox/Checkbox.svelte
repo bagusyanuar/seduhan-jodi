@@ -1,21 +1,5 @@
 <script module lang="ts">
-	import type { Snippet } from 'svelte';
-	import type { ClassValue } from 'svelte/elements';
-
-	export type CheckboxProps = {
-		checked?: boolean;
-		indeterminate?: boolean;
-		id?: string;
-		name?: string;
-		value?: string;
-		disabled?: boolean;
-		required?: boolean;
-		onCheckedChange?: (checked: boolean) => void;
-		'aria-describedby'?: string;
-		class?: ClassValue;
-		/** The label, rendered next to the box and linked to it. */
-		children?: Snippet;
-	};
+	export type { CheckboxProps } from './checkbox.types';
 </script>
 
 <script lang="ts">
@@ -25,41 +9,43 @@
 	import { cn } from '../../utils/cn';
 	import { DISABLED_STATE, FOCUS_RING } from '../../utils/interactive';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
+	import type { CheckboxProps } from './checkbox.types';
 
 	let {
 		checked = $bindable(false),
 		indeterminate = $bindable(false),
 		id,
-		name,
-		value,
 		disabled = false,
 		required = false,
-		onCheckedChange,
 		'aria-describedby': ariaDescribedBy,
+		'aria-invalid': ariaInvalid,
 		class: className,
-		children: label
+		children: label,
+		...rest
 	}: CheckboxProps = $props();
 
 	const generatedId = $props.id();
 	const field = getFormFieldContext();
 	const controlId = $derived(id ?? field?.id ?? generatedId);
 	const describedBy = $derived(joinIds(ariaDescribedBy, field?.describedBy));
+	const invalid = $derived(
+		ariaInvalid === true || ariaInvalid === 'true' || (field?.invalid ?? false)
+	);
 </script>
 
 <div class={cn('gap-cozy inline-flex items-center', className)}>
 	<CheckboxPrimitive.Root
+		{...rest}
 		bind:checked
 		bind:indeterminate
 		id={controlId}
-		{name}
-		{value}
 		{disabled}
 		required={required || (field?.required ?? false)}
-		{onCheckedChange}
 		aria-describedby={describedBy}
-		aria-invalid={field?.invalid || undefined}
+		aria-invalid={invalid || undefined}
 		class={cn(
-			'border-line-strong bg-surface text-brand-fg hover:border-ink-subtle flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
+			'bg-surface text-brand-fg not-disabled:hover:border-ink-subtle flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
+			invalid ? 'border-danger-line' : 'border-line-strong',
 			'data-[state=checked]:border-brand-solid data-[state=checked]:bg-brand-solid data-[state=indeterminate]:border-brand-solid data-[state=indeterminate]:bg-brand-solid',
 			FOCUS_RING,
 			DISABLED_STATE

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import Checkbox from './Checkbox.svelte';
 import CheckboxDemo from './Checkbox.demo.svelte';
 
 describe('Checkbox', () => {
@@ -26,5 +27,11 @@ describe('Checkbox', () => {
 		await expect.element(box).toHaveClass('focus-visible:ring-2');
 		await box.click({ force: true });
 		await expect.element(box).toHaveAttribute('aria-checked', 'false');
+	});
+
+	it('takes its name from aria-label when it has no label, and passes other attributes on', async () => {
+		const screen = await render(Checkbox, { 'aria-label': 'Pilih baris', 'data-row': '7' });
+		const box = screen.getByRole('checkbox', { name: 'Pilih baris' });
+		await expect.element(box).toHaveAttribute('data-row', '7');
 	});
 });

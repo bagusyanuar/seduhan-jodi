@@ -39,24 +39,26 @@
 {#if href !== undefined}
 	<!-- The caller owns the URL (an app route already resolved, or an external link). -->
 	<!-- eslint-disable svelte/no-navigation-without-resolve -->
+	<!-- Caller attributes first: the component's own state attributes must win. -->
 	<a
+		{...rest as HTMLAnchorAttributes}
 		href={inactive ? undefined : href}
 		class={classes}
 		aria-disabled={inactive || undefined}
 		aria-busy={isLoading || undefined}
-		tabindex={inactive ? -1 : undefined}
-		{...rest as HTMLAnchorAttributes}
+		tabindex={inactive ? -1 : (rest as HTMLAnchorAttributes).tabindex}
 	>
 		{@render content()}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {:else}
+	<!-- `type` defaults to button and may be overridden; the state attributes may not. -->
 	<button
 		type="button"
+		{...rest as HTMLButtonAttributes}
 		class={classes}
 		disabled={inactive}
 		aria-busy={isLoading || undefined}
-		{...rest as HTMLButtonAttributes}
 	>
 		{@render content()}
 	</button>

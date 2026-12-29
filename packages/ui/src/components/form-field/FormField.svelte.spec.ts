@@ -55,4 +55,16 @@ describe('FormField', () => {
 			.element(screen.getByRole('checkbox'))
 			.toHaveAttribute('aria-describedby', 'consent-hint');
 	});
+
+	it('gives a checkbox the invalid border when the field has an error', async () => {
+		const screen = await render(FormFieldDemo, {
+			label: 'Persetujuan',
+			for: 'consent',
+			control: 'checkbox',
+			error: 'Wajib disetujui'
+		});
+		const box = screen.getByRole('checkbox');
+		await expect.element(box).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(box).toHaveClass('border-danger-line');
+	});
 });

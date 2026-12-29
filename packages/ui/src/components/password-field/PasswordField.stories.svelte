@@ -6,8 +6,20 @@
 		title: 'Komponen/PasswordField',
 		component: PasswordField,
 		render: template,
-		args: { invalid: false, disabled: false },
-		argTypes: { invalid: { control: 'boolean' }, disabled: { control: 'boolean' } }
+		args: {
+			invalid: false,
+			disabled: false,
+			readonly: false,
+			placeholder: 'Minimal 12 karakter',
+			labels: { show: 'Tampilkan password', hide: 'Sembunyikan password' }
+		},
+		argTypes: {
+			invalid: { control: 'boolean' },
+			disabled: { control: 'boolean' },
+			readonly: { control: 'boolean' },
+			placeholder: { control: 'text' },
+			labels: { control: 'object' }
+		}
 	});
 </script>
 

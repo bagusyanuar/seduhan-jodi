@@ -1,1 +1,2 @@
-export { default as Checkbox, type CheckboxProps } from './Checkbox.svelte';
+export { default as Checkbox } from './Checkbox.svelte';
+export type { CheckboxProps } from './checkbox.types';

@@ -7,13 +7,24 @@
 		title: 'Komponen/TextField',
 		component: TextField,
 		render: template,
-		args: { placeholder: 'Nama barang', invalid: false, disabled: false, readonly: false },
+		args: {
+			placeholder: 'Nama barang',
+			value: '',
+			id: 'item-name',
+			name: 'name',
+			invalid: false,
+			disabled: false,
+			readonly: false
+		},
 		argTypes: {
 			type: { control: 'select', options: ['text', 'email', 'number', 'search', 'tel', 'url'] },
 			invalid: { control: 'boolean' },
 			disabled: { control: 'boolean' },
 			readonly: { control: 'boolean' },
-			placeholder: { control: 'text' }
+			placeholder: { control: 'text' },
+			value: { control: 'text' },
+			id: { control: 'text' },
+			name: { control: 'text' }
 		}
 	});
 </script>

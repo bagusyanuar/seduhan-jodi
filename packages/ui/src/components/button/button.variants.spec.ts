@@ -3,9 +3,9 @@ import { buttonVariants } from './button.variants';
 
 describe('buttonVariants', () => {
 	it.each([
-		['primary', ['bg-brand-solid', 'text-brand-fg', 'hover:bg-brand-solid-hover']],
+		['primary', ['bg-brand-solid', 'text-brand-fg', 'not-disabled:hover:bg-brand-solid-hover']],
 		['secondary', ['border', 'border-line', 'bg-transparent']],
-		['ghost', ['bg-transparent', 'hover:bg-surface-muted']],
+		['ghost', ['bg-transparent', 'not-disabled:hover:bg-surface-muted']],
 		['danger', ['bg-danger-solid', 'text-danger-fg']]
 	] as const)('%s uses its token classes', (variant, expected) => {
 		const classes = buttonVariants({ variant }).split(' ');
