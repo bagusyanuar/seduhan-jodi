@@ -81,17 +81,15 @@ Drive `openCreate`/`openEdit` from an `$effect` on the dialog's `open` state (no
 ## 5. Field Markup (`@seduhan/ui`)
 
 ```svelte
-<div class="flex flex-col gap-tight">
-  <Label for="menu-name" required>Nama Menu</Label>
+<FormField label="Nama Menu" for="menu-name" required hint="Maks. 60 karakter" error={$errors.name}>
   <TextField id="menu-name" name="name" bind:value={$form.name}
     invalid={Boolean($errors.name)} {...$constraints.name} />
-  {#if $errors.name}
-    <HelperText invalid>{$errors.name[0]}</HelperText>
-  {/if}
-</div>
+</FormField>
 ```
 
-- `id` on the field, matching `for` on the label; `name` always present.
+- `FormField` is the default for every field: it renders the label (with the required mark), the hint, and the error (`role="alert"`), and wires `aria-describedby` to the control. Never hand-roll label, hint, or error markup in an app.
+- `id` on the control, matching `for` on `FormField`; `name` always present.
+- `Label` and `HelperText` (UI-FORMS #107) are the escape hatch for what `FormField` cannot express: a checkbox or radio group under one `fieldset`/`legend`, two inputs under one label (a min/max range), a label with a tooltip icon. Using them directly, the caller sets `aria-describedby` on the control to the `HelperText` id. Their contract is `docs/architecture/ui-form-inputs.md` (#106); until #107 merges, use `FormField` only.
 - `invalid={Boolean($errors.x)}`, then spread `$constraints.x`.
 - Enum fields: `Select` for short fixed lists, `Combobox` for searchable ones, with options typed against the domain union. Entity references (category, supplier, outlet) use a `Combobox` backed by the `/lookup` endpoint.
 - Money inputs bind to integer minor units through a currency input component; never a float text field.
@@ -108,4 +106,4 @@ Update the store first, then navigate. Never pass `?redirectTo=` straight to `go
 - [ ] Component renders `message`
 - [ ] Create/edit reset via `form.reset({ data })` from an effect on `open`
 - [ ] Submit trigger matches button placement; `isLoading={$submitting}`
-- [ ] Every field has `id`, `name`, `bind:value`, `invalid`, constraints, conditional `HelperText`
+- [ ] Every field is wrapped in `FormField` (or, for groups, `Label`/`HelperText` with `aria-describedby` set) and has `id`, `name`, `bind:value`, `invalid`, constraints
