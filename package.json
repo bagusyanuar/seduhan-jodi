@@ -1,0 +1,30 @@
+{
+	"name": "seduhan-jodi",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.16.1",
+	"engines": {
+		"node": ">=22.18 <23",
+		"pnpm": ">=12.16.1 <13"
+	},
+	"scripts": {
+		"build": "turbo run build",
+		"check": "turbo run check",
+		"lint": "turbo run lint",
+		"test": "turbo run test",
+		"contract": "turbo run contract",
+		"storybook:build": "turbo run storybook:build",
+		"e2e": "turbo run e2e",
+		"dev": "turbo run dev",
+		"format": "prettier --write .",
+		"format:check": "prettier --check ."
+	},
+	"devDependencies": {
+		"@seduhan/config": "workspace:*",
+		"prettier": "3.10.3",
+		"prettier-plugin-svelte": "4.2.0",
+		"prettier-plugin-tailwindcss": "0.8.1",
+		"turbo": "2.11.17",
+		"typescript": "6.0.3"
+	}
+}

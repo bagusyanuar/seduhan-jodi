@@ -1,0 +1,6 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - '!packages/go-core'
+  - '!packages/dart/*'
+  - '!apps/*-api'

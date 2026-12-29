@@ -1,0 +1,25 @@
+{
+	"name": "@seduhan/config",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./tsconfig.base.json": "./tsconfig.base.json",
+		"./eslint": "./eslint.config.js",
+		"./prettier": "./prettier.config.js"
+	},
+	"scripts": {
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@eslint/js": "10.0.1",
+		"eslint": "10.17.0",
+		"eslint-config-prettier": "10.1.5",
+		"eslint-plugin-svelte": "3.24.1",
+		"globals": "17.4.0",
+		"prettier": "3.10.3",
+		"prettier-plugin-svelte": "4.2.0",
+		"prettier-plugin-tailwindcss": "0.8.1",
+		"typescript": "6.0.3",
+		"typescript-eslint": "8.77.0"
+	}
+}
