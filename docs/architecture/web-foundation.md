@@ -245,7 +245,7 @@ Satu file per brand di `tokens/brands/<nama>.json`. Seed `warehouse` (K4):
 }
 ```
 
-Hasilnya: `brand-solid` terang `oklch(45.003% 0.0771 224.283)` dengan `brand-fg` putih (7.27:1) dan hover lebih terang `oklch(53.003% 0.0771 224.283)` (5.16:1); `brand-solid` gelap primary.400 `oklch(70.8% 0.0655 224.283)` dengan `brand-fg` neutral.950 (7.78:1) dan hover `oklch(62.8% 0.0655 224.283)` (5.72:1). Tidak ada error atau peringatan hue (selisih 39° dari info, 37° dari chart-2 teal).
+Hasilnya: `brand-solid` terang `oklch(45.003% 0.0771 224.283)` dengan `brand-fg` putih (7.27:1) dan hover lebih terang `oklch(53.003% 0.0771 224.283)` (5.16:1); `brand-solid` gelap primary.400 `oklch(70.8% 0.0655 224.283)` dengan `brand-fg` neutral.950 (7.78:1) dan hover `oklch(62.8% 0.0655 224.283)` (5.72:1). Tidak ada error atau peringatan hue (selisih 39° dari info, 40° dari chart-2 teal).
 
 Seed placeholder netral (fixture test bagian 5.7, dan titik awal brand baru):
 
