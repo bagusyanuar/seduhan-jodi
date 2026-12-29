@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -21,6 +21,7 @@
 | 0.4 | 2026-12-28 | Developer warehouse | Perbaikan review ketiga PR #92: `setAccessToken` hanya mengganti token (status tidak berubah), test `onSessionEnded` dan token `null` dipindah ke #87, test handler di #90 |
 | 0.5 | 2026-12-29 | Developer warehouse | Tema brand dari seed (K3, K4, K12): file seed per brand di `tokens/brands/` diturunkan jadi ramp dan role `brand-*`, `accent-*`, dan neutral; neutral placeholder `neutral` Tailwind menggantikan `zinc`; atribut `data-brand` untuk beberapa brand dalam satu build; pemeriksaan kontras dan hue saat build; `warning-fg` memakai amber.950 supaya status lepas dari brand; `culori` 4.0.2; catatan ThemeProvider runtime di luar fase 0 (bagian 5.6 sampai 5.8) |
 | 0.6 | 2026-12-29 | Developer warehouse | Node 22 LTS menggantikan Node 26 (keputusan user: versi yang ada di mesin developer), `engines.node` `>=22.18 <23`, pertanyaan terbuka WF-Q4 untuk upgrade sebelum Node 22 EOL |
+| 0.7 | 2026-12-29 | Developer warehouse | Temuan #83: Storybook 11 sudah memuat Svelte CSF di framework (`defineMeta` dari `@storybook/sveltekit`), jadi `@storybook/addon-svelte-csf` dihapus; `@sveltejs/kit` menjadi devDependency `ui` sebagai peer `@storybook/sveltekit`; build script `esbuild` diizinkan lewat `allowBuilds` di `pnpm-workspace.yaml` |
 
 ---
 
@@ -93,13 +94,13 @@ Export:
 
 ## 4. Toolchain dan Versi Library
 
-Node 22 LTS (`.nvmrc`: `22`, `engines.node`: `>=22.18 <23`), `packageManager: pnpm@12.16.1`. Node 22 dipakai karena versi itu yang terpasang di mesin developer (v22.22.2); 22.18 adalah 22.x pertama dengan type stripping TypeScript aktif bawaan, yang dibutuhkan `node build.ts` (bagian 5.1). Node 22 EOL 2027-04-30 (WF-Q4). Versi dikunci persis (`.npmrc` `save-exact=true`); naik versi lewat PR sendiri.
+Node 22 LTS (`.nvmrc`: `22`, `engines.node`: `>=22.18 <23`), `packageManager: pnpm@12.16.1`. Node 22 dipakai karena versi itu yang terpasang di mesin developer (v22.22.2); 22.18 adalah 22.x pertama dengan type stripping TypeScript aktif bawaan, yang dibutuhkan `node build.ts` (bagian 5.1). Node 22 EOL 2027-04-30 (WF-Q4). Versi dikunci persis (`.npmrc` `save-exact=true`); naik versi lewat PR sendiri. pnpm 12 hanya menjalankan build script dependency yang diizinkan di `allowBuilds` (`pnpm-workspace.yaml`); saat ini hanya `esbuild` (dipakai Storybook), dan dependency baru dengan build script ditambahkan lewat PR yang memerlukannya.
 
 | Library | Versi | Dipakai di |
 |---|---|---|
 | `typescript` | 6.0.3 | semua (K10) |
 | `svelte` | 5.63.0 | ui, warehouse |
-| `@sveltejs/kit` | 3.7.0 | warehouse |
+| `@sveltejs/kit` | 3.7.0 | warehouse; ui (devDependency, peer `@storybook/sveltekit`) |
 | `@sveltejs/adapter-static` | 4.0.2 | warehouse |
 | `@sveltejs/vite-plugin-svelte` | 7.4.0 | ui, warehouse |
 | `@sveltejs/package` | 4.0.1 | ui (`svelte-package` untuk cek export) |
@@ -122,7 +123,6 @@ Node 22 LTS (`.nvmrc`: `22`, `engines.node`: `>=22.18 <23`), `packageManager: pn
 | `culori` | 4.0.2 | design-tokens (ramp, gamut, kontras) |
 | `@redocly/cli` | 2.99.0 | root (bundle spec) |
 | `storybook`, `@storybook/sveltekit`, `@storybook/addon-themes`, `@storybook/addon-a11y`, `@storybook/addon-docs`, `@storybook/addon-vitest` | 11.1.1 | ui |
-| `@storybook/addon-svelte-csf` | 5.1.6 | ui (story `*.stories.svelte`) |
 | `vitest`, `@vitest/browser`, `@vitest/browser-playwright` | 5.1.2 | semua package |
 | `playwright` | 1.66.1 | root devDependency (CLI `playwright install` di CI) dan ui, warehouse (browser untuk project `client` dan `storybook`) |
 | `vitest-browser-svelte` | 3.1.0 | ui, warehouse |
@@ -360,7 +360,7 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 
 ### 6.6 Storybook (#83 dan setiap task komponen)
 
-- Framework `@storybook/sveltekit`, story `*.stories.svelte` dengan `@storybook/addon-svelte-csf`, addon `addon-themes` (decorator atribut `data-theme`, pilihan Terang dan Gelap), `addon-a11y` (mode `test: 'error'`, jadi pelanggaran a11y menggagalkan test story), `addon-docs` (autodocs), `addon-vitest` (project `storybook`).
+- Framework `@storybook/sveltekit`, story `*.stories.svelte` dengan Svelte CSF bawaan framework (`defineMeta` di-import dari `@storybook/sveltekit`, tanpa addon terpisah), addon `addon-themes` (decorator atribut `data-theme`, pilihan Terang dan Gelap), `addon-a11y` (mode `test: 'error'`, jadi pelanggaran a11y menggagalkan test story), `addon-docs` (autodocs), `addon-vitest` (project `storybook`).
 - Setiap komponen: story `Playground` dengan controls untuk semua prop dan variant, plus story per state (default, disabled, loading, invalid, kosong). Komponen yang butuh setup (tabel, dialog) memakai harness `*.demo.svelte` yang sama dengan test komponennya.
 - Story `Foundations/Tokens` menampilkan semua role warna (termasuk `accent-*`), density, radius, dan tipografi. Toolbar pilihan brand (`data-brand`) ditambahkan saat brand kedua ada.
 - `pnpm --filter @seduhan/ui storybook` (port 6006) dan `storybook:build` di CI.
