@@ -1,0 +1,24 @@
+{
+	"name": "@seduhan/design-tokens",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./tokens.json": "./dist/tokens.json"
+	},
+	"scripts": {
+		"build": "node build.ts",
+		"check": "tsc --noEmit",
+		"lint": "eslint .",
+		"test": "vitest run --project server"
+	},
+	"devDependencies": {
+		"@seduhan/config": "workspace:*",
+		"@types/culori": "4.0.1",
+		"@types/node": "22.20.8",
+		"culori": "4.0.2",
+		"eslint": "10.17.0",
+		"style-dictionary": "5.8.1",
+		"typescript": "6.0.3",
+		"vitest": "5.1.2"
+	}
+}

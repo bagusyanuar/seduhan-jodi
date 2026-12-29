@@ -1,0 +1,97 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadSources } from './sources.ts';
+import { GENERATED_HEADER, buildTokens, type TokenSources } from './tokens.ts';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const generatedCss = join(root, '../ui/src/theme.generated.css');
+
+/** Every color role of svelte-tailwind.md section 2 and web-foundation.md section 5.3. */
+const ROLES = [
+	'canvas',
+	'surface',
+	'surface-subtle',
+	'surface-muted',
+	'surface-raised',
+	'surface-overlay',
+	'ink',
+	'ink-muted',
+	'ink-subtle',
+	'ink-disabled',
+	'ink-inverse',
+	'line',
+	'line-subtle',
+	'line-strong',
+	'brand-solid',
+	'brand-solid-hover',
+	'brand-fg',
+	'brand-surface',
+	'brand-line',
+	'accent-solid',
+	'accent-fg',
+	'accent-surface',
+	'accent-line',
+	...['danger', 'success', 'warning', 'info'].flatMap((tone) =>
+		['solid', 'fg', 'surface', 'line'].map((part) => `${tone}-${part}`)
+	),
+	'sidebar',
+	'sidebar-active',
+	'overlay',
+	'focus-ring',
+	'chart-1',
+	'chart-2',
+	'chart-3',
+	'chart-4',
+	'chart-5',
+	'chart-6'
+];
+
+/** Density tokens of svelte-tailwind.md section 3. */
+const SPACING = ['tight', 'cozy', 'loose', 'control-x', 'control-y', 'compact', 'surface'];
+
+let sources: TokenSources;
+let css: string;
+
+beforeAll(async () => {
+	sources = await loadSources(root);
+	css = await readFile(generatedCss, 'utf8');
+});
+
+describe('semantic sources', () => {
+	it.each(['light', 'dark'] as const)('%s.json defines exactly every color role', (mode) => {
+		expect(Object.keys(sources.semantic[mode].role).sort()).toEqual([...ROLES].sort());
+	});
+});
+
+describe('theme.generated.css', () => {
+	it('starts with the do-not-edit header', () => {
+		expect(css.startsWith(GENERATED_HEADER)).toBe(true);
+	});
+
+	it('resets the Tailwind palette and has a dark block', () => {
+		expect(css).toContain('@theme static {\n\t--color-*: initial;');
+		expect(css).toContain("[data-theme='dark'] {");
+		expect(css).not.toContain('@theme inline');
+		expect(css).not.toContain('@layer');
+	});
+
+	it('defines every density token and every color role in light and dark', () => {
+		for (const name of SPACING) expect(css).toContain(`--spacing-${name}: `);
+		const [light, dark] = css.split("[data-theme='dark']");
+		for (const role of ROLES) {
+			expect(light).toContain(`--color-${role}: `);
+			expect(dark).toContain(`--color-${role}: `);
+		}
+	});
+
+	it('does not expose primitives or ramps as variables', () => {
+		expect(css).not.toMatch(/--color-(neutral|primary|accent|red|green|amber|blue)-\d/);
+		expect(css).not.toContain('var(');
+	});
+
+	it('matches a fresh build of the sources', async () => {
+		expect((await buildTokens(sources)).css).toBe(css);
+	});
+});

@@ -59,7 +59,11 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Install Chromium for browser tests
+        run: pnpm exec playwright install --with-deps chromium
       - name: Format check
         run: pnpm format:check
       - name: Lint, check, test, build, contract, storybook
         run: pnpm turbo run lint check test build contract storybook:build
+      - name: Generated theme is up to date
+        run: pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css

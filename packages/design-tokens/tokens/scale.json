@@ -1,0 +1,49 @@
+{
+	"spacing": {
+		"tight": {
+			"$type": "dimension",
+			"$value": "6px",
+			"$description": "Icon-to-label gap inside a control"
+		},
+		"cozy": {
+			"$type": "dimension",
+			"$value": "8px",
+			"$description": "Default gap between siblings"
+		},
+		"loose": {
+			"$type": "dimension",
+			"$value": "12px",
+			"$description": "Form field stacks, list rows"
+		},
+		"control-x": {
+			"$type": "dimension",
+			"$value": "16px",
+			"$description": "Button and input horizontal padding"
+		},
+		"control-y": {
+			"$type": "dimension",
+			"$value": "8px",
+			"$description": "Button and input vertical padding"
+		},
+		"compact": {
+			"$type": "dimension",
+			"$value": "12px",
+			"$description": "Dense rows, menu items, popovers"
+		},
+		"surface": { "$type": "dimension", "$value": "24px", "$description": "Card and dialog padding" }
+	},
+	"font": {
+		"sans": {
+			"$type": "fontFamily",
+			"$value": ["Inter Variable", "ui-sans-serif", "system-ui", "sans-serif"]
+		}
+	},
+	"default-transition": {
+		"duration": { "$type": "duration", "$value": "150ms" },
+		"timing-function": {
+			"$type": "cubicBezier",
+			"$value": [0, 0, 0.2, 1],
+			"$description": "ease-out"
+		}
+	}
+}
