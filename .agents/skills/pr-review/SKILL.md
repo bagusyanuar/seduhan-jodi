@@ -64,7 +64,7 @@ Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
 2. **Correctness.** Logic errors, wrong error mapping, nil or empty handling, off-by-one, wrong scope filter, broken edge cases from the acceptance criteria.
 3. **Robustness** (section 4). Mandatory for every go, migrations, svelte, and flutter lens.
-4. **Rules.** Each matched rule from step 2, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`) and `AGENTS.md` critical instructions (spec first, generated code not committed, no AI attribution).
+4. **Rules.** Each matched rule from step 2, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`) and `AGENTS.md` critical instructions (spec first, new Web DTOs in `infrastructure/<feature>.dto.ts` registered in the contract check, generated Dart code not committed, no AI attribution).
 5. **Tests.** Assertions prove the behavior (not only that code runs); failure and concurrency paths covered where the plan asks; integration tests skip cleanly without `TEST_DATABASE_URL`; no sleeps used as synchronization.
 6. **Docs.** Behavior changes update the PRD, module spec, contract, or event catalog in the same PR (`docs.md`).
 7. **CI.** All checks green on the head commit. A red check is a blocker even when the code looks right.

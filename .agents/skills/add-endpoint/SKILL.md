@@ -11,7 +11,7 @@ description: >-
 
 Constraints: `api-contract.md`, `go-response.md`, `money-precision.md`, `rbac-lookup.md`.
 
-> Until `api-spec/` and the codegen pipeline are scaffolded, do steps 1, 3, and 4 and tell the user codegen is pending.
+> Dart codegen is not set up yet (ADR-0007); for Flutter, stop after step 3 and tell the user.
 
 ## 1. Locate Requirements
 - Find the FR/US IDs in the feature PRD (`docs/prd/<system>/<area>/features/<feature>/`) that the endpoint serves.

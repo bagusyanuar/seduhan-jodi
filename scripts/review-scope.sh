@@ -60,7 +60,7 @@ lens_of() {
     */migrations/*|migrations/*) echo "migrations" ;;
     *.go|go.work|go.work.sum|*/go.mod|*/go.sum) echo "go" ;;
     api-spec/*) echo "api" ;;
-    apps/backoffice/*|apps/warehouse/*|packages/ui/*|packages/backoffice-core/*|packages/domain/*|packages/design-tokens/*) echo "svelte" ;;
+    apps/backoffice/*|apps/warehouse/*|packages/ui/*|packages/web-core/*|packages/domain/*|packages/design-tokens/*) echo "svelte" ;;
     apps/pos/*|apps/kds/*|apps/ess/*|packages/dart/*|*.dart) echo "flutter" ;;
     docs/*) echo "docs" ;;
     .github/*|scripts/*|*.sh) echo "ci" ;;

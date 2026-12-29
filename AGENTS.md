@@ -33,7 +33,7 @@ Several developers work in this repo in parallel, split per application, each fu
 - **Parallel work:** one task per git worktree, never switching the branch of a folder another session may use. When the user wants parallel work, or a task starts while the current folder is on another branch or has uncommitted changes, follow the `parallel-worktree` skill (`scripts/worktree.sh`).
 - **Personal notes and session context** go in gitignored local files (`CLAUDE.local.md` for Claude Code), never in committed files.
 - **Stay in your lane:** changes to a backend module, migration folder, or shared package owned by someone else go through a PR reviewed by its owner (CODEOWNERS). Ownership per system and the shared foundation built first are in [ADR-0011](docs/architecture/adr/0011-team-split-and-module-ownership.md); the core `org` module and `platform/middleware` are built by the warehouse developer, cafe-only `org` extensions by the cafe developer, and phase 0 is done per system ([ADR-0014](docs/architecture/adr/0014-org-module-built-by-warehouse-developer.md)).
-- **Conflict hotspots are designed out:** migrations per module with timestamps, each module registering itself (`module.go`), generated clients not committed, requirement IDs numbered per module. Keep it that way.
+- **Conflict hotspots are designed out:** migrations per module with timestamps, each module registering itself (`module.go`), DTOs checked against the spec in CI (ADR-0015), requirement IDs numbered per module. Keep it that way.
 
 ## Critical Instructions
 

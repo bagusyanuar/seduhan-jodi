@@ -4,8 +4,8 @@
 |---|---|
 | **Status** | Accepted |
 | **Tanggal** | 2026-12-29 |
-| **Pengambil keputusan** | Tech lead project, tim developer |
-| **Dikonsultasikan ke** | Developer warehouse, developer cafe |
+| **Pengambil keputusan** | Tech lead project (developer sistem warehouse) |
+| **Dikonsultasikan ke** | - (developer cafe diberi tahu setelah merge) |
 | **Menggantikan** | Keputusan 3 pada ADR-0006; penamaan package `backoffice-core` pada ADR-0011 |
 | **Terkait** | ADR-0001, ADR-0006, ADR-0007, ADR-0010, ADR-0011, `docs/architecture/web-foundation.md` |
 
