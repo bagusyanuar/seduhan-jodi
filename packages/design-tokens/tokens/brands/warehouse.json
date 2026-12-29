@@ -1,6 +1,5 @@
 {
-	"$description": "Placeholder netral sampai identitas client ada (WF-Q1)",
-	"primary": "oklch(20.5% 0 0)",
-	"primaryDark": "oklch(98.5% 0 0)",
-	"neutral": { "hue": 0, "chroma": 0 }
+	"$description": "Petrol untuk sistem Yuli (WF-Q1, warna dipilih 2026-12-29; logo masih menunggu client)",
+	"primary": "#155e75",
+	"neutral": { "hue": 286, "chroma": 0.016 }
 }

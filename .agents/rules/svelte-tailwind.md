@@ -30,7 +30,7 @@ Never write a raw palette class (`bg-white`, `text-slate-900`) or a hex literal.
 | Status | `danger-*`, `success-*`, `warning-*`, `info-*` (`solid`, `fg`, `surface`, `line`) |
 | Other | `sidebar`, `sidebar-active`, `overlay`, `focus-ring`, `chart-1` … `chart-6` |
 
-> The brand palette is pending the client's identity. Until then the brand seed (`packages/design-tokens/tokens/brands/<brand>.json`) is a neutral placeholder; never hard-code a guess. A new brand color is a seed change, never a component change (`docs/architecture/web-foundation.md` section 5.6).
+> The warehouse brand seed is petrol (`#155e75`, zinc-like neutral; `docs/architecture/web-foundation.md` K4). A brand without a chosen identity starts from the neutral placeholder seed (`packages/design-tokens/tokens/brands/<brand>.json`); never hard-code a guess. A new brand color is a seed change, never a component change (`docs/architecture/web-foundation.md` section 5.6).
 
 ## 3. Density Tokens
 Use these over raw spacing when one fits:

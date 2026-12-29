@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.8 |
+| **Versi** | 0.9 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -23,6 +23,7 @@
 | 0.6 | 2026-12-29 | Developer warehouse | Node 22 LTS menggantikan Node 26 (keputusan user: versi yang ada di mesin developer), `engines.node` `>=22.18 <23`, pertanyaan terbuka WF-Q4 untuk upgrade sebelum Node 22 EOL |
 | 0.7 | 2026-12-29 | Developer warehouse | Temuan #83: Storybook 11 sudah memuat Svelte CSF di framework (`defineMeta` dari `@storybook/sveltekit`), jadi `@storybook/addon-svelte-csf` dihapus; `@sveltejs/kit` menjadi devDependency `ui` sebagai peer `@storybook/sveltekit`; build script `esbuild` diizinkan lewat `allowBuilds` di `pnpm-workspace.yaml`; blok pertama `theme.generated.css` memakai `@theme static` (review PR #99: `@theme` biasa membuang variabel mode terang yang tidak dipakai utility) |
 | 0.8 | 2026-12-29 | Developer warehouse | Web app sistem Seduhan Jodi memakai folder `apps/cafe` (sebelumnya `apps/backoffice`, nama sementara) |
+| 0.9 | 2026-12-29 | Developer warehouse | Warna brand `warehouse` dipilih (keputusan user, WF-Q1 bagian warna): primary petrol `#155e75` dengan neutral setara `zinc` (hue 286, chroma 0.016), tanpa accent; seed placeholder netral tetap menjadi fixture test dan titik awal brand baru (K4, bagian 5.3, 5.6, 13) |
 
 ---
 
@@ -39,7 +40,7 @@ Aturan umum (Svelte 5, SPA, layer fitur, token, state) tetap di rule `.agents/ru
 | K1 | Tidak ada generator OpenAPI. DTO dan schema Zod response ditulis tangan per fitur, lalu dicek terhadap `api-spec/` di CI (ADR-0015, bagian 8). |
 | K2 | Package logika web bersama bernama `@seduhan/web-core` (`packages/web-core`), menggantikan nama `backoffice-core` di ADR-0011. |
 | K3 | Token desain bersumber dari `packages/design-tokens`: seed per brand (bagian 5.6) diturunkan jadi ramp dan role, ditambah primitive tetap dan scale dalam format DTCG. Style Dictionary menghasilkan `packages/ui/src/theme.generated.css`, yang di-import `theme.css` tulisan tangan. |
-| K4 | Warna brand memakai seed placeholder netral (primary hitam, neutral abu murni setara palet `neutral` Tailwind) sampai identitas client ada (overview Q8, Q19). Mengganti brand berarti mengganti file seed, tanpa menyentuh role atau komponen. |
+| K4 | Brand `warehouse` memakai petrol `#155e75` (cyan-800) dengan neutral setara `zinc` (hue 286, chroma 0.016) dan tanpa accent, dipilih user 2026-12-29 (WF-Q1 bagian warna; logo masih menunggu client, overview Q8, Q19). Seed placeholder netral (primary hitam, neutral abu murni setara palet `neutral` Tailwind) dipakai sebagai fixture test (bagian 5.7) dan sebagai titik awal brand yang identitasnya belum ada. Mengganti brand berarti mengganti file seed, tanpa menyentuh role atau komponen. |
 | K5 | Komponen overlay membungkus `bits-ui`; tampilan dan API milik `@seduhan/ui`. |
 | K6 | Mode gelap lewat atribut `data-theme` di `<html>`; nilai gelap menimpa variabel CSS role, jadi komponen tidak memakai pasangan `dark:`. |
 | K7 | Access token hanya disimpan di memori. Saat aplikasi dibuka, sesi dipulihkan lewat `POST /auth/refresh` (cookie), lalu `GET /auth/me`. |
@@ -207,7 +208,7 @@ Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, s
 | `focus-ring` | blue.500 | blue.400 |
 | `chart-1` sampai `chart-6` | blue.600, teal.600, amber.500, violet.600, pink.600, lime.600 | blue.400, teal.400, amber.400, violet.400, pink.400, lime.400 |
 
-Seed `warehouse` sengaja netral (K4), sehingga role `brand-*` sama dengan neutral. Warna status tidak bergantung pada brand (`warning-fg` memakai amber.950, bukan neutral). Bila seed tidak punya `accent`, semua role `accent-*` bernilai sama dengan pasangan `brand-*`-nya. `accent-*` tidak punya varian hover karena tidak dipakai untuk elemen interaktif; pemakaiannya dibatasi (`design-system.md` bagian 1). Saat identitas client ada, hanya `tokens/brands/<brand>.json` yang berubah.
+Tabel ini memakai nama step, jadi berlaku untuk seed apa pun; dengan seed placeholder netral (K4) role `brand-*` sama dengan neutral. Warna status tidak bergantung pada brand (`warning-fg` memakai amber.950, bukan neutral). Bila seed tidak punya `accent`, semua role `accent-*` bernilai sama dengan pasangan `brand-*`-nya. `accent-*` tidak punya varian hover karena tidak dipakai untuk elemen interaktif; pemakaiannya dibatasi (`design-system.md` bagian 1). Saat identitas client ada, hanya `tokens/brands/<brand>.json` yang berubah.
 
 ### 5.4 Token non-warna
 
@@ -234,11 +235,23 @@ Radius dan shadow memakai skala bawaan Tailwind v4 (`rounded-md` kontrol, `round
 
 ### 5.6 Seed brand dan ramp
 
-Satu file per brand di `tokens/brands/<nama>.json`. Seed fase 0:
+Satu file per brand di `tokens/brands/<nama>.json`. Seed `warehouse` (K4):
 
 ```json
 {
-  "$description": "Placeholder netral sampai identitas client ada (WF-Q1)",
+  "$description": "Petrol untuk sistem Yuli (WF-Q1, warna dipilih 2026-12-29; logo masih menunggu client)",
+  "primary": "#155e75",
+  "neutral": { "hue": 286, "chroma": 0.016 }
+}
+```
+
+Hasilnya: `brand-solid` terang `oklch(45.003% 0.0771 224.283)` dengan `brand-fg` putih (7.27:1) dan hover lebih terang `oklch(53.003% 0.0771 224.283)` (5.16:1); `brand-solid` gelap primary.400 `oklch(70.8% 0.0655 224.283)` dengan `brand-fg` neutral.950 (7.78:1) dan hover `oklch(62.8% 0.0655 224.283)` (5.72:1). Tidak ada error atau peringatan hue (selisih 39° dari info, 40° dari chart-2 teal).
+
+Seed placeholder netral (fixture test bagian 5.7, dan titik awal brand baru):
+
+```json
+{
+  "$description": "Placeholder netral sampai identitas client ada",
   "primary": "oklch(20.5% 0 0)",
   "primaryDark": "oklch(98.5% 0 0)",
   "neutral": { "hue": 0, "chroma": 0 }
@@ -781,7 +794,7 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ca
 
 | # | Pertanyaan | Dampak | Sementara |
 |---|---|---|---|
-| WF-Q1 | Identitas brand (logo, warna utama) dari client (overview Q8, Q19) | Seed `tokens/brands/warehouse.json` dan logo di sidebar | Seed netral (K4), teks "Yuli" sebagai logo |
+| WF-Q1 | Logo brand dari client (overview Q8, Q19). Warna utama `warehouse` sudah dipilih: petrol (K4, 2026-12-29) | Logo di sidebar dan halaman login | Teks "Yuli" sebagai logo |
 | WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook. Aplikasi dan API wajib satu site karena cookie `SameSite=Strict` (bagian 7.3), dan origin aplikasi masuk `HTTP_ALLOWED_ORIGINS` | Lokal saja |
 | WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
 | WF-Q4 | Kapan upgrade dari Node 22 (EOL 2027-04-30) ke LTS berikutnya | `.nvmrc`, `engines.node`, CI, mesin developer | Node 22; upgrade lewat PR sendiri sebelum 2027-04-30 |
