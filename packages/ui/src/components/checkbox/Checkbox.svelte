@@ -44,8 +44,9 @@
 		aria-describedby={describedBy}
 		aria-invalid={invalid || undefined}
 		class={cn(
-			'bg-surface text-brand-fg not-disabled:hover:border-ink-subtle flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
-			invalid ? 'border-danger-line' : 'border-line-strong',
+			'bg-surface text-brand-fg flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors',
+			// Hover only when valid, so it never hides the danger border.
+			invalid ? 'border-danger-line' : 'border-line-strong not-disabled:hover:border-ink-subtle',
 			'data-[state=checked]:border-brand-solid data-[state=checked]:bg-brand-solid data-[state=indeterminate]:border-brand-solid data-[state=indeterminate]:bg-brand-solid',
 			FOCUS_RING,
 			DISABLED_STATE

@@ -66,5 +66,7 @@ describe('FormField', () => {
 		const box = screen.getByRole('checkbox');
 		await expect.element(box).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(box).toHaveClass('border-danger-line');
+		// Hover must not hide the invalid border.
+		expect((box.element() as HTMLElement).className).not.toContain('hover:border-ink-subtle');
 	});
 });
