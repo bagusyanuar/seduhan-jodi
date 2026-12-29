@@ -1,0 +1,470 @@
+{
+	"blue": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(97% 0.014 254.604)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(93.2% 0.032 255.585)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(88.2% 0.059 254.128)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(80.9% 0.105 251.813)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(70.7% 0.165 254.624)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(62.3% 0.214 259.815)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(54.6% 0.245 262.881)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(48.8% 0.243 264.376)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(42.4% 0.199 265.638)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(37.9% 0.146 265.522)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(28.2% 0.091 267.935)"
+		}
+	},
+	"green": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(98.2% 0.018 155.826)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(96.2% 0.044 156.743)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(92.5% 0.084 155.995)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(87.1% 0.15 154.449)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(79.2% 0.209 151.711)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(72.3% 0.219 149.579)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(62.7% 0.194 149.214)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(52.7% 0.154 150.069)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(44.8% 0.119 151.328)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(39.3% 0.095 152.535)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(26.6% 0.065 152.934)"
+		}
+	},
+	"amber": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(98.7% 0.022 95.277)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(96.2% 0.059 95.617)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(92.4% 0.12 95.746)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(87.9% 0.169 91.605)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(82.8% 0.189 84.429)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(76.9% 0.188 70.08)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(66.6% 0.179 58.318)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(55.5% 0.163 48.998)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(47.3% 0.137 46.201)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(41.4% 0.112 45.904)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(27.9% 0.077 45.635)"
+		}
+	},
+	"red": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(97.1% 0.013 17.38)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(93.6% 0.032 17.717)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(88.5% 0.062 18.334)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(80.8% 0.114 19.571)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(70.4% 0.191 22.216)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(63.7% 0.237 25.331)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(57.7% 0.245 27.325)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(50.5% 0.213 27.518)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(44.4% 0.177 26.899)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(39.6% 0.141 25.723)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(25.8% 0.092 26.042)"
+		}
+	},
+	"sky": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(97.7% 0.013 236.62)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(95.1% 0.026 236.824)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(90.1% 0.058 230.902)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(82.8% 0.111 230.318)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(74.6% 0.16 232.661)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(68.5% 0.169 237.323)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(58.8% 0.158 241.966)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(50% 0.134 242.749)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(44.3% 0.11 240.79)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(39.1% 0.09 240.876)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(29.3% 0.066 243.157)"
+		}
+	},
+	"violet": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(96.9% 0.016 293.756)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(94.3% 0.029 294.588)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(89.4% 0.057 293.283)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(81.1% 0.111 293.571)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(70.2% 0.183 293.541)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(60.6% 0.25 292.717)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(54.1% 0.281 293.009)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(49.1% 0.27 292.581)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(43.2% 0.232 292.759)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(38% 0.189 293.745)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(28.3% 0.141 291.089)"
+		}
+	},
+	"teal": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(98.4% 0.014 180.72)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(95.3% 0.051 180.801)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(91% 0.096 180.426)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(85.5% 0.138 181.071)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(77.7% 0.152 181.912)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(70.4% 0.14 182.503)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(60% 0.118 184.704)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(51.1% 0.096 186.391)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(43.7% 0.078 188.216)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(38.6% 0.063 188.416)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(27.7% 0.046 192.524)"
+		}
+	},
+	"orange": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(98% 0.016 73.684)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(95.4% 0.038 75.164)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(90.1% 0.076 70.697)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(83.7% 0.128 66.29)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(75% 0.183 55.934)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(70.5% 0.213 47.604)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(64.6% 0.222 41.116)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(55.3% 0.195 38.402)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(47% 0.157 37.304)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(40.8% 0.123 38.172)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(26.6% 0.079 36.259)"
+		}
+	},
+	"pink": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(97.1% 0.014 343.198)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(94.8% 0.028 342.258)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(89.9% 0.061 343.231)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(82.3% 0.12 346.018)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(71.8% 0.202 349.761)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(65.6% 0.241 354.308)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(59.2% 0.249 0.584)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(52.5% 0.223 3.958)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(45.9% 0.187 3.815)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(40.8% 0.153 2.432)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(28.4% 0.109 3.907)"
+		}
+	},
+	"lime": {
+		"50": {
+			"$type": "color",
+			"$value": "oklch(98.6% 0.031 120.757)"
+		},
+		"100": {
+			"$type": "color",
+			"$value": "oklch(96.7% 0.067 122.328)"
+		},
+		"200": {
+			"$type": "color",
+			"$value": "oklch(93.8% 0.127 124.321)"
+		},
+		"300": {
+			"$type": "color",
+			"$value": "oklch(89.7% 0.196 126.665)"
+		},
+		"400": {
+			"$type": "color",
+			"$value": "oklch(84.1% 0.238 128.85)"
+		},
+		"500": {
+			"$type": "color",
+			"$value": "oklch(76.8% 0.233 130.85)"
+		},
+		"600": {
+			"$type": "color",
+			"$value": "oklch(64.8% 0.2 131.684)"
+		},
+		"700": {
+			"$type": "color",
+			"$value": "oklch(53.2% 0.157 131.589)"
+		},
+		"800": {
+			"$type": "color",
+			"$value": "oklch(45.3% 0.124 130.933)"
+		},
+		"900": {
+			"$type": "color",
+			"$value": "oklch(40.5% 0.101 131.063)"
+		},
+		"950": {
+			"$type": "color",
+			"$value": "oklch(27.4% 0.072 132.109)"
+		}
+	},
+	"white": {
+		"$type": "color",
+		"$value": "oklch(100% 0 0)"
+	},
+	"black": {
+		"$type": "color",
+		"$value": "oklch(0% 0 0)"
+	}
+}
