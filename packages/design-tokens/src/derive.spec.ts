@@ -18,7 +18,7 @@ import { brandRoleNames, buildTokens, type TokenSources } from './tokens.ts';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const PLACEHOLDER: BrandSeed = {
-	$description: 'Placeholder netral sampai identitas client ada (WF-Q1)',
+	$description: 'Placeholder netral sampai identitas client ada',
 	primary: 'oklch(20.5% 0 0)',
 	primaryDark: 'oklch(98.5% 0 0)',
 	neutral: { hue: 0, chroma: 0 }
