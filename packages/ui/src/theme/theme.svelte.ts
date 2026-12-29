@@ -62,5 +62,9 @@ export function setThemePreference(value: ThemePreference): void {
 		// Not persisted when storage is unavailable; the theme still applies for this page.
 	}
 	applyTheme();
-	if (value === 'system') watchSystemTheme();
 }
+
+// Follow OS theme changes from the start: a stored or default `system` preference
+// must react without the user picking `system` again. The listener checks the
+// current preference, so it is harmless for `light` and `dark`.
+watchSystemTheme();

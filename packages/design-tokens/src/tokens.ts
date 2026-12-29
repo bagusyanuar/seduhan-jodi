@@ -188,7 +188,7 @@ export function renderCss(json: TokensJson, defaultBrand: string, brandRoles: st
 	if (!main) throw new TokenBuildError([`default brand "${defaultBrand}" has no seed file`]);
 	const parts = [
 		GENERATED_HEADER + '\n',
-		block('@theme', [
+		block('@theme static', [
 			'--color-*: initial;',
 			...declarations(json.scale, ''),
 			...declarations(main.light, 'color-')

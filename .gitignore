@@ -30,6 +30,7 @@ build/
 dist/
 .turbo/
 storybook-static/
+.vitest/
 
 # Go
 bin/

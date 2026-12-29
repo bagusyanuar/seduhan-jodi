@@ -321,7 +321,7 @@ describe('two-brand output', () => {
 		});
 		const parsed = blocks(css);
 		expect(parsed.map((b) => b.selector)).toEqual([
-			'@theme',
+			'@theme static',
 			"[data-theme='dark']",
 			"[data-brand='cafe']",
 			"[data-brand='cafe'][data-theme='dark']"

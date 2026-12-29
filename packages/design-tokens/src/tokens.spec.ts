@@ -71,7 +71,7 @@ describe('theme.generated.css', () => {
 	});
 
 	it('resets the Tailwind palette and has a dark block', () => {
-		expect(css).toContain('@theme {\n\t--color-*: initial;');
+		expect(css).toContain('@theme static {\n\t--color-*: initial;');
 		expect(css).toContain("[data-theme='dark'] {");
 		expect(css).not.toContain('@theme inline');
 		expect(css).not.toContain('@layer');

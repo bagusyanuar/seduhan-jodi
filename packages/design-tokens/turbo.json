@@ -4,6 +4,10 @@
 	"tasks": {
 		"build": {
 			"outputs": ["dist/**", "$TURBO_ROOT$/packages/ui/src/theme.generated.css"]
+		},
+		"test": {
+			"dependsOn": ["^build", "build"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/ui/src/theme.generated.css"]
 		}
 	}
 }
