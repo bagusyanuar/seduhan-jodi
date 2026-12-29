@@ -2,7 +2,7 @@
 
 Seduhan Jodi is an ERP for an F&B owner with **two separate systems** in one monorepo ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md)): the **warehouse system** for Yuli, a B2B distributor (Office, Inventory, Distribution, Finance; built first), and the **cafe system** for Seduhan Jodi, a multi-outlet cafe chain (Office, POS, Inventory, Finance, HRIS). This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity). See [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md).
 
-> **Current status:** phase 0 (shared foundation, ADR-0011) is done for the backend: `go.work`, `packages/go-core` (`pkg/`, `platform/`, `migrations/platform/`), and the `apps/warehouse-api` skeleton (`cmd/api`, `cmd/worker`, `cmd/migrate`, no modules registered yet) exist. There is no `modules/` code, no `apps/cafe-api`, and no frontend tooling (`package.json`, `packages/ui`) yet; the other `apps/*` hold only `AGENTS.md` notes. Do not assume code exists; check before referencing it.
+> **Current status:** phase 0 (shared foundation, ADR-0011) is done for the backend (`go.work`, `packages/go-core`, `apps/warehouse-api` skeleton, no modules registered yet) and JS workspace tooling (`package.json`, `pnpm-workspace.yaml`, `turbo.json`, `packages/config`, `.github/workflows/web.yml`) is in place. There is no `modules/` code, no `apps/cafe-api`, and no `packages/ui`, `packages/design-tokens`, `packages/web-core`, or web app code yet; the other `apps/*` hold only `AGENTS.md` notes. Do not assume code exists; check before referencing it.
 
 ## Stack & Planned Layout
 
