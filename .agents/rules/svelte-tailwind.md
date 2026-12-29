@@ -26,10 +26,11 @@ Never write a raw palette class (`bg-white`, `text-slate-900`) or a hex literal.
 | Text | `ink`, `ink-muted`, `ink-subtle`, `ink-disabled`, `ink-inverse` |
 | Borders | `line`, `line-subtle`, `line-strong` |
 | Brand | `brand-solid`, `brand-solid-hover`, `brand-fg`, `brand-surface`, `brand-line` |
+| Accent | `accent-solid`, `accent-fg`, `accent-surface`, `accent-line` (optional second brand color, no hover because it is never interactive; same as `brand-*` when the brand has none) |
 | Status | `danger-*`, `success-*`, `warning-*`, `info-*` (`solid`, `fg`, `surface`, `line`) |
 | Other | `sidebar`, `sidebar-active`, `overlay`, `focus-ring`, `chart-1` … `chart-6` |
 
-> The brand palette is pending the client's identity. Until then `brand-*` maps to a neutral placeholder; never hard-code a guess.
+> The brand palette is pending the client's identity. Until then the brand seed (`packages/design-tokens/tokens/brands/<brand>.json`) is a neutral placeholder; never hard-code a guess. A new brand color is a seed change, never a component change (`docs/architecture/web-foundation.md` section 5.6).
 
 ## 3. Density Tokens
 Use these over raw spacing when one fits:

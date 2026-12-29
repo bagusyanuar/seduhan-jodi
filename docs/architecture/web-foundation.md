@@ -6,9 +6,9 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/backoffice` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-28 |
+| **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
 
 ## Riwayat Perubahan
@@ -19,6 +19,7 @@
 | 0.2 | 2026-12-28 | Developer warehouse | Perbaikan review PR #92: DTO tanpa transform (tanggal tetap string, diubah di mapper), `safeRedirectTarget` berbasis `URL` dan same-origin, satu jalur refresh (`TokenRefresher`) dengan Web Locks lintas tab, perilaku `init()` saat error, project `contract`, urutan CI dan path filter, input Turborepo `api-spec/**`, `cn` dengan `extendTailwindMerge`, token oklch ter-resolve dan palet bawaan Tailwind dimatikan, syarat cookie dan CORS |
 | 0.3 | 2026-12-28 | Developer warehouse | Perbaikan review ulang PR #92: `safeRedirectTarget` juga memeriksa path setelah normalisasi `URL`, `onSessionEnded` hanya dari interceptor dan hanya saat sesi `authenticated`, token `null` gagal tanpa refresh, `init()` menyimpan token dari refresher, `playwright` di root, diagram cabang 409 |
 | 0.4 | 2026-12-28 | Developer warehouse | Perbaikan review ketiga PR #92: `setAccessToken` hanya mengganti token (status tidak berubah), test `onSessionEnded` dan token `null` dipindah ke #87, test handler di #90 |
+| 0.5 | 2026-12-29 | Developer warehouse | Tema brand dari seed (K3, K4, K12): file seed per brand di `tokens/brands/` diturunkan jadi ramp dan role `brand-*`, `accent-*`, dan neutral; neutral placeholder `neutral` Tailwind menggantikan `zinc`; atribut `data-brand` untuk beberapa brand dalam satu build; pemeriksaan kontras dan hue saat build; `warning-fg` memakai amber.950 supaya status lepas dari brand; `culori` 4.0.2; catatan ThemeProvider runtime di luar fase 0 (bagian 5.6 sampai 5.8) |
 
 ---
 
@@ -34,8 +35,8 @@ Aturan umum (Svelte 5, SPA, layer fitur, token, state) tetap di rule `.agents/ru
 |---|---|
 | K1 | Tidak ada generator OpenAPI. DTO dan schema Zod response ditulis tangan per fitur, lalu dicek terhadap `api-spec/` di CI (ADR-0015, bagian 8). |
 | K2 | Package logika web bersama bernama `@seduhan/web-core` (`packages/web-core`), menggantikan nama `backoffice-core` di ADR-0011. |
-| K3 | Token desain bersumber dari `packages/design-tokens` (format DTCG). Style Dictionary menghasilkan `packages/ui/src/theme.generated.css`, yang di-import `theme.css` tulisan tangan. |
-| K4 | Warna brand memakai placeholder netral sampai identitas client ada (overview Q8, Q19). |
+| K3 | Token desain bersumber dari `packages/design-tokens`: seed per brand (bagian 5.6) diturunkan jadi ramp dan role, ditambah primitive tetap dan scale dalam format DTCG. Style Dictionary menghasilkan `packages/ui/src/theme.generated.css`, yang di-import `theme.css` tulisan tangan. |
+| K4 | Warna brand memakai seed placeholder netral (primary hitam, neutral abu murni setara palet `neutral` Tailwind) sampai identitas client ada (overview Q8, Q19). Mengganti brand berarti mengganti file seed, tanpa menyentuh role atau komponen. |
 | K5 | Komponen overlay membungkus `bits-ui`; tampilan dan API milik `@seduhan/ui`. |
 | K6 | Mode gelap lewat atribut `data-theme` di `<html>`; nilai gelap menimpa variabel CSS role, jadi komponen tidak memakai pasangan `dark:`. |
 | K7 | Access token hanya disimpan di memori. Saat aplikasi dibuka, sesi dipulihkan lewat `POST /auth/refresh` (cookie), lalu `GET /auth/me`. |
@@ -43,6 +44,7 @@ Aturan umum (Svelte 5, SPA, layer fitur, token, state) tetap di rule `.agents/ru
 | K9 | Contract check berjalan sebagai test Vitest di project `contract` (Node, hanya `*.contract.spec.ts`), memakai spec yang sudah di-bundle per file oleh `@redocly/cli`. |
 | K10 | TypeScript dikunci di 6.0.3, karena `typescript-eslint` 8.77 belum mendukung TypeScript 7. |
 | K11 | Storybook adalah playground komponen `@seduhan/ui`: controls, toggle tema, panel a11y, autodocs, dan `storybook build` di CI. Publish ke URL publik menunggu ADR hosting. |
+| K12 | Tema brand dipasang saat build (seed ke role). Satu build bisa memuat beberapa brand lewat atribut `data-brand` di `<html>`, sejajar dengan `data-theme`. ThemeProvider runtime (warna dari API) di luar fase 0 (bagian 5.8). |
 
 ## 3. Struktur Package
 
@@ -116,6 +118,7 @@ Node 26 LTS (`.nvmrc`: `26`), `packageManager: pnpm@12.16.1`. Versi dikunci pers
 | `zod` | 4.6.7 | web-core, warehouse |
 | `axios` | 1.23.0 | web-core |
 | `style-dictionary` | 5.8.1 | design-tokens |
+| `culori` | 4.0.2 | design-tokens (ramp, gamut, kontras) |
 | `@redocly/cli` | 2.99.0 | root (bundle spec) |
 | `storybook`, `@storybook/sveltekit`, `@storybook/addon-themes`, `@storybook/addon-a11y`, `@storybook/addon-docs`, `@storybook/addon-vitest` | 11.1.1 | ui |
 | `@storybook/addon-svelte-csf` | 5.1.6 | ui (story `*.stories.svelte`) |
@@ -135,25 +138,40 @@ Task Turborepo (#82): `build`, `check` (svelte-check atau `tsc --noEmit`), `lint
 
 ```
 packages/design-tokens/
-  tokens/primitive/color.json     # palet dasar (oklch), DTCG $type color
-  tokens/semantic/light.json      # role -> referensi primitive
-  tokens/semantic/dark.json       # role -> referensi primitive (mode gelap)
+  tokens/brands/warehouse.json    # seed brand sistem Yuli (bagian 5.6), bukan format DTCG
+  tokens/primitive/color.json     # hue tetap (oklch): status, focus, chart; white, black
+  tokens/semantic/light.json      # role -> primitive tetap atau ramp brand
+  tokens/semantic/dark.json       # role -> primitive tetap atau ramp brand (mode gelap)
   tokens/scale.json               # spacing density, radius, shadow, motion, font
-  style-dictionary.config.js
+  src/derive.ts                   # seed -> ramp dan role brand, pemeriksaan bagian 5.7
+  src/derive.spec.ts
+  build.ts                        # derive per brand, lalu Style Dictionary (`node build.ts`)
 ```
 
-- Build (`pnpm --filter @seduhan/design-tokens build`) menulis `packages/ui/src/theme.generated.css` dan `dist/tokens.json`. File hasil diawali komentar `/* Generated by @seduhan/design-tokens. Do not edit. */` dan **di-commit** (supaya `@seduhan/ui` bisa dipakai tanpa build), lalu CI mengecek file itu sama dengan hasil build ulang (`git diff --exit-code`).
-- `theme.generated.css` berisi dua blok: `@theme { ... }` dengan nilai terang dan semua token non-warna, lalu `[data-theme='dark'] { ... }` yang menimpa variabel warna role saja. Nilai warna ditulis sebagai oklch yang sudah di-resolve (`outputReferences: false`), jadi primitive tidak ikut menjadi variabel.
+- Build (`pnpm --filter @seduhan/design-tokens build`) menjalankan `derive.ts` untuk setiap file di `tokens/brands/`, menyerahkan ramp hasilnya sebagai token DTCG ke Style Dictionary, lalu menulis `packages/ui/src/theme.generated.css` dan `dist/tokens.json`. File hasil diawali komentar `/* Generated by @seduhan/design-tokens. Do not edit. */` dan **di-commit** (supaya `@seduhan/ui` bisa dipakai tanpa build), lalu CI mengecek file itu sama dengan hasil build ulang (`git diff --exit-code`).
+- `theme.generated.css` berisi blok dengan urutan wajib berikut:
+  1. `@theme { ... }` (bukan `@theme inline`, supaya utility membaca variabel dan bisa ditimpa): semua token non-warna dan semua role warna terang brand default.
+  2. `[data-theme='dark'] { ... }`: semua role warna gelap brand default.
+  3. Untuk setiap brand lain: `[data-brand='<nama>'] { ... }` (nilai terang), lalu `[data-brand='<nama>'][data-theme='dark'] { ... }` (nilai gelap).
+
+  **Role brand** adalah setiap role yang nilai terang atau gelapnya di tabel bagian 5.3 merujuk `neutral.*`, `primary.*`, ramp accent, atau field seed: `canvas`, semua `surface*`, semua `ink*`, semua `line*`, `brand-*`, `accent-*`, `sidebar`, dan `sidebar-active`. Role lain (status, `overlay`, `focus-ring`, `chart-*`) hanya merujuk primitive tetap. Blok nomor 3 berisi tepat semua role brand, dengan kumpulan yang sama di blok terang dan gelapnya; role lain hanya ada di blok 1 dan 2. Role baru yang merujuk ramp brand otomatis menjadi role brand.
+
+  Urutan ini benar untuk setiap kombinasi brand dan mode. Tailwind menaruh variabel `@theme` di `@layer theme`, sedangkan blok 2 dan 3 ditulis tanpa layer, jadi keduanya selalu menang atas blok 1. Di antara blok tanpa layer, blok terang brand lain (spesifisitas 0,1,0) datang setelah blok 2, dan blok gelapnya (0,2,0) menang atas keduanya. Blok 2 dan 3 tidak boleh dipindah ke dalam `@layer`.
+- Nilai warna ditulis sebagai oklch yang sudah di-resolve (`outputReferences: false`), jadi primitive dan ramp tidak ikut menjadi variabel.
 - Blok `@theme` diawali `--color-*: initial;`, sehingga palet bawaan Tailwind (`bg-white`, `text-slate-900`, dan sejenisnya) tidak menghasilkan utility. Kelas warna mentah gagal di build, bukan hanya dilarang di review (`svelte-tailwind.md` bagian 2).
+- `dist/tokens.json` berisi role ter-resolve per brand dan mode (`{ brands: { warehouse: { light, dark } }, scale }`), untuk Dart nanti.
+- Brand default ditetapkan di `build.ts` (`DEFAULT_BRAND = 'warehouse'`). Fase 0 hanya punya brand `warehouse`; `apps/backoffice` nanti menambah `tokens/brands/cafe.json` dan memasang `data-brand="cafe"`.
 - `packages/ui/src/theme.css` (tulisan tangan): `@import 'tailwindcss';`, `@import './theme.generated.css';`, `@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));` (hanya untuk kasus pihak ketiga), `@source` ke `src/**/*.svelte`, font Inter, dan gaya dasar (`body` memakai `bg-canvas text-ink`, `color-scheme` per tema).
 
 ### 5.2 Primitive
 
-Nilai oklch diambil dari palet bawaan Tailwind v4 dengan nama yang sama: `neutral` dari `zinc` (50 sampai 950), `blue`, `green`, `amber`, `red`, dan untuk grafik `sky`, `violet`, `teal`, `orange`, `pink`, `lime` (masing-masing 50 sampai 950). `white` dan `black` ditambahkan.
+Primitive tetap (sama untuk semua brand) mengambil nilai oklch dari palet bawaan Tailwind v4 dengan nama yang sama: `blue`, `green`, `amber`, `red`, dan untuk grafik `sky`, `violet`, `teal`, `orange`, `pink`, `lime` (masing-masing 50 sampai 950). `white` dan `black` ditambahkan.
+
+Neutral **bukan** primitive tetap: `neutral.*` di tabel bagian 5.3 adalah ramp neutral milik brand, dan `primary.*` adalah ramp primary milik brand, keduanya dari seed (bagian 5.6).
 
 ### 5.3 Role warna
 
-Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, sehingga utility-nya `bg-<role>`, `text-<role>`, `border-<role>`.
+Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, sehingga utility-nya `bg-<role>`, `text-<role>`, `border-<role>`. `neutral.*` dan `primary.*` merujuk ramp brand (bagian 5.6); `primary`, `primaryDark`, `accent`, dan `accentDark` merujuk field seed.
 
 | Role | Terang | Gelap |
 |---|---|---|
@@ -171,14 +189,15 @@ Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, s
 | `line` | neutral.200 | neutral.800 |
 | `line-subtle` | neutral.100 | neutral.900 |
 | `line-strong` | neutral.300 | neutral.700 |
-| `brand-solid` | neutral.900 | neutral.50 |
-| `brand-solid-hover` | neutral.700 | neutral.200 |
-| `brand-fg` | white | neutral.900 |
-| `brand-surface` | neutral.100 | neutral.800 |
-| `brand-line` | neutral.300 | neutral.600 |
+| `brand-solid` | `primary` apa adanya | `primaryDark` apa adanya, atau primary.400 bila kosong |
+| `brand-solid-hover` | `brand-solid` dengan aturan hover (bagian 5.6) | sama |
+| `brand-fg` | white atau neutral.950, yang kontrasnya lebih tinggi terhadap `brand-solid` | sama |
+| `brand-surface` | primary.100 | primary.800 |
+| `brand-line` | primary.300 | primary.600 |
+| `accent-solid`, `accent-fg`, `accent-surface`, `accent-line` | aturan yang sama dengan pasangan `brand-*`, dari `accent` dan ramp accent | aturan yang sama, dari `accentDark` |
 | `danger-solid`, `danger-fg`, `danger-surface`, `danger-line` | red.600, white, red.50, red.200 | red.500, white, red.950, red.900 |
 | `success-*` (urutan sama) | green.600, white, green.50, green.200 | green.500, white, green.950, green.900 |
-| `warning-*` | amber.500, neutral.950, amber.50, amber.200 | amber.400, neutral.950, amber.950, amber.900 |
+| `warning-*` | amber.500, amber.950, amber.50, amber.200 | amber.400, amber.950, amber.950, amber.900 |
 | `info-*` | blue.600, white, blue.50, blue.200 | blue.500, white, blue.950, blue.900 |
 | `sidebar` | neutral.50 | neutral.950 |
 | `sidebar-active` | neutral.200 | neutral.800 |
@@ -186,7 +205,7 @@ Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, s
 | `focus-ring` | blue.500 | blue.400 |
 | `chart-1` sampai `chart-6` | blue.600, teal.600, amber.500, violet.600, pink.600, lime.600 | blue.400, teal.400, amber.400, violet.400, pink.400, lime.400 |
 
-`brand-*` sengaja netral (K4). Saat identitas client ada, hanya `semantic/light.json` dan `semantic/dark.json` yang berubah.
+Seed `warehouse` sengaja netral (K4), sehingga role `brand-*` sama dengan neutral. Warna status tidak bergantung pada brand (`warning-fg` memakai amber.950, bukan neutral). Bila seed tidak punya `accent`, semua role `accent-*` bernilai sama dengan pasangan `brand-*`-nya. `accent-*` tidak punya varian hover karena tidak dipakai untuk elemen interaktif; pemakaiannya dibatasi (`design-system.md` bagian 1). Saat identitas client ada, hanya `tokens/brands/<brand>.json` yang berubah.
 
 ### 5.4 Token non-warna
 
@@ -208,7 +227,68 @@ Radius dan shadow memakai skala bawaan Tailwind v4 (`rounded-md` kontrol, `round
 ### 5.5 Tema di runtime
 
 - `<html data-theme="light|dark">`. Preferensi user (`light`, `dark`, `system`) disimpan di `localStorage` kunci `seduhan.theme`; `system` mengikuti `prefers-color-scheme`.
-- Script kecil inline di `app.html` menetapkan atribut sebelum render pertama (tanpa kedip). `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
+- `data-brand` bukan preferensi user: setiap aplikasi menulisnya statis di `<html>` pada `app.html` (`apps/warehouse`: `data-brand="warehouse"`, walau sudah brand default).
+- Script kecil inline di `app.html` menetapkan atribut `data-theme` sebelum render pertama (tanpa kedip). `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
+
+### 5.6 Seed brand dan ramp
+
+Satu file per brand di `tokens/brands/<nama>.json`. Seed fase 0:
+
+```json
+{
+  "$description": "Placeholder netral sampai identitas client ada (WF-Q1)",
+  "primary": "oklch(20.5% 0 0)",
+  "primaryDark": "oklch(98.5% 0 0)",
+  "neutral": { "hue": 0, "chroma": 0 }
+}
+```
+
+| Field | Wajib | Arti |
+|---|---|---|
+| `primary` | ya | Warna utama brand (warna CSS: oklch atau hex). Dipakai apa adanya sebagai `brand-solid` terang, dan menjadi sumber hue serta chroma ramp primary |
+| `primaryDark` | tidak | `brand-solid` gelap apa adanya. Bila kosong: primary.400 |
+| `neutral.hue`, `neutral.chroma` | ya | Hue dan chroma puncak ramp neutral. `chroma: 0` berarti abu murni |
+| `accent`, `accentDark` | tidak | Warna kedua untuk role `accent-*`, dengan aturan yang sama dengan `primary` dan `primaryDark`. `accentDark` hanya boleh diisi bila `accent` diisi |
+| `semanticHueWaiver` | tidak | Alasan tertulis bila hue `primary` atau `accent` sengaja dekat dengan hue status (bagian 5.7) |
+
+**Ramp.** `ramp(hue, chroma)` di `derive.ts` menghasilkan 11 step oklch:
+
+| Step | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Lightness | 98.5% | 97% | 92.2% | 87% | 70.8% | 55.6% | 43.9% | 37.1% | 26.9% | 20.5% | 14.5% |
+| Faktor chroma | 0.1 | 0.2 | 0.4 | 0.6 | 0.85 | 1 | 1 | 0.95 | 0.85 | 0.7 | 0.5 |
+
+- Lightness disamakan dengan palet `neutral` Tailwind 4.3.5, sehingga seed `chroma: 0` menghasilkan palet itu persis. Saat #83, executor mencocokkan tabel ini dengan `node_modules/tailwindcss/theme.css`; bila berbeda, tabel diperbaiki lewat PR ke dokumen ini.
+- Chroma step = chroma seed × faktor, lalu di-clamp ke gamut sRGB dengan `clampChroma(warna, 'oklch')` dari `culori`. Mode `'oklch'` wajib ditulis, karena default-nya `'lch'` menggeser hue oklch. Hue tetap.
+- Ramp neutral memakai `neutral.hue` dan `neutral.chroma`. Ramp primary memakai hue dan chroma dari `primary` (dikonversi ke oklch), ramp accent dari `accent`.
+
+**Aturan hover.** `brand-solid-hover` = `brand-solid` dengan lightness digeser 0.08 ke arah lightness `brand-fg`. Bila kontras `brand-fg` terhadap hasilnya di bawah 4.5:1, geser 0.08 menjauhi `brand-fg`. Lightness hasil di-clamp ke rentang 0 sampai 1, lalu warnanya di-clamp ke gamut dengan `clampChroma(warna, 'oklch')`; hal yang sama berlaku untuk fallback primary.400. Bila kedua arah tetap di bawah 4.5:1, build gagal lewat pemeriksaan nomor 1 bagian 5.7. Seed placeholder menghasilkan hover terang `oklch(28.5% 0 0)` dan gelap `oklch(90.5% 0 0)`.
+
+### 5.7 Pemeriksaan saat build
+
+Build gagal dengan pesan yang menyebut brand, mode, dan role bila:
+
+1. Kontras WCAG 2 (`wcagContrast` dari `culori`) di bawah 4.5:1 untuk `brand-fg` terhadap `brand-solid` atau `brand-solid-hover`, atau untuk `accent-fg` terhadap `accent-solid`, terang dan gelap.
+2. Chroma `primary` atau `accent` minimal 0.03 dan selisih hue-nya kurang dari 20° terhadap hue status (nilai terang `danger-solid`, `warning-solid`, `success-solid`, `info-solid`: red.600, amber.500, green.600, blue.600), kecuali `semanticHueWaiver` diisi. Warna status dipakai untuk status, jadi brand yang mirip status harus disengaja.
+3. Field seed bukan warna CSS yang valid, field wajib tidak ada, atau `accentDark` diisi tanpa `accent`.
+
+Selisih hue dihitung melingkar: `min(|a − b|, 360 − |a − b|)`, dengan hue oklch dalam derajat. Warna dengan chroma di bawah 0.03 (termasuk abu murni, yang hue-nya tidak terdefinisi di `culori`) tidak dibandingkan sama sekali.
+
+Chroma `primary` atau `accent` minimal 0.03 dan selisih hue kurang dari 20° terhadap nilai terang salah satu `chart-*` hanya menghasilkan peringatan di output build, karena ramp chart boleh disesuaikan nanti.
+
+Test `src/derive.spec.ts` (project `server`) wajib:
+- seed placeholder menghasilkan role persis seperti tabel bagian 5.3 dan hover pada aturan hover;
+- seed tanpa `primaryDark` memakai primary.400 untuk `brand-solid` gelap;
+- seed tanpa `accent` menghasilkan `accent-*` sama dengan `brand-*`;
+- fungsi pemeriksa kontras gagal untuk pasangan warna di bawah 4.5:1;
+- seed dengan hue dekat danger gagal tanpa `semanticHueWaiver` dan lolos dengannya;
+- selisih hue melingkar: hue 359 dianggap dekat dengan hue sekitar 1 (pink.600), dan seed placeholder tidak menghasilkan peringatan apa pun;
+- `accentDark` tanpa `accent` gagal;
+- fixture dua brand menghasilkan urutan blok dan kumpulan role per blok sesuai bagian 5.1 (snapshot).
+
+### 5.8 ThemeProvider runtime (di luar fase 0)
+
+Fase 0 hanya memasang tema saat build (K12). Bila nanti warna brand diatur dari aplikasi (misalnya halaman pengaturan company), ThemeProvider di `@seduhan/ui` **tidak boleh** memasang role lewat inline style `<html>` (`style.setProperty`), karena inline style mengalahkan `[data-theme='dark']` dan mode gelap rusak. Pilihan yang benar: menyisipkan elemen `<style>` berisi blok terang dan gelap hasil `derive.ts`, atau hanya memasang variabel seed dan membiarkan CSS menurunkan role per mode. Fitur itu butuh ADR, endpoint di `api-spec/`, validasi kontras di server, dan cache untuk Flutter offline.
 
 ## 6. `@seduhan/ui`
 
@@ -281,7 +361,7 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 
 - Framework `@storybook/sveltekit`, story `*.stories.svelte` dengan `@storybook/addon-svelte-csf`, addon `addon-themes` (decorator atribut `data-theme`, pilihan Terang dan Gelap), `addon-a11y` (mode `test: 'error'`, jadi pelanggaran a11y menggagalkan test story), `addon-docs` (autodocs), `addon-vitest` (project `storybook`).
 - Setiap komponen: story `Playground` dengan controls untuk semua prop dan variant, plus story per state (default, disabled, loading, invalid, kosong). Komponen yang butuh setup (tabel, dialog) memakai harness `*.demo.svelte` yang sama dengan test komponennya.
-- Story `Foundations/Tokens` menampilkan semua role warna, density, radius, dan tipografi.
+- Story `Foundations/Tokens` menampilkan semua role warna (termasuk `accent-*`), density, radius, dan tipografi. Toolbar pilihan brand (`data-brand`) ditambahkan saat brand kedua ada.
 - `pnpm --filter @seduhan/ui storybook` (port 6006) dan `storybook:build` di CI.
 
 ## 7. `@seduhan/web-core`
@@ -685,7 +765,7 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ba
 | Task | Bagian dokumen ini | Catatan |
 |---|---|---|
 | #82 tooling | 3, 4, 11 | `typescript` 6.0.3 (K10) |
-| #83 tokens | 3, 5, 6.1, 6.6 | |
+| #83 tokens | 3, 5 (termasuk 5.6 sampai 5.7), 6.1, 6.6 | Test `derive.spec.ts` bagian 5.7 wajib |
 | #84 contract | 7.2 (DTO envelope), 8 | |
 | #85 ui-base | 6.1, 6.2, 6.6 | |
 | #86 ui-overlay | 6.1, 6.3, 6.6 | |
@@ -699,6 +779,6 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ba
 
 | # | Pertanyaan | Dampak | Sementara |
 |---|---|---|---|
-| WF-Q1 | Identitas brand (logo, warna utama) dari client (overview Q8, Q19) | Nilai `brand-*` dan logo di sidebar | Netral (K4), teks "Yuli" sebagai logo |
+| WF-Q1 | Identitas brand (logo, warna utama) dari client (overview Q8, Q19) | Seed `tokens/brands/warehouse.json` dan logo di sidebar | Seed netral (K4), teks "Yuli" sebagai logo |
 | WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook. Aplikasi dan API wajib satu site karena cookie `SameSite=Strict` (bagian 7.3), dan origin aplikasi masuk `HTTP_ALLOWED_ORIGINS` | Lokal saja |
 | WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
