@@ -4,3 +4,5 @@ packages:
   - '!packages/go-core'
   - '!packages/dart/*'
   - '!apps/*-api'
+allowBuilds:
+  esbuild: true

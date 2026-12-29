@@ -1,0 +1,62 @@
+{
+	"name": "@seduhan/ui",
+	"private": true,
+	"type": "module",
+	"svelte": "./src/index.ts",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"svelte": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./theme.css": "./src/theme.css",
+		"./utils": {
+			"types": "./src/utils/index.ts",
+			"default": "./src/utils/index.ts"
+		}
+	},
+	"scripts": {
+		"check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"lint": "eslint .",
+		"test": "vitest run --project server --project client --project storybook",
+		"storybook": "storybook dev -p 6006",
+		"storybook:build": "storybook build"
+	},
+	"peerDependencies": {
+		"svelte": "^5.63.0"
+	},
+	"dependencies": {
+		"@fontsource-variable/inter": "6.0.1",
+		"class-variance-authority": "0.7.1",
+		"clsx": "2.1.1",
+		"tailwind-merge": "3.7.3"
+	},
+	"devDependencies": {
+		"@iconify-json/lucide": "1.2.170",
+		"@seduhan/config": "workspace:*",
+		"@seduhan/design-tokens": "workspace:*",
+		"@storybook/addon-a11y": "11.1.1",
+		"@storybook/addon-docs": "11.1.1",
+		"@storybook/addon-themes": "11.1.1",
+		"@storybook/addon-vitest": "11.1.1",
+		"@storybook/sveltekit": "11.1.1",
+		"@sveltejs/kit": "3.7.0",
+		"@sveltejs/package": "4.0.1",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
+		"@tailwindcss/vite": "4.3.5",
+		"@types/node": "22.20.8",
+		"@vitest/browser": "5.1.2",
+		"@vitest/browser-playwright": "5.1.2",
+		"eslint": "10.17.0",
+		"playwright": "1.66.1",
+		"storybook": "11.1.1",
+		"svelte": "5.63.0",
+		"svelte-check": "4.8.2",
+		"tailwindcss": "4.3.5",
+		"typescript": "6.0.3",
+		"unplugin-icons": "24.0.1",
+		"vite": "8.4.6",
+		"vitest": "5.1.2",
+		"vitest-browser-svelte": "3.1.0"
+	}
+}

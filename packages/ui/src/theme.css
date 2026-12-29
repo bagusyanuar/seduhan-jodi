@@ -1,0 +1,25 @@
+/* Hand-written entry point of the theme (docs/architecture/web-foundation.md section 5.1). */
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import './theme.generated.css';
+
+/* Only for third-party markup: roles already carry their dark value, so components never use dark:. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@source './**/*.svelte';
+
+@layer base {
+	html {
+		color-scheme: light;
+	}
+
+	html[data-theme='dark'] {
+		color-scheme: dark;
+	}
+
+	body {
+		background-color: var(--color-canvas);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+	}
+}
