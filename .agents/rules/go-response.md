@@ -33,7 +33,7 @@ All Delivery layer HTTP handlers **MUST** use `pkg/response`. Never call `c.JSON
 *   `data`: Always present in the payload.
 *   `message`: Short human-readable summary (omitted if empty).
 *   `meta`: Present on paginated list and lookup endpoints. Contains nested `pagination` and optional `summary`.
-*   `error`: Present on failure (`{"code": "...", "message": "...", "details": { ... }}`).
+*   `error`: Present on failure (`{"code": "...", "message": "...", "details": { ... }}`). `message` is Indonesian and user-facing; see `go-error-handling.md` section 3.
 
 ## 2. Handler Helpers
 
@@ -50,7 +50,7 @@ func (h *OrderHandler) List(c fiber.Ctx) error {
 
     orders, total, err := h.usecase.ListOrders(c.Context(), params)
     if err != nil {
-        return response.Fail(c, fiber.StatusInternalServerError, "INTERNAL_ERROR", "failed to list orders")
+        return err // platform error handler answers 500 INTERNAL_SERVER_ERROR and logs it
     }
 
     meta := response.NewMeta(params.Page, params.PerPage, total)

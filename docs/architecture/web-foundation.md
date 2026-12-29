@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.12 |
+| **Versi** | 0.13 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -27,6 +27,7 @@
 | 0.10 | 2026-12-29 | Developer warehouse | Batas aplikasi dan `@seduhan/ui` (keputusan user): aplikasi memakai komponen styled dengan tampilan tetap, `class` hanya untuk layout luar, `bits-ui` dan TanStack Table tidak di-import langsung oleh aplikasi, `@seduhan/ui` me-re-export tipe dan helper TanStack (bagian 3, 6.1, 6.4) |
 | 0.11 | 2026-12-29 | Developer warehouse | Seed `warehouse`: `primaryDark` `oklch(70% 0.12 224)` karena primary.400 (chroma 0.066) terlihat pucat di mode gelap, dan accent plum `oklch(50% 0.14 325)` untuk sorotan non-interaktif (keputusan user; K4, bagian 5.6) |
 | 0.12 | 2026-12-29 | Developer warehouse | Role `<tone>-text` (danger, success, warning, info) untuk teks berwarna di atas `<tone>-surface`, `surface`, atau `canvas`: `<tone>-solid` di atas `<tone>-surface` tidak mencapai 4.5:1 (temuan test a11y Badge di #85; keputusan user); `<tone>-solid` tidak pernah menjadi warna teks, termasuk error `FormField` (`text-danger-text`) |
+| 0.13 | 2026-12-29 | Developer warehouse | Error handling (keputusan user): pemetaan kode dulu lalu status, `UnprocessableError` untuk 422 aturan bisnis, `ServerError` dengan `requestId`, pesan hybrid (backend berbahasa Indonesia, teks lokal hanya jaringan, bentuk respons, 5xx, 429), `isErrorCode`, `toFieldErrors` (snake_case ke camelCase), `applyServerErrors` milik aplikasi, dan tabel siapa yang menampilkan error (bagian 7.1) |
 
 ---
 
@@ -416,20 +417,70 @@ export class AppError extends Error {
   readonly status: number | null; // status HTTP, null bila tanpa response
   readonly details: unknown;
 }
-export class ValidationError extends AppError { readonly fieldErrors: Record<string, string[]>; } // 422 VALIDATION_ERROR
+export class ValidationError extends AppError { readonly fieldErrors: Record<string, string[]>; } // kode VALIDATION_ERROR (422)
+export class UnprocessableError extends AppError {} // 422 selain VALIDATION_ERROR: aturan bisnis menolak (CURRENT_PASSWORD_WRONG, stok kurang, periode ditutup)
 export class UnauthorizedError extends AppError {}  // 401
-export class ForbiddenError extends AppError {}     // 403 (termasuk PASSWORD_CHANGE_REQUIRED, ORIGIN_NOT_ALLOWED)
+export class ForbiddenError extends AppError {}     // 403 (termasuk PASSWORD_CHANGE_REQUIRED, ORIGIN_NOT_ALLOWED, OWNER_ONLY)
 export class NotFoundError extends AppError {}      // 404
 export class ConflictError extends AppError {}      // 409 (CONFLICT_STALE, *_TAKEN, ...)
-export class LockedError extends AppError { readonly lockedUntil: Date | null; } // 423 ACCOUNT_LOCKED
+export class LockedError extends AppError { readonly lockedUntil: Date | null; } // kode ACCOUNT_LOCKED (423)
+export class ServerError extends AppError { readonly requestId: string | null; } // 5xx (500, 502, 503 NOT_READY, 504)
 export class NetworkError extends AppError {}       // kode NETWORK_ERROR, tanpa response
 export class ResponseShapeError extends AppError {} // kode RESPONSE_SHAPE, response tidak cocok dengan DTO
 
 export function mapApiError(error: unknown): AppError;
+export function isErrorCode(error: unknown, ...codes: string[]): error is AppError;
+export function toFieldErrors(
+  fieldErrors: Record<string, string[]>,
+  keyMap?: Record<string, string>
+): { fields: Record<string, string[]>; unmatched: string[] };
 ```
 
-- `mapApiError` membaca `response.data.error.{code,message,details}` dan memilih subclass dari status. `message` selalu dari backend; teks lokal hanya untuk `NETWORK_ERROR` ("Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.") dan `RESPONSE_SHAPE` ("Respons server tidak sesuai. Hubungi admin.").
-- `ValidationError.fieldErrors`: `details` berupa objek nama field ke pesan (string atau array string) dinormalkan ke `Record<string, string[]>`; dipakai `applyServerErrors` di skill `superforms`.
+**Pemetaan** (`mapApiError`, urutan dicek dari atas):
+
+| Kondisi | Class |
+|---|---|
+| Error sudah `AppError` | dikembalikan apa adanya |
+| Tanpa response (axios tanpa `response`) | `NetworkError` |
+| Kode `VALIDATION_ERROR` | `ValidationError` |
+| Kode `ACCOUNT_LOCKED` | `LockedError` (`lockedUntil` dari `details.locked_until`) |
+| Status 401 / 403 / 404 / 409 | `UnauthorizedError` / `ForbiddenError` / `NotFoundError` / `ConflictError` |
+| Status 422 (kode lain) | `UnprocessableError` |
+| Status 500 sampai 599 | `ServerError` (`requestId` dari header `X-Request-ID`) |
+| Lainnya (400 `INVALID_BODY`, 413 `HTTP_413`, 429, ...) | `AppError` |
+
+Kode selalu dibawa dari backend, jadi fitur memeriksa kasus khusus dengan `isErrorCode(error, 'EMAIL_TAKEN')`, bukan dengan `instanceof` saja.
+
+**Pesan** (keputusan hybrid, 2026-12-29): `message` berasal dari backend, berbahasa Indonesia, dan bisa langsung dibaca user (aturan backend di `go-error-handling.md`). Teks lokal hanya untuk kasus yang pesan backend-nya tidak ada atau tidak berguna bagi user:
+
+| Kasus | Teks lokal |
+|---|---|
+| `NETWORK_ERROR` | "Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi." |
+| `RESPONSE_SHAPE` | "Respons server tidak sesuai. Hubungi admin." |
+| `ServerError` | "Terjadi kesalahan di server. Coba lagi beberapa saat lagi." |
+| Status 429 | "Terlalu banyak permintaan. Coba lagi sebentar lagi." |
+
+Kode `HTTP_<status>` dari framework (404 route, 405, 413) memakai pesan backend; `platform/errors.go` menerjemahkannya. Subclass `RateLimitedError` ditambahkan baru setelah ada endpoint yang membatasi laju request.
+
+**Error per field**:
+- `ValidationError.fieldErrors`: `details` berupa objek nama field ke pesan (string atau array string) dinormalkan ke `Record<string, string[]>`. Nama field mengikuti json backend (snake_case), dan pesannya tanpa nama field ("wajib diisi"), karena FE menampilkannya di bawah label.
+- `toFieldErrors` mengubah key snake_case menjadi camelCase per segmen path (`base_price` ke `basePrice`, `items.0.unit_price` ke `items.0.unitPrice`); `keyMap` menimpa key yang namanya beda sama sekali. Pesan yang key-nya tidak ada di form tidak boleh hilang: aplikasi menggabungkannya ke `message` form.
+- `applyServerErrors(form, error, keyMap?)` milik aplikasi (`src/lib/shared/forms/`), karena `web-core` tidak boleh import superforms: memanggil `toFieldErrors`, memasang hasilnya ke `$errors`, dan mengembalikan `unmatched` (skill `superforms`).
+- Error aturan bisnis yang terkait satu field (`EMAIL_TAKEN`, `CURRENT_PASSWORD_WRONG`) dipasang ke field itu oleh fitur lewat `isErrorCode`.
+
+**Siapa yang menampilkan**:
+
+| Error | Tempat |
+|---|---|
+| Query gagal (halaman memuat data) | Inline di halaman: cabang `isError` dengan pesan dan tombol "Coba lagi"; tidak ada toast global |
+| `ForbiddenError` saat memuat halaman | `EmptyState` "Kamu tidak punya akses ke halaman ini" |
+| Mutasi dari form | `message` form plus error per field (skill `superforms`) |
+| Mutasi dari tombol di luar form | `toast.error(error.message)` di `onError` pemanggil (skill `interaction-states`) |
+| `ServerError` | Pesan lokal, ditambah "Kode: <requestId>" dengan `text-ink-muted` bila `requestId` ada |
+| 401 | `apiClient` (bagian 7.3): sesi berakhir, guard mengarahkan ke `/login` |
+| 403 `PASSWORD_CHANGE_REQUIRED` | `onPasswordChangeRequired` (bagian 7.3) |
+
+`X-Request-ID` hanya terbaca browser bila backend memasukkannya ke CORS `ExposeHeaders`.
 
 ### 7.2 Envelope dan parser (#84, #87)
 
