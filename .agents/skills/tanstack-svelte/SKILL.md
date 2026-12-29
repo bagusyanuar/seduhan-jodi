@@ -3,7 +3,7 @@ name: tanstack-svelte
 description: Guidelines for implementing TanStack Table (v9) in Svelte 5. Trigger this when generating or modifying data tables, grids, or paginated lists.
 ---
 
-> Ported from the previous flex-fe project. Examples that name its files (`AreaPage`, `LoginForm`, `master-area`, the login page) illustrate the principle; those files do not exist in this repo. UI primitives come from `packages/ui` (`@seduhan/ui`).
+> Ported from the previous flex-fe project. Examples that name its files (`AreaPage`, `LoginForm`, `master-area`, the login page) illustrate the principle; those files do not exist in this repo. UI primitives come from `packages/ui` (`@seduhan/ui`), and apps import everything table-related from `@seduhan/ui`, never from `@tanstack/svelte-table` or `@tanstack/table-core` (`svelte-architecture.md` section 6).
 
 # TanStack Table in Svelte 5
 
@@ -15,10 +15,10 @@ do not generate it.
 
 The table UI already exists. Compose it instead:
 
-- `$lib/components/ui/table` — presentational primitives (`Table`, `TableHeader`,
+- `@seduhan/ui` table primitives — presentational primitives (`Table`, `TableHeader`,
   `TableBody`, `TableRow`, `TableHead`, `TableCell`, …). No TanStack import at all.
   Use these directly for static tables that need no sorting, filtering, or paging.
-- `$lib/components/ui/data-table` — `DataTable`, `DataTableColumnHeader`,
+- `@seduhan/ui` data table — `DataTable`, `DataTableColumnHeader`,
   `DataTablePagination`, `DataTablePageSize`, plus `createDataTable` /
   `createDataTableColumnHelper`.
 
@@ -80,7 +80,7 @@ array to a single `TValue` and the mixed column types stop being assignable.
 
 Put the column file in its own `presentation/components/[subject]-table/`
 subfolder, named after what the table displays, alongside any cell/badge/action
-components only that table uses — see [architecture.md](../../rules/architecture.md).
+components only that table uses — see [svelte-architecture.md](../../rules/svelte-architecture.md).
 A feature with a single table can start the column file directly in
 `presentation/components/`, but the subfolder is where it belongs the moment a
 second file (a badge, a row-action component) joins it.
@@ -91,7 +91,7 @@ import {
 	createDataTableColumnHelper,
 	renderComponent,
 	DataTableColumnHeader
-} from '$lib/components/ui/data-table';
+} from '@seduhan/ui';
 import type { Project } from '../../../domain/project.entity';
 
 const columnHelper = createDataTableColumnHelper<Project>();
@@ -114,7 +114,7 @@ layout.
 
 For a Svelte component in a cell use `renderComponent(Component, props)`; for a
 snippet declared in the calling component use `renderSnippet(theSnippet, params)`.
-Both are re-exported from `$lib/components/ui/data-table`.
+Both are re-exported from `@seduhan/ui`, together with the TanStack types an app needs (`ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState`).
 
 ## 5. Creating the Instance (Parent Owns Everything)
 
@@ -124,8 +124,13 @@ table stops updating.
 
 ```svelte
 <script lang="ts">
-	import type { PaginationState, SortingState } from '@tanstack/table-core';
-	import { createDataTable, DataTable, DataTablePagination } from '$lib/components/ui/data-table';
+	import {
+		createDataTable,
+		DataTable,
+		DataTablePagination,
+		type PaginationState,
+		type SortingState
+	} from '@seduhan/ui';
 	import { projectColumns } from './components/project-table/project-table.columns';
 	import type { Project } from '../domain/project.entity';
 

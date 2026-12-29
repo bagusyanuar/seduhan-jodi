@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.9 |
+| **Versi** | 0.10 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -24,6 +24,7 @@
 | 0.7 | 2026-12-29 | Developer warehouse | Temuan #83: Storybook 11 sudah memuat Svelte CSF di framework (`defineMeta` dari `@storybook/sveltekit`), jadi `@storybook/addon-svelte-csf` dihapus; `@sveltejs/kit` menjadi devDependency `ui` sebagai peer `@storybook/sveltekit`; build script `esbuild` diizinkan lewat `allowBuilds` di `pnpm-workspace.yaml`; blok pertama `theme.generated.css` memakai `@theme static` (review PR #99: `@theme` biasa membuang variabel mode terang yang tidak dipakai utility) |
 | 0.8 | 2026-12-29 | Developer warehouse | Web app sistem Seduhan Jodi memakai folder `apps/cafe` (sebelumnya `apps/backoffice`, nama sementara) |
 | 0.9 | 2026-12-29 | Developer warehouse | Warna brand `warehouse` dipilih (keputusan user, WF-Q1 bagian warna): primary petrol `#155e75` dengan neutral setara `zinc` (hue 286, chroma 0.016), tanpa accent; seed placeholder netral tetap menjadi fixture test dan titik awal brand baru (K4, bagian 5.3, 5.6, 13) |
+| 0.10 | 2026-12-29 | Developer warehouse | Batas aplikasi dan `@seduhan/ui` (keputusan user): aplikasi memakai komponen styled dengan tampilan tetap, `class` hanya untuk layout luar, `bits-ui` dan TanStack Table tidak di-import langsung oleh aplikasi, `@seduhan/ui` me-re-export tipe dan helper TanStack (bagian 3, 6.1, 6.4) |
 
 ---
 
@@ -81,7 +82,7 @@ graph LR
 | `@seduhan/design-tokens` | `@seduhan/config` (dev) | package lain |
 | `@seduhan/ui` | `@seduhan/design-tokens` (build), `bits-ui`, `@tanstack/svelte-table` | `@seduhan/web-core`, aplikasi, API, state aplikasi |
 | `@seduhan/web-core` | `axios`, `zod`, `@tanstack/svelte-query` (hanya tipe) | `@seduhan/ui`, aplikasi, file `.svelte` |
-| `apps/*` | semua package di atas | aplikasi lain |
+| `apps/*` | semua package di atas | aplikasi lain, `bits-ui`, `@tanstack/svelte-table`, `@tanstack/table-core` (lewat `@seduhan/ui`) |
 
 Semua package `private: true`, `type: module`, memakai `workspace:*` antar package, dan dikonsumsi sebagai source (export `.ts` dan `.svelte` langsung, tanpa langkah build) kecuali `@seduhan/design-tokens` yang menghasilkan CSS. `@seduhan/ui` dan `@seduhan/web-core` didaftarkan di `optimizeDeps.exclude` aplikasi (`svelte-best-practices.md` bagian 7).
 
@@ -311,6 +312,7 @@ Fase 0 hanya memasang tema saat build (K12). Bila nanti warna brand diatur dari 
 
 - Satu folder per komponen: `src/components/<name>/` berisi `PascalCase.svelte`, `<name>.variants.ts` (cva), `<name>.types.ts` bila perlu, `index.ts`, `<Name>.stories.svelte`, dan test (`*.svelte.spec.ts` atau `*.spec.ts`). Logika murni di file `.ts` biasa (`svelte-testing.md` bagian 2).
 - `cn` (`src/utils/cn.ts`) = `clsx` + `extendTailwindMerge({ extend: { theme: { spacing: ['tight', 'cozy', 'loose', 'control-x', 'control-y', 'compact', 'surface'] } } })`. Tanpa ini `cn('p-surface', 'p-4')` mempertahankan keduanya dan override dari pemanggil kalah. Test `cn.spec.ts` wajib: `p-surface` + `p-4` = `p-4`, `px-control-x` + `px-2` = `px-2`, `gap-tight` + `gap-2` = `gap-2`, `text-sm` + `text-ink` tetap keduanya, `bg-canvas` + `bg-surface` = `bg-surface` (diverifikasi dengan tailwind-merge 3.7.3). Token spacing baru wajib ditambahkan ke daftar ini.
+- Komponen punya tampilan tetap; aplikasi hanya memilih lewat prop dan variant cva, mengisi konten lewat snippet, dan memakai `class` untuk layout luar (lebar, margin, posisi di grid atau flex). `class` dari aplikasi tidak mengubah warna, padding dalam, border, radius, atau tipografi komponen. Tampilan yang belum ada ditambahkan sebagai variant atau komponen di `@seduhan/ui`, bukan ditimpa di aplikasi (`svelte-architecture.md` bagian 6).
 - Semua komponen menerima `class` (digabung lewat `cn`) dan meneruskan atribut HTML lain (`...rest`). Event berupa prop (`onclick`), konten berupa snippet (`children`), sesuai `svelte-best-practices.md`.
 - Kelas hanya dari token (bagian 5). Setiap elemen interaktif: hover, active, `disabled:opacity-50 disabled:cursor-not-allowed`, dan `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas`.
 - Teks bawaan komponen (label tombol tutup, "Tidak ada data", dan sejenisnya) dalam bahasa Indonesia dan bisa ditimpa lewat prop `labels`.
@@ -355,6 +357,7 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 | `data-table.features.svelte.ts` | `dataTableFeatures`: sorting, column filtering, global filtering, pagination, row selection, column visibility |
 | `createDataTable` | `createDataTable<TData>(options: { data: () => TData[]; columns: ColumnDef[]; rowCount?: () => number; state: { sorting?, pagination?, rowSelection? } (getter dan setter); manualPagination?: boolean; manualSorting?: boolean; getRowId?: (row) => string })`; hanya dipanggil saat inisialisasi komponen (`effect_orphan`) |
 | `createDataTableColumnHelper` | `createDataTableColumnHelper<TData>()` |
+| Re-export TanStack | Tipe `ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState` dan helper `renderComponent`, `renderSnippet` diekspor dari `@seduhan/ui`, supaya aplikasi tidak meng-import `@tanstack/svelte-table` atau `@tanstack/table-core` |
 | `DataTable` | `table`, `isFetching?: boolean` (redup `opacity-60` dan `aria-busy`), `labels?: { empty }`, `stickyHeader?: boolean` (default `true`) |
 | `DataTableColumnHeader` | `column`, `title: string` (tombol urut dengan `aria-sort`) |
 | `DataTablePagination` | `table`, `labels?` (teks Indonesia "Halaman x dari y"); truncation di `data-table.pagination.ts` |

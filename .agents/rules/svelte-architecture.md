@@ -1,5 +1,5 @@
 ---
-description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, hand-written DTOs and Zod schemas checked against api-spec, mappers, mock repositories, client-side guards, outlet scope.
+description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, hand-written DTOs and Zod schemas checked against api-spec, mappers, mock repositories, client-side guards, outlet scope, and the boundary between apps and the styled @seduhan/ui components.
 trigger: glob
 globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
 paths:
@@ -60,8 +60,26 @@ src/routes/        file-based routing; pages only compose feature pages
 - **Active outlet** is app-wide state (`org` feature store): set from the header outlet switcher, sent with every scoped request, and part of every query key for outlet-level data so switching outlets never shows cached data from another outlet (`multi-outlet.md`).
 - Menu items and actions are filtered by the user's permissions **for the active outlet**. Hiding is UX only; the API still enforces.
 
-## 6. UI Components
-- Primitives come from `packages/ui` (`@seduhan/ui`). Check it before writing markup; extend it rather than building one-off primitives in the app.
+## 6. UI Components (`@seduhan/ui`)
+Apps use **styled, fixed-look components** from `packages/ui`. The look is decided once in the package; apps choose among its options. Headless libraries are an implementation detail of the package, not an API for apps.
+
+- **Check `@seduhan/ui` before writing markup.** A primitive (button, field, badge, dialog, table, menu) is never rebuilt in an app.
+- **Headless libraries stay inside the package.** `apps/*` and `packages/domain/*` never import `bits-ui`, `@tanstack/svelte-table`, or `@tanstack/table-core`. `@seduhan/ui` re-exports the types and helpers apps need (`ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState`, `renderComponent`, `renderSnippet`). TanStack **Query** is data fetching and stays at app level.
+- **Behavior is never hand-written.** Focus traps, popover positioning, listbox keyboard navigation, and table state come from `bits-ui` or TanStack inside the package.
+- **Apps customize only through these channels:**
+  - props and `cva` variants (`variant`, `size`, `tone`, `isLoading`);
+  - snippets for content (label, icon, prefix/suffix, cell, footer);
+  - `class` for **outer layout only**: width, margin, grid or flex placement, alignment in the parent.
+
+  `class` never changes a component's color, internal padding, border, radius, or typography.
+  ```svelte
+  <TextField class="w-64" />                    <!-- fine: layout -->
+  <Button class="col-span-2 justify-self-end">  <!-- fine: placement -->
+  <Button class="bg-danger-solid rounded-none px-8"> <!-- wrong: restyles the button -->
+  ```
+- **A missing look goes into the package.** Add a variant or a component to `@seduhan/ui` in a PR; never override it in the app. The new option then exists for both apps and follows each brand's tokens.
+- **App components compose, they do not style primitives.** A feature component (`UserTable.svelte`, `StockFilterBar.svelte`) arranges `@seduhan/ui` components and uses layout and density-token classes only. A styled box that appears twice becomes a package component.
+- **Snippets carry content, not structure.** A component that needs more than three content snippets is split, or becomes a compound component (`Dialog.Root`, `Dialog.Content`), still styled by the package.
 - `packages/ui` is presentation only: no API calls, no feature imports, no app state.
 
 ## 7. Multiple Web Apps (ADR-0010)
