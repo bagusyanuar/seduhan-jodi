@@ -12,9 +12,9 @@ The OpenAPI spec in `api-spec/` is the single contract between the Go API, the S
 
 ## 1. Spec First
 - Change the spec **before** writing handler or client code.
-- **Web (TypeScript) and Go use hand-written DTOs** kept equal to `api-spec/` through automated contract checks (ADR-0015):
-  - Web: DTOs and Zod response schemas in `infrastructure/<feature>.dto.ts` are checked against `api-spec/` with `z.toJSONSchema()` (`pnpm turbo run contract`).
-  - Go: DTOs in `modules/<module>/delivery/` are validated against `api-spec/` in integration tests using `kin-openapi`.
+- **Web (TypeScript) and Go use hand-written DTOs** kept equal to `api-spec/` (ADR-0015):
+  - Web: DTOs and Zod response schemas in `infrastructure/<feature>.dto.ts` are checked automatically against `api-spec/` with `z.toJSONSchema()` (`pnpm turbo run contract`).
+  - Go: DTOs in `modules/<module>/delivery/` are hand-written and checked manually against `api-spec/` during PR review (`pr-review` checklist).
 - **Flutter (Dart):** after any spec change affecting Flutter, run Dart codegen (`packages/dart/api_client`, ADR-0007). Never hand-edit or commit generated Dart client files (`packages/dart/api_client` is gitignored).
 
 ## 2. Conventions

@@ -2,7 +2,7 @@
 name: add-endpoint
 description: >-
   Add or change an API endpoint end to end, spec first: update the OpenAPI spec in api-spec/,
-  implement the Go handler with hand-written DTOs and kin-openapi spec validation, consume
+  implement the Go handler with hand-written DTOs matching the spec, consume
   via hand-written DTO/Zod schemas in Web (verified by contract check) or generated Dart client
   in Flutter. Use for any new or changed REST endpoint.
 ---
@@ -30,7 +30,7 @@ Follow `go-module-generator` for the layers involved:
 - Hand-written DTOs in `delivery/`, validation tags, handler, usecase, repository.
 - Register routes (static before `/:id`), guard with the permission.
 - Tablet-originated writes: idempotent by client ID, revalidate totals (`offline-sync.md`).
-- Tests: usecase table-driven tests, handler test for status codes and envelope, and integration test validating responses against `api-spec/` with `kin-openapi` (ADR-0015).
+- Tests: usecase table-driven tests and handler test for status codes and envelope; verify Go DTO fields, types, and status codes against `api-spec/` (checked manually in `pr-review`, ADR-0015).
 
 ## 4. Consume the Client
 - **Web (Svelte):** write DTO types and Zod response schemas in `infrastructure/<feature>.dto.ts`, register them in the contract check, and run `pnpm turbo run contract` (ADR-0015).

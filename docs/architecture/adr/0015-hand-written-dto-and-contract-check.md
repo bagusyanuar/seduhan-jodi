@@ -24,7 +24,7 @@ Dalam praktiknya:
 
 ## Faktor Pertimbangan
 
-1. Kontrak `api-spec/` tetap menjadi sumber kebenaran tunggal dan terverifikasi otomatis di CI.
+1. Kontrak `api-spec/` tetap menjadi sumber kebenaran tunggal.
 2. Tidak ada ketergantungan pada generator pihak ketiga yang rapuh terhadap versi Zod atau pola OpenAPI tertentu.
 3. Kode DTO tetap sederhana, terbaca, dan mudah di-debug di TypeScript maupun Go.
 4. Mock repository di frontend memakai validasi schema yang sama dengan data nyata agar tidak menyimpang dari kontrak.
@@ -46,16 +46,16 @@ Menggunakan generator ringan untuk menghasilkan tipe TypeScript saja, lalu schem
 - **Kelebihan:** Output tipe lebih sederhana daripada generator Zod.
 - **Kekurangan:** Validasi runtime (`parseApiResponse`) tetap membutuhkan schema Zod tulisan tangan atau berisiko tidak tervalidasi saat runtime, sehingga tidak menghilangkan kebutuhan sinkronisasi manual.
 
-### Opsi 3: DTO dan schema Zod ditulis tangan + contract check dua arah terhadap `api-spec/`
+### Opsi 3: DTO dan schema Zod ditulis tangan + contract check di FE terhadap `api-spec/`
 
-Menghapus OpenAPI codegen untuk TypeScript dan Go. DTO dan schema Zod ditulis tangan di masing-masing sisi, lalu diverifikasi otomatis terhadap `api-spec/` melalui contract check di CI (FE dengan `z.toJSONSchema()`, BE dengan `kin-openapi`).
+Menghapus OpenAPI codegen untuk TypeScript dan Go. DTO dan schema Zod ditulis tangan di masing-masing sisi: FE diverifikasi otomatis terhadap `api-spec/` melalui contract check di CI (`z.toJSONSchema()`), sedangkan DTO Go dicocokkan dengan spec secara manual saat review PR (`pr-review` checklist).
 
-- **Kelebihan:** Kontrol penuh atas tipe dan schema Zod v4; tidak ada kode generate yang rapuh; penyimpangan antara kode dan `api-spec/` tetap tertangkap otomatis di CI; mock seed dapat divalidasi dengan schema Zod yang sama.
-- **Kekurangan:** Developer perlu menulis DTO dan schema Zod per fitur secara manual, serta mendaftarkannya ke contract check.
+- **Kelebihan:** Kontrol penuh atas tipe dan schema Zod v4; tidak ada kode generate yang rapuh; penyimpangan antara DTO FE dan `api-spec/` tertangkap otomatis di CI; mock seed dapat divalidasi dengan schema Zod yang sama; Go tidak perlu dependency OpenAPI runtime/test tambahan.
+- **Kekurangan:** Developer perlu menulis DTO dan schema Zod per fitur secara manual, mendaftarkan schema FE ke contract check, dan memeriksa kesesuaian DTO Go saat review PR.
 
 ## Keputusan
 
-Kami memilih **Opsi 3: DTO dan schema Zod ditulis tangan + contract check dua arah terhadap `api-spec/`**, serta mengganti nama `backoffice-core` menjadi `@seduhan/web-core`:
+Kami memilih **Opsi 3: DTO dan schema Zod ditulis tangan + contract check di FE terhadap `api-spec/`**, serta mengganti nama `backoffice-core` menjadi `@seduhan/web-core`:
 
 1. **`api-spec/` tetap menjadi sumber kebenaran tunggal.** Setiap perubahan endpoint tetap dimulai dari pembaruan OpenAPI spec di `api-spec/`.
 2. **Frontend (TypeScript / Svelte):**
@@ -67,7 +67,7 @@ Kami memilih **Opsi 3: DTO dan schema Zod ditulis tangan + contract check dua ar
    - Dijalankan di CI melalui `pnpm turbo run contract`.
 4. **Backend (Go):**
    - DTO Go di `modules/<module>/delivery/` ditulis tangan.
-   - Integration test Go memvalidasi response handler terhadap `api-spec/` menggunakan `kin-openapi`.
+   - Kesesuaian DTO Go dengan `api-spec/` (nama field JSON, tipe, required, nullable, enum, dan status code response) diperiksa secara manual saat review PR melalui checklist `pr-review`. Contract check otomatis hanya dijalankan di frontend.
 5. **Flutter / Dart:**
    - Client Dart pada ADR-0007 tetap tidak diubah oleh keputusan ini sampai developer cafe meninjau ulang saat pengembangan Flutter dimulai.
 6. **Penamaan `@seduhan/web-core`:**
@@ -79,18 +79,19 @@ Kami memilih **Opsi 3: DTO dan schema Zod ditulis tangan + contract check dua ar
 
 - Tidak ada pipeline codegen TypeScript/Go yang rapuh atau perlu dipelihara di `turbo.json`.
 - Schema Zod v4 ditulis langsung sesuai kebutuhan runtime (`parseApiResponse`) dan mudah dibaca.
-- Ketidakcocokan antara implementasi FE/BE dan `api-spec/` tertangkap otomatis oleh contract check di CI.
+- Ketidakcocokan antara DTO frontend dan `api-spec/` tertangkap otomatis oleh contract check di CI.
 - Mock repository terjamin selaras dengan bentuk response spec karena memakai schema Zod yang sama.
 
 ### Negatif / Trade-off
 
 - Setiap endpoint/fitur baru membutuhkan penulisan DTO dan schema Zod secara manual serta pendaftaran ke peta contract check.
-- Format perbandingan JSON Schema dari `z.toJSONSchema()` ke OpenAPI perlu aturan pemetaan yang jelas (didefinisikan di `docs/architecture/web-foundation.md`).
+- Penyimpangan DTO Go dari `api-spec/` hanya tertangkap saat review PR, bukan oleh check otomatis di CI.
 
 ### Risiko dan Mitigasi
 
 | Risiko | Mitigasi |
 |---|---|
+| DTO Go menyimpang dari spec tanpa terdeteksi | Terapkan item checklist Go DTO vs spec pada `pr-review` untuk setiap handler yang berubah |
 | Fitur baru lupa mendaftarkan DTO ke contract check | Jadikan pemeriksaan daftar DTO bagian dari checklist review PR (`api-integration` dan `pr-review`) |
 | Perbedaan representasi minor antara `z.toJSONSchema()` dan OpenAPI 3.0 | Normalisasi skema di runner contract check (`docs/architecture/web-foundation.md` bagian 8) |
 | Mock data tidak sengaja menyimpang dari spec | Jalankan validasi schema Zod pada seed/output mock repository |
@@ -99,10 +100,10 @@ Kami memilih **Opsi 3: DTO dan schema Zod ditulis tangan + contract check dua ar
 
 - [x] Perbarui `AGENTS.md`, rules (`.agents/rules/`), skills (`.agents/skills/`), app notes, `api-spec/README.md`, dan dokumen terkait agar merujuk ke DTO tulis tangan dan `@seduhan/web-core`
 - [ ] Implementasikan runner contract check FE (`pnpm turbo run contract`) pada task #84
-- [ ] Implementasikan validasi response integration test Go dengan `kin-openapi` sebagai tindak lanjut pada epic #64
 
 ## Kapan Ditinjau Ulang
 
+- Bila ada bug integrasi karena DTO Go menyimpang dari spec, pertimbangkan validasi response otomatis di Go.
 - Jika jumlah endpoint tumbuh sangat besar sehingga penulisan DTO manual menjadi bottleneck, dan tersedia generator OpenAPI yang mendukung Zod v4 serta konvensi spec proyek ini dengan stabil.
 - Saat developer cafe memulai aplikasi Flutter dan mengevaluasi apakah pendekatan yang sama atau codegen yang lebih cocok untuk Dart (`ADR-0007`).
 
