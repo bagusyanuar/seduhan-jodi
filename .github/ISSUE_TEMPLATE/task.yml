@@ -75,7 +75,7 @@ body:
     attributes:
       label: Definition of Done
       options:
-        - label: API spec updated first and codegen run (no generated code committed)
+        - label: "API spec updated first; DTOs match the spec (Web: pnpm turbo run contract, Go: checked in review); no generated code committed"
         - label: Migrations have up and down, scope columns and indexes per rules
         - label: Permissions seeded and checked; data scoped by company/outlet/location
         - label: Events go through the outbox and are listed in docs/architecture/modules-and-events.md

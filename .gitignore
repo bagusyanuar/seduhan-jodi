@@ -19,8 +19,7 @@ CLAUDE.local.md
 *.p12
 *.mobileprovision
 
-# Generated code (produced by `pnpm turbo run generate`, ADR-0006 / api-contract rule)
-packages/api-client/src/generated/
+# Generated code (Dart API client, ADR-0007)
 packages/dart/api_client/lib/
 **/gen/openapi/
 
