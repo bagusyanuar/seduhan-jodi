@@ -4,9 +4,9 @@
 |---|---|
 | **Modul** | `packages/go-core/modules/org`, `packages/go-core/platform/middleware` |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014), direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-27 |
+| **Terakhir diperbarui** | 2026-12-29 |
 | **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org/`](../../../api-spec/modules/org/), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
 
 ## Riwayat Perubahan
@@ -15,6 +15,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-27 | Developer warehouse | Draft awal (issue #65): tabel, token, middleware, registry layanan, query interface, setup, API, pemetaan task #67 sampai #76 |
 | 0.2 | 2026-12-27 | Developer warehouse | `AccessInvalidator` (bagian 8.3) dan pemakaiannya per task, urutan langkah `org.Register` (bagian 8.5). Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
+| 0.3 | 2026-12-29 | Developer warehouse | Hilangkan catatan "sampai codegen tersedia" untuk DTO Go; handler Go memakai DTO tulisan tangan yang divalidasi terhadap spec (ADR-0015) |
 
 ---
 
@@ -22,7 +23,7 @@
 
 Dokumen ini adalah **kontrak teknis** inti modul `org` dan `platform/middleware`. Spek [`org.md`](./org.md) berisi aturan bisnis (BR-CORE-ORG-NNN); dokumen ini menetapkan bagaimana aturan itu dibangun: tabel, token, signature Go, endpoint, dan pembagian file per task. Task #67 sampai #76 epic CORE-ORG dibangun dari dokumen ini tanpa keputusan desain baru. Hal yang tidak tercakup ditanyakan ke tech lead, bukan diputuskan saat coding.
 
-Endpoint dan skema request/response lengkap ada di [`api-spec/modules/org/`](../../../api-spec/modules/org/). Handler Go memakai DTO tulisan tangan yang sesuai dengan spec itu sampai codegen tersedia (keputusan epic #64).
+Endpoint dan skema request/response lengkap ada di [`api-spec/modules/org/`](../../../api-spec/modules/org/). Handler Go memakai DTO tulisan tangan yang sesuai dengan spec tersebut dan diverifikasi terhadap spec di integration test (ADR-0015).
 
 ## 2. Keputusan Ringkas
 

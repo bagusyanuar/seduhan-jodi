@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted, keputusan 3 digantikan oleh ADR-0015 |
 | **Tanggal** | 2026-12-24 |
 | **Pengambil keputusan** | Tech lead project |
 | **Dikonsultasikan ke** | - |

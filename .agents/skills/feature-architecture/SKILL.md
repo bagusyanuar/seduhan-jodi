@@ -2,7 +2,7 @@
 name: feature-architecture
 description: >-
   Build a backoffice feature with Clean Architecture + DDD layering in apps/<app>/src/features (apps/warehouse or apps/backoffice):
-  entity, repository interface, form schema, mapper over generated API types, repository impl and mock,
+  entity, repository interface, form schema, hand-written DTOs and Zod response schemas, mapper, repository impl and mock,
   container, use-cases, store, TanStack Query hooks, route wiring. Use when creating a feature, wiring an
   endpoint into the backoffice, or deciding which layer a file belongs in.
 ---
@@ -14,7 +14,7 @@ Rules: `svelte-architecture.md`, `svelte-type-safety.md`, `svelte-naming.md`. AP
 ```
 src/features/<feature>/
   domain/            pure; knows nothing about the outside world
-  infrastructure/    generated client, mappers; knows the backend
+  infrastructure/    DTOs + Zod schemas, apiClient calls, mappers; knows the backend
   application/       container, use-cases, store; orchestrates
   presentation/      pages, components, hooks, guards; renders
 ```
@@ -26,8 +26,9 @@ src/features/<feature>/
 | Shape the UI works with | `domain` | `<feature>.entity.ts` |
 | What the backend can do (contract) | `domain` | `<feature>.repository.ts` |
 | Zod rules for a **form** | `domain` | `<feature>.schema.ts` |
-| Generated DTO ↔ entity conversion | `infrastructure` | `<feature>.mapper.ts` |
-| Real API calls (generated client) | `infrastructure` | `<feature>.repository.impl.ts` |
+| Hand-written DTOs + Zod response schemas | `infrastructure` | `<feature>.dto.ts` |
+| DTO ↔ entity conversion | `infrastructure` | `<feature>.mapper.ts` |
+| Real API calls (`@seduhan/web-core` `apiClient`) | `infrastructure` | `<feature>.repository.impl.ts` |
 | Fake data for frontend-first work | `infrastructure` | `<feature>.repository.mock.ts` |
 | Mock vs real choice | `application` | `<feature>.container.ts` |
 | Operations the UI invokes | `application` | `<feature>.use-cases.ts` |
@@ -39,7 +40,7 @@ src/features/<feature>/
 | Page/form state | `presentation/hooks` | `use-<name>.svelte.ts` |
 | Feature-specific redirect | `presentation/guards` | `<feature>.guard.ts` |
 
-**No `<feature>.dto.ts` or `<feature>.validator.ts`:** DTO types and response schemas are imported from `@seduhan/api-client` (generated from `api-spec/`).
+Register `<feature>.dto.ts` response schemas in the contract check against `api-spec/` (`pnpm turbo run contract`, ADR-0015).
 
 ## Build Order (inside out)
 
@@ -85,7 +86,7 @@ Pinned with `satisfies`; Indonesian messages. See `svelte-type-safety.md`.
 Pure, both directions, with a `.mapper.spec.ts` in the `server` test project.
 
 ```ts
-import type { MenuItemDto, MenuItemRequestDto } from '@seduhan/api-client';
+import type { MenuItemDto, MenuItemRequestDto } from './menu-item.dto';
 
 export function mapMenuItemDtoToEntity(dto: MenuItemDto): MenuItem {
   return {

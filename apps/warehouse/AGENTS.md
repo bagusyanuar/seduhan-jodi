@@ -7,7 +7,7 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 ## Essentials
 - **SPA only** (`adapter-static`, `ssr = false`). Never create `+page.server.ts`, `hooks.server.ts`, or form actions. `+page.ts`/`+layout.ts` only guard and redirect.
 - **pnpm only**, run through the workspace: `pnpm --filter @seduhan/warehouse <script>` or `pnpm turbo run <task> --filter=@seduhan/warehouse`.
-- **API types and response schemas are generated** in `@seduhan/api-client` from `api-spec/`. No hand-written DTOs.
+- **API types and response schemas are hand-written** per feature in `infrastructure/<feature>.dto.ts` and verified against `api-spec/` via `pnpm turbo run contract` (ADR-0015). Shared HTTP/session/error plumbing lives in `@seduhan/web-core` (`packages/web-core`).
 - **UI primitives** come from `@seduhan/ui` (`packages/ui`). Extend it instead of building one-off primitives here.
 - **No outlets** in this system: no outlet switcher, no outlet in query keys. Company scope comes from the session.
 - **Separate app, shared logic:** never import from `apps/backoffice`. Logic needed by both apps moves to `packages/domain/<module>` (`svelte-architecture.md` section 7).

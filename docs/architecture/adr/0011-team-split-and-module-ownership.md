@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted, pemegang modul `org` dan definisi selesai fase 0 digantikan oleh ADR-0014 |
+| **Status** | Accepted, pemegang modul `org` dan definisi selesai fase 0 digantikan oleh ADR-0014; nama `backoffice-core` digantikan oleh ADR-0015 |
 | **Tanggal** | 2026-12-25 |
 | **Pengambil keputusan** | Tech lead project |
 | **Dikonsultasikan ke** | Tim developer |

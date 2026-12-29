@@ -5,7 +5,7 @@ OpenAPI 3.0 contract between the Go APIs and the web and Flutter apps (rule `.ag
 - `common.yaml`: shared components (envelope, errors, pagination, security schemes). Module specs reference it with `../common.yaml#/components/...`.
 - `modules/<module>.yaml` for a small module, or `modules/<module>/<feature>.yaml` for a module with several features (each file a standalone OpenAPI document; shared schemas in `<module>/shared.yaml`). Base path `/api/v1`. `org` is split: `modules/org/auth.yaml`, `users.yaml`, `roles.yaml`, `company.yaml`, `shared.yaml`.
 
-**Codegen is not set up yet.** Until the web tooling epic adds `pnpm turbo run generate`, Go handlers use hand-written DTOs that must match these files exactly, and reviews compare them (epic #64 decision). Change the spec first, then the code.
+Change the spec first, then the code. Web DTOs/Zod schemas (`infrastructure/<feature>.dto.ts`) and Go handler DTOs are hand-written and kept equal to these files through automated contract checks (`pnpm turbo run contract` on Web, `kin-openapi` in Go integration tests; ADR-0015). Dart continues to use OpenAPI codegen (ADR-0007).
 
 Check that the files parse:
 

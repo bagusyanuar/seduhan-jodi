@@ -28,7 +28,7 @@ description: >-
 | System backend app | `warehouse-api`, `cafe-api` | `warehouse-api` |
 | Flutter app | `pos`, `kds`, `ess` (optionally `pos/<feature>`) | `pos/payment` |
 | Web apps | `warehouse`, `backoffice` (optionally `<app>/<module>`) | `warehouse/procurement` |
-| Shared packages | `ui`, `api-client`, `dart-<name>` | |
+| Shared packages | `ui`, `web-core`, `design-tokens`, `config`, `dart-<name>` | |
 | Contract | `api-spec` | |
 | Database | `migrations` | |
 | Docs (type `docs`) | the docs area alone, without a `docs/` prefix: `prd`, `adr`, `agents`, or a product area `office`, `inventory`, `pos`, ... | `docs(inventory): ...`, `docs(adr): ...` |
