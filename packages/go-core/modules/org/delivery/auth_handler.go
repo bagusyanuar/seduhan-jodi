@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"go.uber.org/zap"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/auth"
@@ -26,6 +27,7 @@ type AuthHandler struct {
 	logout       *auth.LogoutUsecase
 	companies    domain.CompanyReader
 	tokens       *jwt.Manager
+	log          *zap.Logger
 	cookieSecure bool
 	now          func() time.Time
 }
@@ -38,13 +40,19 @@ func NewAuthHandler(
 	companies domain.CompanyReader,
 	tokens *jwt.Manager,
 	cookieSecure bool,
+	log ...*zap.Logger,
 ) *AuthHandler {
+	l := zap.NewNop()
+	if len(log) > 0 && log[0] != nil {
+		l = log[0]
+	}
 	return &AuthHandler{
 		login:        login,
 		refresh:      refresh,
 		logout:       logout,
 		companies:    companies,
 		tokens:       tokens,
+		log:          l,
 		cookieSecure: cookieSecure,
 		now:          func() time.Time { return time.Now().UTC() },
 	}
@@ -111,6 +119,7 @@ func registerAuthRoutes(api fiber.Router, deps *Deps) error {
 		deps.CompanyReader,
 		deps.Tokens,
 		deps.Config.Auth.CookieSecure,
+		deps.Log,
 	)
 
 	requireOrigin := middleware.RequireOrigin(deps.Config.HTTP.AllowedOrigins)
@@ -213,12 +222,12 @@ func (h *AuthHandler) Refresh(c fiber.Ctx) error {
 
 // Logout revokes the current session and clears the refresh cookie.
 func (h *AuthHandler) Logout(c fiber.Ctx) error {
+	h.clearRefreshCookie(c)
 	if cookieVal := c.Cookies(refreshCookieName); cookieVal != "" {
 		if err := h.logout.Logout(c.Context(), cookieVal); err != nil {
-			return err
+			h.log.Error("failed to revoke session on logout", zap.Error(err))
 		}
 	}
-	h.clearRefreshCookie(c)
 	return response.Success(c, fiber.StatusOK, "", nil)
 }
 

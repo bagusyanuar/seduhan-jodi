@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -483,15 +484,38 @@ func TestPasswordLogin_TimingParityLooseBound(t *testing.T) {
 	ctx := context.Background()
 	client := auth.ClientInfo{IP: "10.0.0.3"}
 
-	startKnown := time.Now()
-	_, _, _ = f.loginUC.Login(ctx, f.companyID, "owner", "Wrong#123", client)
-	durKnown := time.Since(startKnown)
+	// Use default bcrypt cost (10) so known user matches the dummy hash cost.
+	cost10User := domain.NewUser(f.companyID, "Cost10", "cost10", nil, false, nil, f.now)
+	cost10Hash, err := password.Hash(f.password)
+	require.NoError(t, err)
+	f.users.add(cost10User)
+	require.NoError(t, f.identities.Create(ctx, domain.NewPasswordIdentity(f.companyID, cost10User.ID, cost10Hash, f.now)))
 
-	startUnknown := time.Now()
+	// Warm up both paths once.
+	_, _, _ = f.loginUC.Login(ctx, f.companyID, "cost10", "Wrong#123", client)
 	_, _, _ = f.loginUC.Login(ctx, f.companyID, "nonexistent_user", "Wrong#123", client)
-	durUnknown := time.Since(startUnknown)
+	require.NoError(t, f.limiter.Reset(ctx, "user:"+cost10User.ID))
+	require.NoError(t, f.limiter.Reset(ctx, "identifier:nonexistent_user"))
 
-	diff := durKnown - durUnknown
+	const samples = 5
+	knownDurs := make([]time.Duration, samples)
+	unknownDurs := make([]time.Duration, samples)
+	for i := range samples {
+		// Alternate order and reset limiters so lockout is not triggered.
+		t0 := time.Now()
+		_, _, _ = f.loginUC.Login(ctx, f.companyID, "cost10", "Wrong#123", client)
+		knownDurs[i] = time.Since(t0)
+		require.NoError(t, f.limiter.Reset(ctx, "user:"+cost10User.ID))
+
+		t1 := time.Now()
+		_, _, _ = f.loginUC.Login(ctx, f.companyID, "nonexistent_user", "Wrong#123", client)
+		unknownDurs[i] = time.Since(t1)
+		require.NoError(t, f.limiter.Reset(ctx, "identifier:nonexistent_user"))
+	}
+
+	slices.Sort(knownDurs)
+	slices.Sort(unknownDurs)
+	diff := knownDurs[samples/2] - unknownDurs[samples/2]
 	if diff < 0 {
 		diff = -diff
 	}
@@ -592,6 +616,43 @@ func TestLogout_CurrentStaleAndMissing(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, sess2.RevokedReason)
 	assert.Equal(t, domain.RevokeReasonTokenReuse, *sess2.RevokedReason)
+
+	// Login, rotate, logout with previous token WITHIN 30s grace -> revoked as logout (not token_reuse).
+	tokens3, _, err := f.loginUC.Login(ctx, f.companyID, "owner", f.password, auth.ClientInfo{IP: "10.0.0.5"})
+	require.NoError(t, err)
+	_, err = f.refreshUC.Refresh(ctx, tokens3.RefreshToken)
+	require.NoError(t, err)
+	f.now = f.now.Add(10 * time.Second)
+	require.NoError(t, f.logoutUC.Logout(ctx, tokens3.RefreshToken))
+
+	sid3, _, _ := strings.Cut(tokens3.RefreshToken, ".")
+	sess3, err := f.sessions.GetByID(ctx, f.companyID, sid3)
+	require.NoError(t, err)
+	require.NotNil(t, sess3.RevokedReason)
+	assert.Equal(t, domain.RevokeReasonLogout, *sess3.RevokedReason)
 	_ = sha256.Sum256
 	_ = hex.EncodeToString
+}
+
+func TestPasswordLogin_ConcurrentAttemptsRespectLockout(t *testing.T) {
+	f := newAuthFixture(t, auth.RefreshDeps{})
+	ctx := context.Background()
+
+	const workers = 20
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range workers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			_, _, _ = f.loginUC.Login(ctx, f.companyID, "owner", "Wrong#123", auth.ClientInfo{
+				IP: "10.0.1." + string(rune('1'+idx)),
+			})
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	assert.LessOrEqual(t, f.identities.getCalls, 5, "password must not be checked more than LockoutMaxAttempts times")
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -376,4 +377,55 @@ func TestAuthHTTP_LoginRefreshLogoutAndJWKS(t *testing.T) {
 	require.NoError(t, json.NewDecoder(lockedResp.Body).Decode(&lockedEnv))
 	assert.Equal(t, "ACCOUNT_LOCKED", lockedEnv.Error.Code)
 	assert.NotEmpty(t, lockedEnv.Error.Details["locked_until"])
+}
+
+type failingSessionRepo struct {
+	testSessionRepo
+}
+
+func (r *failingSessionRepo) GetByIDForUpdate(context.Context, string) (domain.Session, error) {
+	return domain.Session{}, errors.New("db timeout")
+}
+
+func TestAuthHTTP_LogoutClearsCookieOnStoreError(t *testing.T) {
+	priv, err := jwt.GenerateRSAKeyPair(2048)
+	require.NoError(t, err)
+	jwtMgr, err := jwt.NewManager(jwt.Config{
+		Issuer:     "warehouse-api",
+		Audience:   "warehouse-api",
+		SigningKey: priv,
+	})
+	require.NoError(t, err)
+
+	app := fiber.New()
+	api := app.Group("/api/v1")
+	require.NoError(t, delivery.Routes(api, &delivery.Deps{
+		HTTP: app,
+		Config: config.Config{
+			HTTP: config.HTTP{AllowedOrigins: []string{"http://localhost:5173"}},
+			Auth: config.Auth{
+				AccessTokenTTL:     15 * time.Minute,
+				SessionIdleTTL:     7 * 24 * time.Hour,
+				SessionMaxTTL:      30 * 24 * time.Hour,
+				LockoutMaxAttempts: 5,
+				LockoutDuration:    15 * time.Minute,
+				IPMaxFailures:      50,
+				CookieSecure:       true,
+			},
+		},
+		Log:         zap.NewNop(),
+		Tx:          &testTx{},
+		Audit:       testAudit{},
+		Tokens:      jwtMgr,
+		Invalidator: domain.NoopAccessInvalidator{},
+		Sessions:    &failingSessionRepo{},
+	}))
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	req.Header.Set("Origin", "http://localhost:5173")
+	req.AddCookie(&http.Cookie{Name: "refresh_token", Value: idgen.New() + ".secret"})
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.Contains(t, strings.ToLower(resp.Header.Get("Set-Cookie")), "max-age=0")
 }

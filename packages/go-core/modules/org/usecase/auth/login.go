@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"strings"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
@@ -33,9 +35,18 @@ type LoginDeps struct {
 	Now                func() time.Time
 }
 
+const lockStripes = 256
+
 type passwordLogin struct {
 	deps      LoginDeps
 	dummyHash string
+	stripes   [lockStripes]sync.Mutex
+}
+
+func (u *passwordLogin) stripeFor(key string) *sync.Mutex {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(key))
+	return &u.stripes[h.Sum32()%lockStripes]
 }
 
 // NewPasswordLogin constructs a PasswordLogin use case with a precomputed dummy bcrypt hash
@@ -84,52 +95,12 @@ func (u *passwordLogin) Login(ctx context.Context, companyID, identifier, plainP
 		ipKey = "ip:" + ip
 	}
 
-	// Step 3: check IP and identity lockouts before checking password (BR-CORE-ORG-004).
-	lockedUntil, err := u.checkLockouts(ctx, ipKey, idKey)
-	if err != nil {
-		return Tokens{}, nil, err
-	}
-	if lockedUntil != nil {
-		reason := domain.FailureReasonLocked
-		if err := u.deps.LoginAttempts.Create(ctx, domain.NewLoginAttempt(
-			companyID, normID, userIDPtr, false, &reason,
-			optionalStr(client.IP), optionalStr(client.UserAgent), now,
-		)); err != nil {
-			u.deps.Log.Error("failed to record locked login attempt", zap.Error(err))
-		}
-		return Tokens{}, nil, &LockedError{LockedUntil: *lockedUntil}
-	}
-
-	// Step 4: verify password (run dummy bcrypt compare if user or identity is missing).
-	passwordOK, err := u.verifyPassword(ctx, companyID, user.ID, userFound, plainPassword)
-	if err != nil {
+	// Steps 3-5 are serialized per identity key so concurrent attempts cannot bypass LockoutMaxAttempts.
+	if err := u.authenticateAttempt(ctx, companyID, normID, idKey, ipKey, userIDPtr, user, userFound, plainPassword, client, now); err != nil {
 		return Tokens{}, nil, err
 	}
 
-	// Step 5: handle failure (unknown user, wrong password, or inactive user).
-	if failureReason := classifyFailure(userFound, passwordOK, user.Status); failureReason != "" {
-		if _, _, _, limErr := u.deps.Limiter.RecordFailedAttempt(ctx, idKey, u.deps.LockoutMaxAttempts, u.deps.LockoutDuration); limErr != nil {
-			u.deps.Log.Error("failed to record identity failed attempt", zap.Error(limErr))
-		}
-		if ipKey != "" {
-			if _, _, _, limErr := u.deps.Limiter.RecordFailedAttempt(ctx, ipKey, u.deps.IPMaxFailures, u.deps.LockoutDuration); limErr != nil {
-				u.deps.Log.Error("failed to record ip failed attempt", zap.Error(limErr))
-			}
-		}
-		if err := u.deps.LoginAttempts.Create(ctx, domain.NewLoginAttempt(
-			companyID, normID, userIDPtr, false, &failureReason,
-			optionalStr(client.IP), optionalStr(client.UserAgent), now,
-		)); err != nil {
-			u.deps.Log.Error("failed to record failed login attempt", zap.Error(err))
-		}
-		return Tokens{}, nil, domain.ErrInvalidCredentials
-	}
-
-	// Step 6: reset identity limiter (IP limiter is not reset), then execute ORG-T-01 in one transaction.
-	if err := u.deps.Limiter.Reset(ctx, idKey); err != nil {
-		u.deps.Log.Error("failed to reset identity limiter", zap.Error(err))
-	}
-
+	// Step 6: execute ORG-T-01 in one transaction, then reset identity limiter (IP limiter is not reset).
 	var tokens Tokens
 	err = u.deps.Tx.Execute(ctx, func(txCtx context.Context) error {
 		var txErr error
@@ -168,8 +139,69 @@ func (u *passwordLogin) Login(ctx context.Context, companyID, identifier, plainP
 		return Tokens{}, nil, err
 	}
 
+	if err := u.deps.Limiter.Reset(ctx, idKey); err != nil {
+		u.deps.Log.Error("failed to reset identity limiter", zap.Error(err))
+	}
+
 	user.LastLoginAt = &now
 	return tokens, &user, nil
+}
+
+func (u *passwordLogin) authenticateAttempt(
+	ctx context.Context,
+	companyID, normID, idKey, ipKey string,
+	userIDPtr *string,
+	user domain.User,
+	userFound bool,
+	plainPassword string,
+	client ClientInfo,
+	now time.Time,
+) error {
+	mu := u.stripeFor(idKey)
+	mu.Lock()
+	defer mu.Unlock()
+
+	// Step 3: check IP and identity lockouts before checking password (BR-CORE-ORG-004).
+	lockedUntil, err := u.checkLockouts(ctx, ipKey, idKey)
+	if err != nil {
+		return err
+	}
+	if lockedUntil != nil {
+		reason := domain.FailureReasonLocked
+		if err := u.deps.LoginAttempts.Create(ctx, domain.NewLoginAttempt(
+			companyID, normID, userIDPtr, false, &reason,
+			optionalStr(client.IP), optionalStr(client.UserAgent), now,
+		)); err != nil {
+			u.deps.Log.Error("failed to record locked login attempt", zap.Error(err))
+		}
+		return &LockedError{LockedUntil: *lockedUntil}
+	}
+
+	// Step 4: verify password (run dummy bcrypt compare if user or identity is missing).
+	passwordOK, err := u.verifyPassword(ctx, companyID, user.ID, userFound, plainPassword)
+	if err != nil {
+		return err
+	}
+
+	// Step 5: handle failure (unknown user, wrong password, or inactive user).
+	if failureReason := classifyFailure(userFound, passwordOK, user.Status); failureReason != "" {
+		if _, _, _, limErr := u.deps.Limiter.RecordFailedAttempt(ctx, idKey, u.deps.LockoutMaxAttempts, u.deps.LockoutDuration); limErr != nil {
+			u.deps.Log.Error("failed to record identity failed attempt", zap.Error(limErr))
+		}
+		if ipKey != "" {
+			if _, _, _, limErr := u.deps.Limiter.RecordFailedAttempt(ctx, ipKey, u.deps.IPMaxFailures, u.deps.LockoutDuration); limErr != nil {
+				u.deps.Log.Error("failed to record ip failed attempt", zap.Error(limErr))
+			}
+		}
+		if err := u.deps.LoginAttempts.Create(ctx, domain.NewLoginAttempt(
+			companyID, normID, userIDPtr, false, &failureReason,
+			optionalStr(client.IP), optionalStr(client.UserAgent), now,
+		)); err != nil {
+			u.deps.Log.Error("failed to record failed login attempt", zap.Error(err))
+		}
+		return domain.ErrInvalidCredentials
+	}
+	return nil
 }
 
 func (u *passwordLogin) findUser(ctx context.Context, companyID, normID string) (domain.User, bool, error) {
