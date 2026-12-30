@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.17 |
+| **Versi** | 0.18 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -50,6 +50,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.15 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
 | 0.16 | 2026-12-30 | Developer warehouse | Temuan #86: snippet pemicu `DropdownMenu` (`trigger`) dan `Tooltip` (`children`) menerima `{ props }` yang di-spread ke elemen fokus milik pemanggil (biasanya `Button`), supaya tidak ada tombol di dalam tombol; `Combobox` membuka daftar saat ada input (paste, autofill), bukan hanya saat tombol ditekan; `ConfirmDialog` memakai role `dialog` karena dibangun di atas `Dialog`, menahan tombol tutup, Escape, dan klik luar selama `onConfirm` berjalan, dan tetap terbuka bila `onConfirm` ditolak; `Dialog` punya `closeDisabled` dan tidak tertutup oleh klik di toast; teks `Combobox` mengikuti `value` (kembali ke label terpilih saat daftar ditutup, ikut `value` dari luar, `allowDeselect` mati, teks kosong langsung mengosongkan field yang tidak `required`) dan status memuat atau kosong diumumkan lewat live region; toast punya tombol tutup, `toast.dismiss` dan `toast.clear`, region `Notifikasi` yang juga live region, dan berhenti menghitung saat pointer atau fokus ada di toast; `ConfirmDialog`, `DropdownMenu`, dan `Tooltip` meneruskan `class` dan atribut lain ke panelnya; teks bawaan baru lewat `labels` (bagian 6.3) |
 | 0.17 | 2026-12-30 | Developer warehouse | Kontras fill status (temuan test a11y #86): `<tone>-fg` putih di atas `<tone>-solid` di bawah 4.5:1 untuk success terang (3.27:1) dan danger, success, info gelap (3.82, 2.25, 3.71). `danger-solid` gelap red.600, `success-solid` green.700 di kedua mode, `info-solid` gelap blue.600; build sekarang memeriksa `<tone>-fg` terhadap `<tone>-solid` (bagian 5.3, 5.7) |
+| 0.18 | 2026-12-30 | Developer warehouse | Temuan #89: `createDataTable` menerima `data`, `rowCount`, dan slice `state` sebagai getter beserta updater `on*Change`; clamp halaman dilewati selama tabel manual belum punya `rowCount`; meta kolom `align` dan `numeric` (`DataTableColumnMeta`) dibaca `DataTable` untuk head dan sel; `DataTableColumnHeader` memasang tombol urut dan `aria-sort` dipasang `DataTable` di `<th>`; saat `isFetching` hanya body yang redup (header muted di bawah `opacity-60` gagal kontras); `DataTablePageSize` kembali ke halaman 1 lewat updater pemanggil; tipe `ColumnDef<TData, TValue>` sudah terikat ke feature set; `@tanstack/svelte-store` (state tabel dalam runes) ikut `optimizeDeps.exclude` (bagian 6.4, 9.1) |
 
 ---
 
@@ -384,13 +385,13 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 |---|---|
 | Primitif | `Table`, `TableHeader`, `TableBody`, `TableRow`, `TableHead`, `TableCell` (props `align?: 'left' \| 'right'`, `numeric?: boolean` memasang `text-right tabular-nums`) |
 | `data-table.features.svelte.ts` | `dataTableFeatures`: sorting, column filtering, global filtering, pagination, row selection, column visibility |
-| `createDataTable` | `createDataTable<TData>(options: { data: () => TData[]; columns: ColumnDef[]; rowCount?: () => number; state: { sorting?, pagination?, rowSelection? } (getter dan setter); manualPagination?: boolean; manualSorting?: boolean; getRowId?: (row) => string })`; hanya dipanggil saat inisialisasi komponen (`effect_orphan`) |
-| `createDataTableColumnHelper` | `createDataTableColumnHelper<TData>()` |
-| Re-export TanStack | Tipe `ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState` dan helper `renderComponent`, `renderSnippet` diekspor dari `@seduhan/ui`, supaya aplikasi tidak meng-import `@tanstack/svelte-table` atau `@tanstack/table-core` |
-| `DataTable` | `table`, `isFetching?: boolean` (redup `opacity-60` dan `aria-busy`), `labels?: { empty }`, `stickyHeader?: boolean` (default `true`) |
-| `DataTableColumnHeader` | `column`, `title: string` (tombol urut dengan `aria-sort`) |
-| `DataTablePagination` | `table`, `labels?` (teks Indonesia "Halaman x dari y"); truncation di `data-table.pagination.ts` |
-| `DataTablePageSize` | `table`, `options?: number[]` (default `[10, 20, 50, 100]`, sesuai batas `per_page` 100 di `common.yaml`) |
+| `createDataTable` | `createDataTable<TData>(options: { data; columns: ColumnDef<TData>[]; rowCount?; state?: { sorting?, pagination?, rowSelection? }; onSortingChange?, onPaginationChange?, onRowSelectionChange?; manualPagination?: boolean; manualSorting?: boolean; getRowId?: (row, index) => string })`. `data`, `rowCount`, dan setiap slice `state` diberikan sebagai getter (`get data() { return rows; }`), dan setiap slice yang dikendalikan punya updater `on*Change` (skill `tanstack-svelte` bagian 5). `autoResetAll: false` tetap; sebagai gantinya effect memindahkan halaman ke halaman terakhir yang masih ada saat data menyusut, kecuali selama tabel manual belum punya `rowCount` (biarkan `undefined` selama memuat). Hanya dipanggil saat inisialisasi komponen (`effect_orphan`) |
+| `createDataTableColumnHelper` | `createDataTableColumnHelper<TData>()`; `meta` bertipe `DataTableColumnMeta`: `align?: 'left' \| 'right'`, `numeric?: boolean`, dibaca `DataTable` untuk `TableHead` dan `TableCell` kolom itu |
+| Re-export TanStack | Tipe `ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState` dan helper `renderComponent`, `renderSnippet` diekspor dari `@seduhan/ui`, supaya aplikasi tidak meng-import `@tanstack/svelte-table` atau `@tanstack/table-core`. `ColumnDef<TData, TValue>` sudah terikat ke feature set aplikasi |
+| `DataTable` | `table`, `isFetching?: boolean` (`aria-busy` di `<table>`, body redup `opacity-60`; header tidak ikut redup supaya teks muted tetap 4.5:1), `labels?: { empty }` (default "Tidak ada data", sel selebar semua kolom), `stickyHeader?: boolean` (default `true`, menempel di container scroll tabel; beri tinggi maksimum lewat `class` untuk daftar panjang). `aria-sort` dipasang di `<th>` kolom yang bisa diurutkan |
+| `DataTableColumnHeader` | `column`, `title: string`: tombol urut dengan ikon arah; kolom yang tidak bisa diurutkan hanya teks. Urutan pertama mengikuti TanStack (teks naik dulu, angka turun dulu) |
+| `DataTablePagination` | `table`, `labels?: { navigation, previous, next, page, status }` (teks Indonesia "Halaman x dari y", "Halaman x" selama total belum diketahui); `<nav>`, tombol halaman dengan `aria-current="page"`; truncation `buildPageRange` di `data-table.pagination.ts` |
+| `DataTablePageSize` | `table`, `options?: number[]` (default `[10, 20, 50, 100]`, sesuai batas `per_page` 100 di `common.yaml`), `labels?: { label }` (default "Baris per halaman"); mengganti ukuran dan kembali ke halaman 1 lewat updater pemanggil, tanpa state sendiri |
 
 ### 6.5 Shell (#90)
 
@@ -790,7 +791,7 @@ Semua pasangan diuji ulang dengan target `openapi-3.0` dan hasilnya sama. Temuan
 apps/warehouse/
   package.json            # @seduhan/warehouse
   svelte.config.js        # adapter-static, fallback 'index.html', alias $features -> src/features
-  vite.config.ts          # tailwindcss(), sveltekit(), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-query', 'sveltekit-superforms']
+  vite.config.ts          # tailwindcss(), sveltekit(), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store', '@tanstack/svelte-query', 'sveltekit-superforms']
   vitest.config.ts        # project server, client, contract
   playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
   .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1
