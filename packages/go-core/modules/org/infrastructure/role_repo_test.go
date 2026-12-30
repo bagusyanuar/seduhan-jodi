@@ -106,8 +106,8 @@ func TestUserRoleRepository_ListActiveBySubject_And_GetPermissionsByRoleIDs_Post
 	comp := domain.NewCompany("Seduhan Jodi", now)
 	require.NoError(t, companyRepo.Create(ctx, comp))
 
-	outlet1 := domain.NewLocation(comp.ID, "OUT1", "Outlet 1", domain.LocationTypeOutlet, now)
-	outlet2 := domain.NewLocation(comp.ID, "OUT2", "Outlet 2", domain.LocationTypeOutlet, now)
+	outlet1 := domain.NewLocation(comp.ID, domain.LocationTypeOutlet, "OUT1", "Outlet 1", now)
+	outlet2 := domain.NewLocation(comp.ID, domain.LocationTypeOutlet, "OUT2", "Outlet 2", now)
 	require.NoError(t, locationRepo.Create(ctx, outlet1))
 	require.NoError(t, locationRepo.Create(ctx, outlet2))
 
