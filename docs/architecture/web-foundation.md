@@ -6,10 +6,28 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.14 |
+| **Versi** | 0.15 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-29 |
+| **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
+
+## Daftar Isi
+
+Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang baris bagian yang dibutuhkan saja.
+
+- [1. Tujuan Dokumen](#1-tujuan-dokumen)
+- [2. Keputusan Ringkas](#2-keputusan-ringkas)
+- [3. Struktur Package](#3-struktur-package)
+- [4. Toolchain dan Versi Library](#4-toolchain-dan-versi-library)
+- [5. Design Token](#5-design-token): 5.1 Sumber dan hasil; 5.2 Primitive; 5.3 Role warna; 5.4 Token non-warna; 5.5 Tema di runtime; 5.6 Seed brand dan ramp; 5.7 Pemeriksaan saat build; 5.8 ThemeProvider runtime
+- [6. `@seduhan/ui`](#6-seduhanui): 6.1 Konvensi; 6.2 Komponen dasar; 6.3 Komponen overlay; 6.4 Tabel; 6.5 Shell; 6.6 Storybook
+- [7. `@seduhan/web-core`](#7-seduhanweb-core): 7.1 Result dan error; 7.2 Envelope dan parser; 7.3 createApiClient dan alur refresh; 7.4 Sesi; 7.5 Guard; 7.6 Permission dan navigasi; 7.7 Mock; 7.8 List dan format
+- [8. DTO dan Contract Check (#84)](#8-dto-dan-contract-check-84): 8.1 Konvensi DTO; 8.2 API contract; 8.3 Bundle spec; 8.4 Aturan perbandingan; 8.5 Hasil spike
+- [9. `apps/warehouse` (#90, #91)](#9-appswarehouse-90-91): 9.1 Struktur; 9.2 Navigasi fase 0; 9.3 Login sementara; 9.4 Fitur contoh daftar user
+- [10. Test](#10-test)
+- [11. CI](#11-ci)
+- [12. Pemetaan ke Task](#12-pemetaan-ke-task)
+- [13. Pertanyaan Terbuka](#13-pertanyaan-terbuka)
 
 ## Riwayat Perubahan
 
@@ -29,6 +47,7 @@
 | 0.12 | 2026-12-29 | Developer warehouse | Role `<tone>-text` (danger, success, warning, info) untuk teks berwarna di atas `<tone>-surface`, `surface`, atau `canvas`: `<tone>-solid` di atas `<tone>-surface` tidak mencapai 4.5:1 (temuan test a11y Badge di #85; keputusan user); `<tone>-solid` tidak pernah menjadi warna teks, termasuk error `FormField` (`text-danger-text`) |
 | 0.13 | 2026-12-29 | Developer warehouse | Error handling (keputusan user): pemetaan kode dulu lalu status, `UnprocessableError` untuk 422 aturan bisnis, `ServerError` dengan `requestId`, pesan hybrid (backend berbahasa Indonesia, teks lokal hanya jaringan, bentuk respons, 5xx, 429), `isErrorCode` generik, `toFieldErrors` dengan `knownKeys` dan format path (`items.0.unit_price`), kode lokal `CANCELED` dan `UNKNOWN_ERROR`, `applyServerErrors` milik aplikasi (#90), dan tabel siapa yang menampilkan error (bagian 7.1) |
 | 0.14 | 2026-12-29 | Developer warehouse | Temuan #85 dan review PR #116: `@source` di `theme.css` juga men-scan `*.ts` (kelas di `*.variants.ts`); `FormField` meneruskan id, `aria-describedby`, `aria-invalid`, dan `aria-required` ke kontrol di dalamnya lewat context; `Checkbox` meneruskan semua prop bits-ui (`aria-label` untuk checkbox tanpa label) dan punya tampilan invalid; `Typography` punya elemen bawaan per variant dan `heading` memakai `tracking-tight`; `@seduhan/ui` mengekspor `FOCUS_RING`, `INSET_FOCUS_RING`, `FIELD_FOCUS_RING`, dan `DISABLED_STATE`; hover hanya saat kontrol aktif (bagian 5.1, 6.1, 6.2) |
+| 0.15 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
 
 ---
 
