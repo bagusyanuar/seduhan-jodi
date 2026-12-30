@@ -83,7 +83,6 @@ describe('Toaster', () => {
 				capture: true
 			});
 			close.focus();
-			region.dispatchEvent(new FocusEvent('focusin'));
 			close.click();
 			await expect.element(first).not.toBeInTheDocument();
 			vi.advanceTimersByTime(5000);

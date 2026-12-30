@@ -128,4 +128,18 @@ describe('Combobox', () => {
 		await expect.element(screen.getByTestId('echo')).toHaveTextContent('sup-1');
 		await expect.element(input).toHaveValue('CV Kopi Nusantara');
 	});
+
+	it('keeps the value when the user empties the text and chooses the same item again', async () => {
+		const screen = await render(ComboboxDemo, { value: 'sup-1' });
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await input.fill('');
+		await page.getByRole('option', { name: 'CV Kopi Nusantara' }).click();
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('sup-1');
+		await expect.element(input).toHaveValue('CV Kopi Nusantara');
+		await input.fill('');
+		await page.getByRole('option', { name: 'CV Kopi Nusantara' }).hover();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('sup-1');
+		await expect.element(input).toHaveValue('CV Kopi Nusantara');
+	});
 });
