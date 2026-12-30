@@ -26,10 +26,16 @@ describe('Toaster', () => {
 	});
 
 	it('removes a toast from its close button', async () => {
-		await render(ToasterDemo);
-		toast.success('Barang tersimpan');
-		await page.getByRole('button', { name: 'Tutup' }).click();
-		await expect.element(page.getByText('Barang tersimpan')).not.toBeInTheDocument();
+		// Fake timers: on a slow run the toast would leave on its own before the click.
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+		try {
+			await render(ToasterDemo);
+			toast.success('Barang tersimpan');
+			await page.getByRole('button', { name: 'Tutup' }).click();
+			await expect.element(page.getByText('Barang tersimpan')).not.toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('names the region "Notifikasi"', async () => {
