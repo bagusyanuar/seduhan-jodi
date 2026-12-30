@@ -16,7 +16,7 @@
 			"dependsOn": ["^build"]
 		},
 		"contract": {
-			"dependsOn": ["^build"],
+			"dependsOn": ["^build", "//#spec:bundle"],
 			"inputs": [
 				"$TURBO_DEFAULT$",
 				"$TURBO_ROOT$/api-spec/**",
@@ -34,6 +34,10 @@
 		"dev": {
 			"cache": false,
 			"persistent": true
+		},
+		"//#spec:bundle": {
+			"inputs": ["api-spec/**", "!api-spec/.bundled/**", "scripts/bundle-spec.mjs"],
+			"outputs": ["api-spec/.bundled/**"]
 		}
 	}
 }

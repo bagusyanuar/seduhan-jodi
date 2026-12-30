@@ -1,0 +1,8 @@
+{
+	"extends": "@seduhan/config/tsconfig.base.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"types": ["node", "vite/client"]
+	},
+	"include": ["src/**/*.ts", "vitest.config.ts"]
+}

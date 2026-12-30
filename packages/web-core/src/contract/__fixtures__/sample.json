@@ -1,0 +1,60 @@
+{
+	"openapi": "3.0.3",
+	"info": { "title": "contract check fixture", "version": "0.0.0" },
+	"paths": {},
+	"components": {
+		"schemas": {
+			"Status": { "type": "string", "enum": ["active", "inactive"] },
+			"Tag": {
+				"type": "object",
+				"required": ["label"],
+				"properties": {
+					"code": { "type": "string", "nullable": true },
+					"label": { "type": "string" }
+				}
+			},
+			"Item": {
+				"type": "object",
+				"required": ["id", "name", "count", "status", "tags"],
+				"properties": {
+					"id": { "type": "string", "format": "uuid" },
+					"name": { "type": "string", "maxLength": 100, "example": "Kopi" },
+					"count": { "type": "integer", "format": "int64", "minimum": 0 },
+					"note": { "type": "string", "nullable": true },
+					"status": { "$ref": "#/components/schemas/Status" },
+					"tags": { "type": "array", "items": { "$ref": "#/components/schemas/Tag" } }
+				}
+			},
+			"Token": {
+				"type": "object",
+				"required": ["access_token"],
+				"properties": { "access_token": { "type": "string" } }
+			},
+			"LoginResult": {
+				"allOf": [
+					{ "$ref": "#/components/schemas/Token" },
+					{
+						"type": "object",
+						"required": ["user"],
+						"properties": { "user": { "$ref": "#/components/schemas/Tag" } }
+					}
+				]
+			},
+			"Problem": {
+				"type": "object",
+				"required": ["code"],
+				"properties": {
+					"code": { "type": "string" },
+					"details": { "description": "free-form context" }
+				}
+			},
+			"Report": {
+				"type": "object",
+				"required": ["summary"],
+				"properties": { "summary": { "type": "object" } }
+			},
+			"Flag": { "type": "boolean", "enum": [true] },
+			"Choice": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+		}
+	}
+}
