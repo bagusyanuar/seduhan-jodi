@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.16 |
+| **Versi** | 0.17 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -49,6 +49,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.14 | 2026-12-29 | Developer warehouse | Temuan #85 dan review PR #116: `@source` di `theme.css` juga men-scan `*.ts` (kelas di `*.variants.ts`); `FormField` meneruskan id, `aria-describedby`, `aria-invalid`, dan `aria-required` ke kontrol di dalamnya lewat context; `Checkbox` meneruskan semua prop bits-ui (`aria-label` untuk checkbox tanpa label) dan punya tampilan invalid; `Typography` punya elemen bawaan per variant dan `heading` memakai `tracking-tight`; `@seduhan/ui` mengekspor `FOCUS_RING`, `INSET_FOCUS_RING`, `FIELD_FOCUS_RING`, dan `DISABLED_STATE`; hover hanya saat kontrol aktif (bagian 5.1, 6.1, 6.2) |
 | 0.15 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
 | 0.16 | 2026-12-30 | Developer warehouse | Temuan #86: snippet pemicu `DropdownMenu` (`trigger`) dan `Tooltip` (`children`) menerima `{ props }` yang di-spread ke elemen fokus milik pemanggil (biasanya `Button`), supaya tidak ada tombol di dalam tombol; `Combobox` membuka daftar saat ada input (paste, autofill), bukan hanya saat tombol ditekan; `ConfirmDialog` memakai role `dialog` karena dibangun di atas `Dialog`, menahan tombol tutup, Escape, dan klik luar selama `onConfirm` berjalan, dan tetap terbuka bila `onConfirm` ditolak; `Dialog` punya `closeDisabled` dan tidak tertutup oleh klik di toast; teks `Combobox` mengikuti `value` (kembali ke label terpilih saat daftar ditutup, ikut `value` dari luar, `allowDeselect` mati, teks kosong langsung mengosongkan field yang tidak `required`) dan status memuat atau kosong diumumkan lewat live region; toast punya tombol tutup, `toast.dismiss` dan `toast.clear`, region `Notifikasi` yang juga live region, dan berhenti menghitung saat pointer atau fokus ada di toast; `ConfirmDialog`, `DropdownMenu`, dan `Tooltip` meneruskan `class` dan atribut lain ke panelnya; teks bawaan baru lewat `labels` (bagian 6.3) |
+| 0.17 | 2026-12-30 | Developer warehouse | Kontras fill status (temuan test a11y #86): `<tone>-fg` putih di atas `<tone>-solid` di bawah 4.5:1 untuk success terang (3.27:1) dan danger, success, info gelap (3.82, 2.25, 3.71). `danger-solid` gelap red.600, `success-solid` green.700 di kedua mode, `info-solid` gelap blue.600; build sekarang memeriksa `<tone>-fg` terhadap `<tone>-solid` (bagian 5.3, 5.7) |
 
 ---
 
@@ -223,10 +224,10 @@ Semua role dari `svelte-tailwind.md` bagian 2. Nama variabel `--color-<role>`, s
 | `brand-surface` | primary.100 | primary.800 |
 | `brand-line` | primary.300 | primary.600 |
 | `accent-solid`, `accent-fg`, `accent-surface`, `accent-line` | aturan yang sama dengan pasangan `brand-*`, dari `accent` dan ramp accent | aturan yang sama, dari `accentDark` |
-| `danger-solid`, `danger-fg`, `danger-surface`, `danger-line` | red.600, white, red.50, red.200 | red.500, white, red.950, red.900 |
-| `success-*` (urutan sama) | green.600, white, green.50, green.200 | green.500, white, green.950, green.900 |
+| `danger-solid`, `danger-fg`, `danger-surface`, `danger-line` | red.600, white, red.50, red.200 | red.600, white, red.950, red.900 |
+| `success-*` (urutan sama) | green.700, white, green.50, green.200 | green.700, white, green.950, green.900 |
 | `warning-*` | amber.500, amber.950, amber.50, amber.200 | amber.400, amber.950, amber.950, amber.900 |
-| `info-*` | blue.600, white, blue.50, blue.200 | blue.500, white, blue.950, blue.900 |
+| `info-*` | blue.600, white, blue.50, blue.200 | blue.600, white, blue.950, blue.900 |
 | `danger-text`, `success-text`, `warning-text`, `info-text` | red.700, green.700, amber.700, blue.700 | red.300, green.300, amber.300, blue.300 |
 | `sidebar` | neutral.50 | neutral.950 |
 | `sidebar-active` | neutral.200 | neutral.800 |
@@ -312,8 +313,9 @@ Seed placeholder netral (fixture test bagian 5.7, dan titik awal brand baru):
 Build gagal dengan pesan yang menyebut brand, mode, dan role bila:
 
 1. Kontras WCAG 2 (`wcagContrast` dari `culori`) di bawah 4.5:1 untuk `brand-fg` terhadap `brand-solid` atau `brand-solid-hover`, atau untuk `accent-fg` terhadap `accent-solid`, terang dan gelap.
-2. Chroma `primary` atau `accent` minimal 0.03 dan selisih hue-nya kurang dari 20° terhadap hue status (nilai terang `danger-solid`, `warning-solid`, `success-solid`, `info-solid`: red.600, amber.500, green.600, blue.600), kecuali `semanticHueWaiver` diisi. Warna status dipakai untuk status, jadi brand yang mirip status harus disengaja.
-3. Field seed bukan warna CSS yang valid, field wajib tidak ada, atau `accentDark` diisi tanpa `accent`.
+2. Chroma `primary` atau `accent` minimal 0.03 dan selisih hue-nya kurang dari 20° terhadap hue status (nilai terang `danger-solid`, `warning-solid`, `success-solid`, `info-solid`: red.600, amber.500, green.700, blue.600), kecuali `semanticHueWaiver` diisi. Warna status dipakai untuk status, jadi brand yang mirip status harus disengaja.
+3. Kontras `<tone>-fg` terhadap `<tone>-solid` (danger, success, warning, info) di bawah 4.5:1 untuk setiap brand, terang dan gelap (`checkStatusContrast` di `src/tokens.ts`). Label tombol `danger` dan isi lain di atas fill status harus terbaca.
+4. Field seed bukan warna CSS yang valid, field wajib tidak ada, atau `accentDark` diisi tanpa `accent`.
 
 Selisih hue dihitung melingkar: `min(|a − b|, 360 − |a − b|)`, dengan hue oklch dalam derajat. Warna dengan chroma di bawah 0.03 (termasuk abu murni, yang hue-nya tidak terdefinisi di `culori`) tidak dibandingkan sama sekali.
 

@@ -38,3 +38,4 @@
 	{/snippet}
 </Story>
 <Story name="Gelap" args={{ variant: 'primary' }} globals={{ theme: 'Gelap' }} />
+<Story name="Danger gelap" args={{ variant: 'danger' }} globals={{ theme: 'Gelap' }} />
