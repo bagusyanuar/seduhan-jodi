@@ -7,7 +7,8 @@ export default defineConfig({
 	plugins: [tailwindcss(), svelte(), Icons({ compiler: 'svelte' })],
 	optimizeDeps: {
 		// Every dependency that ships Svelte components or runes goes here
-		// (svelte-best-practices.md section 7), e.g. bits-ui once it is added.
-		exclude: ['bits-ui']
+		// (svelte-best-practices.md section 7). @tanstack/svelte-store is a dependency of
+		// @tanstack/svelte-table that holds the table state in runes.
+		exclude: ['bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store']
 	}
 });
