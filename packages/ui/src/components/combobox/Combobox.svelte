@@ -55,8 +55,15 @@
 	});
 
 	function handleOpenChange(next: boolean): void {
+		if (next) return;
+		// Emptying the text of an optional field clears its value; a required one keeps it.
+		if (displayText.trim() === '' && !isRequired && value !== '') {
+			value = '';
+			chosen = undefined;
+			onValueChange?.('');
+		}
 		// A new search starts from the full list each time the list opens.
-		if (!next) inputValue = '';
+		inputValue = '';
 	}
 
 	const loadingLabel = $derived(labels?.loading ?? 'Memuat');

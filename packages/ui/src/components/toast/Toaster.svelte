@@ -21,6 +21,7 @@
 
 	const items = $derived(getToasts());
 
+	let section: HTMLElement | undefined = $state();
 	let hovered = false;
 	let focused = false;
 
@@ -29,12 +30,12 @@
 		else toast.resume();
 	}
 
-	// With no toast left, nothing is under the pointer or focused: never stay paused.
+	// A removed toast may have held the focus, and not every browser fires focusout for it, so
+	// focus is checked again whenever the list changes. With no toast left, nothing is hovered.
 	$effect(() => {
-		if (items.length > 0) return;
-		hovered = false;
-		focused = false;
-		toast.resume();
+		if (items.length === 0) hovered = false;
+		focused = section?.contains(document.activeElement) ?? false;
+		sync();
 	});
 
 	function handleFocusOut(event: FocusEvent & { currentTarget: HTMLElement }): void {
@@ -46,6 +47,7 @@
 
 <!-- A live region that exists before its toasts, so screen readers announce new ones. -->
 <section
+	bind:this={section}
 	{...rest}
 	{...{ [TOASTER_ATTRIBUTE]: '' }}
 	aria-label={labels?.region ?? 'Notifikasi'}

@@ -110,4 +110,22 @@ describe('Combobox', () => {
 		const hidden = screen.container.querySelector<HTMLInputElement>('input[name="supplier"]');
 		expect(hidden?.value).toBe('sup-2');
 	});
+
+	it('clears an optional value when the user empties the text and closes the list', async () => {
+		const screen = await render(ComboboxDemo, { value: 'sup-1' });
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await input.fill('');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('kosong');
+		await expect.element(input).toHaveValue('');
+	});
+
+	it('keeps a required value when the user empties the text and closes the list', async () => {
+		const screen = await render(ComboboxDemo, { value: 'sup-1', required: true });
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await input.fill('');
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('sup-1');
+		await expect.element(input).toHaveValue('CV Kopi Nusantara');
+	});
 });

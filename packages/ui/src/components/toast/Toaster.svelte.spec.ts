@@ -67,4 +67,29 @@ describe('Toaster', () => {
 			vi.useRealTimers();
 		}
 	});
+
+	it('resumes when a focused toast is removed, even without a focusout event', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+		try {
+			await render(ToasterDemo);
+			const region = page.getByRole('region', { name: 'Notifikasi' }).element();
+			toast.success('Barang tersimpan');
+			toast.info('Data sedang disinkronkan');
+			const first = page.getByRole('status').filter({ hasText: 'Barang tersimpan' });
+			await expect.element(first).toBeVisible();
+			const close = first.getByRole('button', { name: 'Tutup' }).element() as HTMLElement;
+			// Firefox fires no focusout when the focused button is removed: swallow it here.
+			region.addEventListener('focusout', (event) => event.stopImmediatePropagation(), {
+				capture: true
+			});
+			close.focus();
+			region.dispatchEvent(new FocusEvent('focusin'));
+			close.click();
+			await expect.element(first).not.toBeInTheDocument();
+			vi.advanceTimersByTime(5000);
+			await expect.element(page.getByText('Data sedang disinkronkan')).not.toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });
