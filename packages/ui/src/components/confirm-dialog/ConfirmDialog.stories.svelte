@@ -38,4 +38,4 @@
 <Story name="Terbuka" args={{ open: true }} />
 <Story name="Danger" args={{ open: true, tone: 'danger' }} />
 <Story name="Loading" args={{ open: true, tone: 'danger', isLoading: true }} />
-<Story name="Gelap" args={{ open: true }} globals={{ theme: 'Gelap' }} />
+<Story name="Gelap" args={{ open: true, tone: 'danger' }} globals={{ theme: 'Gelap' }} />
