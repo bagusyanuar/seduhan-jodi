@@ -43,10 +43,32 @@ type passwordLogin struct {
 	stripes   [lockStripes]sync.Mutex
 }
 
-func (u *passwordLogin) stripeFor(key string) *sync.Mutex {
+func (u *passwordLogin) stripeIndex(key string) int {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(key))
-	return &u.stripes[h.Sum32()%lockStripes]
+	return int(h.Sum32() % lockStripes)
+}
+
+func (u *passwordLogin) lockKeys(idKey, ipKey string) func() {
+	i1 := u.stripeIndex(idKey)
+	if ipKey == "" {
+		u.stripes[i1].Lock()
+		return func() { u.stripes[i1].Unlock() }
+	}
+	i2 := u.stripeIndex(ipKey)
+	if i1 == i2 {
+		u.stripes[i1].Lock()
+		return func() { u.stripes[i1].Unlock() }
+	}
+	if i1 > i2 {
+		i1, i2 = i2, i1
+	}
+	u.stripes[i1].Lock()
+	u.stripes[i2].Lock()
+	return func() {
+		u.stripes[i2].Unlock()
+		u.stripes[i1].Unlock()
+	}
 }
 
 // NewPasswordLogin constructs a PasswordLogin use case with a precomputed dummy bcrypt hash
@@ -157,9 +179,8 @@ func (u *passwordLogin) authenticateAttempt(
 	client ClientInfo,
 	now time.Time,
 ) error {
-	mu := u.stripeFor(idKey)
-	mu.Lock()
-	defer mu.Unlock()
+	unlock := u.lockKeys(idKey, ipKey)
+	defer unlock()
 
 	// Step 3: check IP and identity lockouts before checking password (BR-CORE-ORG-004).
 	lockedUntil, err := u.checkLockouts(ctx, ipKey, idKey)

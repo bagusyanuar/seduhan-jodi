@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -655,4 +656,33 @@ func TestPasswordLogin_ConcurrentAttemptsRespectLockout(t *testing.T) {
 	wg.Wait()
 
 	assert.LessOrEqual(t, f.identities.getCalls, 5, "password must not be checked more than LockoutMaxAttempts times")
+}
+
+func TestPasswordLogin_ConcurrentIPAttemptsRespectIPLimit(t *testing.T) {
+	f := newAuthFixture(t, auth.RefreshDeps{})
+	ctx := context.Background()
+
+	const workers = 65
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range workers {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			_, _, _ = f.loginUC.Login(ctx, f.companyID, fmt.Sprintf("burst-user-%d", idx), "Wrong#123", auth.ClientInfo{
+				IP: "10.0.2.1",
+			})
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	var nonLocked int
+	for _, a := range f.attempts.attempts {
+		if a.FailureReason != nil && *a.FailureReason != domain.FailureReasonLocked {
+			nonLocked++
+		}
+	}
+	assert.LessOrEqual(t, nonLocked, 50, "concurrent attempts from one IP must not exceed IPMaxFailures")
 }
