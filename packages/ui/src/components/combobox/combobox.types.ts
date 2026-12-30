@@ -1,0 +1,24 @@
+import type { HTMLInputAttributes } from 'svelte/elements';
+import type { SelectItem } from '../select/select.types';
+
+/**
+ * Props of docs/architecture/web-foundation.md section 6.3, for `/lookup` endpoints. Other
+ * attributes (`aria-label`, `data-*`, ...) go to the text input.
+ */
+export type ComboboxProps = Omit<HTMLInputAttributes, 'value' | 'children' | 'type'> & {
+	/** Selected item value; empty string when nothing is selected. */
+	value?: string;
+	items: SelectItem[];
+	/** What the user typed. Bind it to search the server; the caller debounces. */
+	inputValue?: string;
+	isLoading?: boolean;
+	placeholder?: string;
+	invalid?: boolean;
+	disabled?: boolean;
+	required?: boolean;
+	id?: string;
+	/** Name of the hidden input that carries the value in a form. */
+	name?: string;
+	onValueChange?: (value: string) => void;
+	labels?: { empty?: string; loading?: string; toggle?: string };
+};

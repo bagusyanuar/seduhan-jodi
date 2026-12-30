@@ -67,12 +67,14 @@ Buttons outside a form (delete, toggle status, approve) run a TanStack Query mut
 
 ```svelte
 <ConfirmDialog bind:open={confirmOpen} title="Hapus menu?" consequence="Menu hilang dari semua outlet."
-  confirmLabel="Hapus" tone="danger" isLoading={mutations.remove.isPending}
-  onConfirm={() => mutations.remove.mutate(item.id, {
-    onSuccess: () => { confirmOpen = false; toast.success('Menu dihapus'); },
+  confirmLabel="Hapus" tone="danger"
+  onConfirm={() => mutations.remove.mutateAsync(item.id, {
+    onSuccess: () => toast.success('Menu dihapus'),
     onError: (error) => toast.error(error.message)
   })} />
 ```
+
+`ConfirmDialog` awaits the promise `onConfirm` returns: the confirm button shows `isLoading` while it runs, the dialog closes when it resolves, and stays open for a retry when it rejects. So return `mutateAsync` (not `mutate`, which returns nothing and closes the dialog at once) and do not close the dialog yourself.
 
 A form's submit button keeps `isLoading={$submitting}` even though it also awaits a mutation: one loading signal per button.
 
