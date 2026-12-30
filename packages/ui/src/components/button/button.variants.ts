@@ -22,7 +22,7 @@ export const buttonVariants = cva(
 				ghost:
 					'text-ink not-disabled:hover:bg-surface-muted not-disabled:active:bg-surface-muted bg-transparent',
 				danger:
-					'bg-danger-solid text-danger-fg not-disabled:hover:bg-danger-solid/90 not-disabled:active:bg-danger-solid/80'
+					'bg-danger-solid text-danger-fg not-disabled:hover:bg-danger-solid/90 not-disabled:active:bg-danger-solid/90'
 			},
 			size: {
 				md: 'px-control-x h-9',

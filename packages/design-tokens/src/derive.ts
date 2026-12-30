@@ -139,7 +139,7 @@ function mustParse(value: string): Oklch {
 	return color;
 }
 
-/** Validates a seed file (check 3 of section 5.7). */
+/** Validates a seed file (check 4 of section 5.7). */
 export function parseSeed(brand: string, raw: unknown): BrandSeed {
 	const problems: string[] = [];
 	if (!isRecord(raw)) throw new TokenBuildError([`brand "${brand}": seed must be a JSON object`]);

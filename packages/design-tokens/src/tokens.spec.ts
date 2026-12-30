@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { wcagContrast } from 'culori';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSources } from './sources.ts';
+import { TokenBuildError } from './derive.ts';
 import {
 	GENERATED_HEADER,
 	buildTokens,
@@ -159,6 +160,17 @@ describe('checkStatusContrast', () => {
 		};
 		expect(checkStatusContrast(json)).toEqual([
 			'brand "test", mode light: info-fg or info-solid is missing'
+		]);
+	});
+
+	it('fails the build when a status fill is below 4.5:1', async () => {
+		const semantic = structuredClone(sources.semantic);
+		const role = semantic.light.role['danger-solid'] as { $value: string };
+		role.$value = '{red.300}';
+		const error = await buildTokens({ ...sources, semantic }).catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(TokenBuildError);
+		expect((error as TokenBuildError).problems).toEqual([
+			expect.stringContaining('mode light, role danger-solid: danger-fg contrast')
 		]);
 	});
 });
