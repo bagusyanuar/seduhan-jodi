@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"os"
 	"strconv"
@@ -19,6 +20,7 @@ type Config struct {
 	DB     DB
 	Log    Log
 	Outbox Outbox
+	Auth   Auth
 }
 
 // App holds application-level identity and lifecycle settings.
@@ -31,10 +33,12 @@ type App struct {
 
 // HTTP holds HTTP server listener and timeout settings.
 type HTTP struct {
-	Addr         string
-	ReadTimeout  time.Duration
-	WriteTimeout time.Duration
-	BodyLimit    int // bytes
+	Addr           string
+	ReadTimeout    time.Duration
+	WriteTimeout   time.Duration
+	BodyLimit      int // bytes
+	AllowedOrigins []string
+	TrustedProxies []string
 }
 
 // DB holds PostgreSQL connection and pool settings.
@@ -57,6 +61,20 @@ type Outbox struct {
 	MaxAttempts  int
 	BackoffBase  time.Duration
 	BackoffMax   time.Duration
+}
+
+// Auth holds JWT, session, lockout, and origin/cookie security settings.
+type Auth struct {
+	PrivateKeyFile         string
+	PreviousPublicKeyFiles []string
+	AccessTokenTTL         time.Duration
+	SessionIdleTTL         time.Duration
+	SessionMaxTTL          time.Duration
+	LockoutMaxAttempts     int
+	LockoutDuration        time.Duration
+	IPMaxFailures          int
+	CookieSecure           bool
+	AccessCacheTTL         time.Duration
 }
 
 // Load reads configuration from the process environment, applies defaults, and validates all fields.
@@ -88,6 +106,8 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 	httpReadTimeout, _ := durationOrDefault(lookup, "HTTP_READ_TIMEOUT", 15*time.Second, false, &errs)
 	httpWriteTimeout, _ := durationOrDefault(lookup, "HTTP_WRITE_TIMEOUT", 30*time.Second, false, &errs)
 	httpBodyLimit, _ := positiveIntOrDefault(lookup, "HTTP_BODY_LIMIT", 4194304, &errs)
+	httpAllowedOrigins := parseAllowedOrigins(lookup, appEnv, &errs)
+	httpTrustedProxies := parseTrustedProxies(lookup, &errs)
 
 	dbURL := requiredString(lookup, "DATABASE_URL", &errs)
 	if dbURL != "" {
@@ -118,6 +138,26 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 		errs = append(errs, fmt.Errorf("config: OUTBOX_BACKOFF_BASE (%s) must not exceed OUTBOX_BACKOFF_MAX (%s)", outboxBackoffBase, outboxBackoffMax))
 	}
 
+	authPrivateKeyFile := strings.TrimSpace(stringOrDefault(lookup, "AUTH_JWT_PRIVATE_KEY_FILE", ""))
+	authPrevPublicKeys := splitCommaList(lookup, "AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES")
+	authAccessTTL, accessOK := durationOrDefault(lookup, "AUTH_ACCESS_TOKEN_TTL", 15*time.Minute, false, &errs)
+	authSessionIdleTTL, idleTTLOK := durationOrDefault(lookup, "AUTH_SESSION_IDLE_TTL", 168*time.Hour, false, &errs)
+	authSessionMaxTTL, maxTTLOK := durationOrDefault(lookup, "AUTH_SESSION_MAX_TTL", 720*time.Hour, false, &errs)
+	if accessOK && idleTTLOK && authAccessTTL >= authSessionIdleTTL {
+		errs = append(errs, fmt.Errorf("config: AUTH_ACCESS_TOKEN_TTL (%s) must be less than AUTH_SESSION_IDLE_TTL (%s)", authAccessTTL, authSessionIdleTTL))
+	}
+	if idleTTLOK && maxTTLOK && authSessionIdleTTL > authSessionMaxTTL {
+		errs = append(errs, fmt.Errorf("config: AUTH_SESSION_IDLE_TTL (%s) must not exceed AUTH_SESSION_MAX_TTL (%s)", authSessionIdleTTL, authSessionMaxTTL))
+	}
+	authLockoutMaxAttempts, _ := positiveIntOrDefault(lookup, "AUTH_LOCKOUT_MAX_ATTEMPTS", 5, &errs)
+	authLockoutDuration, _ := durationOrDefault(lookup, "AUTH_LOCKOUT_DURATION", 15*time.Minute, false, &errs)
+	authIPMaxFailures, _ := positiveIntOrDefault(lookup, "AUTH_IP_MAX_FAILURES", 50, &errs)
+	authCookieSecure := boolOrDefault(lookup, "AUTH_COOKIE_SECURE", true, &errs)
+	if !authCookieSecure && appEnv != "development" {
+		errs = append(errs, fmt.Errorf("config: AUTH_COOKIE_SECURE=false is only allowed when APP_ENV=development, got %q", appEnv))
+	}
+	authAccessCacheTTL, _ := durationOrDefault(lookup, "AUTH_ACCESS_CACHE_TTL", 60*time.Second, false, &errs)
+
 	if len(errs) > 0 {
 		return Config{}, errors.Join(errs...)
 	}
@@ -130,10 +170,12 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 			ShutdownTimeout: shutdownTimeout,
 		},
 		HTTP: HTTP{
-			Addr:         httpAddr,
-			ReadTimeout:  httpReadTimeout,
-			WriteTimeout: httpWriteTimeout,
-			BodyLimit:    httpBodyLimit,
+			Addr:           httpAddr,
+			ReadTimeout:    httpReadTimeout,
+			WriteTimeout:   httpWriteTimeout,
+			BodyLimit:      httpBodyLimit,
+			AllowedOrigins: httpAllowedOrigins,
+			TrustedProxies: httpTrustedProxies,
 		},
 		DB: DB{
 			URL:             dbURL,
@@ -150,6 +192,18 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error) {
 			MaxAttempts:  outboxMaxAttempts,
 			BackoffBase:  outboxBackoffBase,
 			BackoffMax:   outboxBackoffMax,
+		},
+		Auth: Auth{
+			PrivateKeyFile:         authPrivateKeyFile,
+			PreviousPublicKeyFiles: authPrevPublicKeys,
+			AccessTokenTTL:         authAccessTTL,
+			SessionIdleTTL:         authSessionIdleTTL,
+			SessionMaxTTL:          authSessionMaxTTL,
+			LockoutMaxAttempts:     authLockoutMaxAttempts,
+			LockoutDuration:        authLockoutDuration,
+			IPMaxFailures:          authIPMaxFailures,
+			CookieSecure:           authCookieSecure,
+			AccessCacheTTL:         authAccessCacheTTL,
 		},
 	}, nil
 }
@@ -257,4 +311,74 @@ func credentialsSpilled(u *url.URL) bool {
 	return strings.Contains(u.EscapedPath(), "@") ||
 		strings.Contains(u.RawQuery, "@") ||
 		strings.Contains(u.Fragment, "@")
+}
+
+func boolOrDefault(lookup func(string) (string, bool), key string, def bool, errs *[]error) bool {
+	raw, ok := lookup(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return def
+	}
+	val, err := strconv.ParseBool(strings.TrimSpace(raw))
+	if err != nil {
+		*errs = append(*errs, fmt.Errorf("config: %s: invalid boolean %q: %w", key, raw, err))
+		return def
+	}
+	return val
+}
+
+func splitCommaList(lookup func(string) (string, bool), key string) []string {
+	raw, ok := lookup(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func parseAllowedOrigins(lookup func(string) (string, bool), appEnv string, errs *[]error) []string {
+	origins := splitCommaList(lookup, "HTTP_ALLOWED_ORIGINS")
+	if len(origins) == 0 {
+		if appEnv == "development" {
+			return []string{"http://localhost:5173"}
+		}
+		*errs = append(*errs, errors.New("config: HTTP_ALLOWED_ORIGINS is required outside development"))
+		return nil
+	}
+	for _, origin := range origins {
+		if err := validateOrigin(origin); err != nil {
+			*errs = append(*errs, err)
+		}
+	}
+	return origins
+}
+
+func validateOrigin(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("config: HTTP_ALLOWED_ORIGINS: invalid origin %q (expected scheme://host[:port] without path)", raw)
+	}
+	return nil
+}
+
+func parseTrustedProxies(lookup func(string) (string, bool), errs *[]error) []string {
+	proxies := splitCommaList(lookup, "HTTP_TRUSTED_PROXIES")
+	for _, p := range proxies {
+		if _, err := netip.ParseAddr(p); err == nil {
+			continue
+		}
+		if _, err := netip.ParsePrefix(p); err == nil {
+			continue
+		}
+		*errs = append(*errs, fmt.Errorf("config: HTTP_TRUSTED_PROXIES: invalid IP or CIDR %q", p))
+	}
+	return proxies
 }

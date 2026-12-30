@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS org.user_roles;
+DROP TABLE IF EXISTS org.role_permissions;
+DROP TABLE IF EXISTS org.roles;
+DROP TABLE IF EXISTS org.builtin_role_permissions;
+DROP TABLE IF EXISTS org.builtin_roles;
+DROP TABLE IF EXISTS org.permissions;
+DROP TABLE IF EXISTS org.login_attempts;
+DROP TABLE IF EXISTS org.sessions;
+DROP TABLE IF EXISTS org.user_identities;
+DROP TABLE IF EXISTS org.users;
+DROP TABLE IF EXISTS org.locations;
+DROP TABLE IF EXISTS org.companies;
