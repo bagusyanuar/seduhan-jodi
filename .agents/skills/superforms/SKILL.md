@@ -99,7 +99,7 @@ Input components beyond phase 0 (`Label`, `HelperText`, `MoneyField`, `QuantityF
 - `Label` and `HelperText` are the escape hatch for what `FormField` cannot express: a checkbox group under one `fieldset` with `<Label as="legend">`, two inputs under one label (a min/max range), a label with a tooltip icon. Using them directly, the caller sets `aria-describedby` on the control (or the `fieldset`) with `joinIds(hintId, errorId)` and passes `invalid`; ids follow `<id>-hint`, `<id>-error` (`ui-form-inputs.md` section 4.2). `RadioGroup`, `DatePicker`, and `DateRangePicker` go inside `FormField` like any control; they label themselves through `aria-labelledby`.
 - `invalid={Boolean($errors.x)}`, then spread `$constraints.x`.
 - Enum fields: `Select` for short fixed lists, `Combobox` for searchable ones, with options typed against the domain union. Entity references (category, supplier, outlet) use a `Combobox` backed by the `/lookup` endpoint.
-- Money: `MoneyField` bound to `number | null` (whole rupiah). Schema `z.number({ error: 'Wajib diisi' }).int()` (`.nonnegative()` unless the PRD allows minus, then `allowNegative` on the field), `.nullable()` when optional. Never a `TextField` with `Number(...)`.
+- Money: `MoneyField` bound to `number | null` (whole rupiah). Required schema: `z.number().int().nonnegative().nullable().refine((v) => v !== null, 'Wajib diisi')` (default `null`, so the field starts empty instead of `0`); optional schema: `z.number().int().nonnegative().nullable()`. Use `z.number().int().nonnegative()` (default `0`) only when `0` is an intentional initial value (e.g. bonus items per BR-CORE-PROCUREMENT-012). Omit `.nonnegative()` and set `allowNegative` when the PRD allows minus. Never a `TextField` with `Number(...)`.
 - Quantity: `QuantityField` bound to a decimal string (`''` when empty), `unit` for the UoM code, `maxFractionDigits` from the UoM when it has fewer than 4. Schema `positiveDecimalStringSchema` (or `decimalStringSchema` when 0 or minus is allowed) from `@seduhan/web-core`; never `parseFloat` or `Number` on a quantity.
 - Date only: `DatePicker` bound to an `IsoDate` string, schema `isoDateSchema` (required) or `optionalIsoDateSchema` (`''` when empty; the mapper sends `null`). Limits (`min`, `max`, end after start) are `refine` rules in the schema, compared as strings; the picker's `min`/`max` only disable calendar days. Range filters use `DateRangePicker` with `bind:start` and `bind:end`.
 - Long text: `Textarea` with `maxlength` from the spec and `showCount`. On/off entity attribute: `Switch`; 2 to 5 exclusive options shown together: `RadioGroup`; more: `Select`.
@@ -119,7 +119,7 @@ const lineSchema = z.object({
   itemId: z.string().min(1, 'Wajib diisi'),
   uomId: z.string().min(1, 'Wajib diisi'),
   quantity: positiveDecimalStringSchema,
-  unitPrice: z.number({ error: 'Wajib diisi' }).int().nonnegative()
+  unitPrice: z.number().int().nonnegative().nullable().refine((v) => v !== null, 'Wajib diisi')
 });
 export const purchaseOrderSchema = z.object({
   supplierId: z.string().min(1, 'Wajib diisi'),
@@ -131,7 +131,7 @@ export const purchaseOrderSchema = z.object({
 
 ```svelte
 <!-- PurchaseOrderLines.svelte -->
-<HelperText id="po-items-error" tone="danger" messages={$errors.items?._errors} />
+<HelperText id="po-items-error" tone="danger" messages={lineSummaryErrors} />
 <Table>
   <!-- header: No, Barang, Satuan, Jumlah, Harga, Nilai, (aksi) -->
   <TableBody>
@@ -140,15 +140,15 @@ export const purchaseOrderSchema = z.object({
         disabled={$submitting} canRemove={$form.items.length > 1} onRemove={() => removeLine(index)} />
     {/each}
   </TableBody>
-  <!-- tfoot: Total = formatIdr(sumLineAmounts($form.items.map((l) => lineAmount(l.quantity, l.unitPrice)))) -->
+  <!-- tfoot: const total = sumLineAmounts($form.items.map((l) => l.unitPrice !== null ? lineAmount(l.quantity, l.unitPrice) : null)); Total = total !== null ? formatIdr(total) : '-' -->
 </Table>
 <Button variant="secondary" onclick={addLine} disabled={$submitting}>Tambah baris</Button>
 ```
 
 - `dataType: 'json'` is required for nested arrays. Field errors: `$errors.items?.[i]?.quantity`; array errors: `$errors.items?._errors`.
-- `Table` primitives, not `DataTable`. No `FormField` in cells: each control gets `aria-label="<Kolom> baris <n>"`, id `line-<key>-<field>`, `invalid`, and `aria-describedby` to a `HelperText tone="danger"` with id `line-<key>-<field>-error` under it.
+- `Table` primitives, not `DataTable`. No `FormField` in cells: each control gets `aria-label="<Kolom> baris <n>"`, id `line-<key>-<field>`, `invalid`, and `aria-describedby` to a `HelperText tone="danger" live={false}` with id `line-<key>-<field>-error` under it (no `role="alert"` per cell; keep a single live summary `HelperText` above the table).
 - One `<Feature>LineRow.svelte` per row owns its `Combobox` search state and lookup query. Picking a reference refills that row's UoM and default price; in an edit form, seed each row's `Combobox` `items` with its selected reference.
-- `addLine` pushes `{ key: crypto.randomUUID(), itemId: '', uomId: '', quantity: '', unitPrice: 0 }`, then `await tick()` and focuses the new row's first control. Removing focuses the next row's first control, or "Tambah baris" after the last row. Remove is disabled on the only row; no confirm dialog (nothing is saved yet).
+- `addLine` pushes `{ key: crypto.randomUUID(), itemId: '', uomId: '', quantity: '', unitPrice: null }`, then `await tick()` and focuses the new row's first control. Removing focuses the next row's first control, or "Tambah baris" after the last row. Remove is disabled on the only row; no confirm dialog (nothing is saved yet).
 - Plain Tab order, no arrow-key grid navigation.
 - Row value and total come from `lineAmount` and `sumLineAmounts` (`@seduhan/web-core`, half up per BR-CORE-PROCUREMENT-012) and are display only; the server recalculates.
 - Server errors `items.0.unit_price` reach `$errors.items[0].unitPrice` through `applyServerErrors`. Paths are index based, so rows are disabled while `$submitting`.
