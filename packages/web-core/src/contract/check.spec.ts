@@ -276,13 +276,23 @@ describe('checkContracts', () => {
 		]);
 	});
 
-	test('Zod .default() and .catch() are rejected', () => {
+	test('Zod .default(), .prefault(), and .catch() are rejected', () => {
 		expect(
 			messages({
-				itemDto: defineDto('sample#Item', z.object({ ...item(), name: z.string().default('kopi') }))
+				itemDto: defineDto(
+					'sample#Item',
+					z.object({
+						...item(),
+						name: z.string().default('kopi'),
+						status: z.enum(['active', 'inactive']).prefault('active'),
+						count: z.number().int().catch(0)
+					})
+				)
 			})
 		).toEqual([
-			'itemDto -> sample#Item: $.name: pola belum didukung: .default()/.catch() tidak diperbolehkan (DTO)'
+			'itemDto -> sample#Item: $.count: pola belum didukung: .catch() tidak diperbolehkan (DTO)',
+			'itemDto -> sample#Item: $.name: pola belum didukung: .default() tidak diperbolehkan (DTO)',
+			'itemDto -> sample#Item: $.status: pola belum didukung: .prefault() tidak diperbolehkan (DTO)'
 		]);
 	});
 

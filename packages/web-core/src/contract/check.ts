@@ -105,6 +105,40 @@ function compare(
 	}
 }
 
+const FORBIDDEN_WRAPPER_TYPES = new Set(['default', 'prefault', 'catch']);
+
+function findForbiddenWrappers(
+	schema: unknown,
+	at: string,
+	out: { path: string; message: string }[],
+	seen = new Set<unknown>()
+): void {
+	if (typeof schema !== 'object' || schema === null || seen.has(schema)) return;
+	seen.add(schema);
+	const def = (schema as { _zod?: { def?: Record<string, unknown> } })._zod?.def;
+	if (!def) return;
+	const type = def.type;
+	if (typeof type === 'string' && FORBIDDEN_WRAPPER_TYPES.has(type)) {
+		out.push({ path: at, message: `${UNSUPPORTED}: .${type}() tidak diperbolehkan (DTO)` });
+	}
+	if (def.innerType !== undefined) findForbiddenWrappers(def.innerType, at, out, seen);
+	if (def.element !== undefined) findForbiddenWrappers(def.element, `${at}[]`, out, seen);
+	if (def.valueType !== undefined) findForbiddenWrappers(def.valueType, at, out, seen);
+	if (typeof def.shape === 'object' && def.shape !== null) {
+		for (const [key, child] of Object.entries(def.shape as Record<string, unknown>).sort(
+			([a], [b]) => a.localeCompare(b)
+		)) {
+			findForbiddenWrappers(child, `${at}.${key}`, out, seen);
+		}
+	}
+	if (Array.isArray(def.options)) {
+		for (const opt of def.options) findForbiddenWrappers(opt, at, out, seen);
+	}
+	if (Array.isArray(def.items)) {
+		for (const item of def.items) findForbiddenWrappers(item, at, out, seen);
+	}
+}
+
 /**
  * Compares every DTO registered with `defineDto` among the exports of `modules`
  * with the spec component it names (web-foundation.md section 8.4).
@@ -178,16 +212,10 @@ export function checkContracts(options: CheckContractsOptions): ContractIssue[] 
 			}
 
 			let dtoJson: unknown;
-			let dtoInputJson: unknown;
 			try {
 				dtoJson = z.toJSONSchema(value, {
 					target: 'openapi-3.0',
 					io: 'output',
-					unrepresentable: 'throw'
-				});
-				dtoInputJson = z.toJSONSchema(value, {
-					target: 'openapi-3.0',
-					io: 'input',
 					unrepresentable: 'throw'
 				});
 			} catch (error) {
@@ -198,20 +226,15 @@ export function checkContracts(options: CheckContractsOptions): ContractIssue[] 
 				continue;
 			}
 
+			const wrapperIssues: { path: string; message: string }[] = [];
+			findForbiddenWrappers(value, '$', wrapperIssues);
+			for (const issue of wrapperIssues) push(issue.path, issue.message);
+
 			const specSide = normalize(specSchema, bundle);
 			const dtoSide = normalize(dtoJson, dtoJson);
-			const dtoInputSide = normalize(dtoInputJson, dtoInputJson);
 			if (specSide.problem) push(specSide.problem.path, `${specSide.problem.message} (spec)`);
 			if (dtoSide.problem) push(dtoSide.problem.path, `${dtoSide.problem.message} (DTO)`);
 			if (!specSide.schema || !dtoSide.schema) continue;
-
-			if (dtoInputSide.schema) {
-				const ioDiffs: { path: string; message: string }[] = [];
-				compare(dtoSide.schema, dtoInputSide.schema, '$', ioDiffs);
-				for (const diff of ioDiffs) {
-					push(diff.path, `${UNSUPPORTED}: .default()/.catch() tidak diperbolehkan (DTO)`);
-				}
-			}
 
 			const found: { path: string; message: string }[] = [];
 			compare(specSide.schema, dtoSide.schema, '$', found);
