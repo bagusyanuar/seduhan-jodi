@@ -80,7 +80,7 @@ Tasks may be executed by a cheaper agent (for example Antigravity) that should m
 - At publish time for every task whose design inputs are final: no unmerged design task among its blockers, and the contract it builds on is on `main`.
 - Right after a design task merges, for the tasks that waited on it. Never write a plan against a contract that is not merged; it goes stale.
 
-**Content** (markdown in the plan's `implementation` field; bold labels, no level 1-3 headings, no full code):
+**Content** (markdown in the plan's `implementation` field; bold labels, no level 1-3 headings, no full code). Write it to the point: no explanatory prose, and never copy contract text; refer to the section instead ("contract 7.3"). Keep in full what stops the executor from deciding: the Files table, exact signatures, steps, tests, and verify commands. A plan longer than about 120 lines is a signal, not a limit: first check whether the task should be split (section 6); if not, say in one line why it stays whole.
 1. **Current state**: what was checked in the repo just before writing (existing files, config, passing commands), so the executor does not rediscover it.
 2. **Files**: table of paths to create or change, and paths that must not change.
 3. **Public API**: exact type and function signatures, copied from the contract.

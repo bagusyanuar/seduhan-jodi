@@ -107,7 +107,7 @@ Search for the patterns, do not only read top to bottom. Report only what has a 
 | `minor` | 🟡 `m1`, `m2`, ... | Optional improvement | Naming, small readability issues not caught by linters |
 
 - Skip what linters already enforce, and pure style preferences.
-- Each finding: code and severity, `path:line`, what is wrong, the failure scenario (inputs or state, then the wrong outcome), the rule or plan item it breaks, and the fix. Codes are numbered per severity within one review and are how people refer to a finding ("fix B1 and M1").
+- Each blocker and major: code and severity, `path:line`, what is wrong, the failure scenario (inputs or state, then the wrong outcome), the rule or plan item it breaks, and the fix. Each minor: one line, `path:line`, what is wrong, and the fix. Codes are numbered per severity within one review and are how people refer to a finding ("fix B1 and M1").
 - Verdict `pass` when there are no blockers; `changes_requested` otherwise.
 
 ## 6. Post the Review
@@ -115,31 +115,22 @@ Post one comment on the PR (the author's account cannot approve or request chang
 ```bash
 gh pr comment <N> --body-file <file>
 ```
-Body: a checklist table of the seven passes (section 3), then the findings. The comment is written in Indonesian, like the docs; codes, paths, and the marker stay as they are.
+Body: one status line for the seven passes (section 3), then the findings. The comment is written in Indonesian, like the docs; codes, paths, and the marker stay as they are. Keep it to the point: full sentences, no greeting or praise, no summary of what the PR does, no repeating the diff or the plan. Blockers and security findings are always written out in full.
 ```markdown
 ## PR review: ✅ Lolos | ❌ Perlu perbaikan
 
 Commit `<short sha>` · lenses: go, migrations · 🔴 0 blocker · 🟠 1 major · 🟡 1 minor
 
-### Checklist
-| Pass | Status | Temuan |
-| --- | --- | --- |
-| Plan compliance | ✅ Lolos | - |
-| Correctness | ✅ Lolos | - |
-| Robustness | ❌ Perlu perbaikan | 🟠 M1 |
-| Rules (<matched rules>) | ✅ Lolos | - |
-| Tests | ⚠️ Catatan | 🟡 m1 |
-| Docs | ➖ Tidak relevan | - |
-| CI | ✅ Hijau | - |
+Plan ✅ · Correctness ✅ · Robustness ❌ M1 · Rules ✅ · Tests ⚠️ m1 · Docs ➖ · CI ✅
 
 ### Temuan
 - [ ] 🟠 **M1 major** · `path/file.go:42`: <apa yang salah>.
   Gagal: <skenario>. Melanggar: <rule atau item plan>. Perbaikan: <saran>.
-- [ ] 🟡 **m1 minor** · `path/file_test.go:88`: <...>
+- [ ] 🟡 **m1** · `path/file_test.go:88`: <apa yang salah>. <perbaikan>.
 
 <!-- pr-review: verdict=<pass|changes_requested> sha=<full head sha> blockers=<n> majors=<n> reviewer=<agent> -->
 ```
-- **Status per pass:** ✅ Lolos (no findings), ❌ Perlu perbaikan (a blocker or major in that pass), ⚠️ Catatan (minors only), ➖ Tidak relevan (the pass does not apply, for example Docs when behavior did not change). CI uses ✅ Hijau, ❌ Merah, or ⏳ Berjalan (checks not finished when the review was posted). Always list all seven rows, so a skipped pass is visibly deliberate.
+- **Status line:** all seven passes in order, each with ✅ (no findings), ❌ (a blocker or major in that pass), ⚠️ (minors only), or ➖ (the pass does not apply, for example Docs when behavior did not change), followed by the codes of its findings. CI uses ✅ green, ❌ red, or ⏳ (checks not finished when the review was posted). Always list all seven, so a skipped pass is visibly deliberate.
 - **Header:** ✅ Lolos when there are no blockers (verdict `pass`), otherwise ❌ Perlu perbaikan (`changes_requested`). A pass with majors reads `✅ Lolos, 🟠 major perlu persetujuan user`, because those majors still need the user's explicit acceptance before merge (section 8).
 - **Findings** are `- [ ]` checkboxes ordered blockers, majors, minors. The author may tick a box when fixed to show progress; only a re-review decides whether it is fixed. With no findings, write `Tidak ada temuan.`
 - Emoji are allowed in review comments only, as status markers.
@@ -152,7 +143,7 @@ The hidden marker line is what the merge gate reads; keep its format exactly, an
 - If your `gh` token cannot edit the board (no `project` scope, for example in a cloud VM), say so in your reply so the user or another session moves it.
 
 ## 7. Re-review After Fixes
-- Read the previous review comments. Add a section `### Temuan sebelumnya` above `### Temuan` with one line per earlier finding, by its earlier code: `- ✅ B1 diperbaiki di <short sha>` or `- ❌ M1 belum diperbaiki: <why>`. New findings get new codes continuing the numbering (B2, M2, ...).
+- Read the previous review comments. Add a section `### Temuan sebelumnya` above `### Temuan` with one line per earlier finding, by its earlier code: `- ✅ B1 diperbaiki di <short sha>` or `- ❌ M1 belum diperbaiki: <why>`. New findings get new codes continuing the numbering (B2, M2, ...). The status line covers only passes the new commits touch (others `➖`, meaning not re-checked); do not restate earlier passes or findings beyond that one line each.
 - Review only the new commits (`git diff <previous reviewed sha>..<head>`), plus the code they interact with; do not re-review what the earlier verdict already passed. Rerun only the tests those commits touch, without mutation testing unless a fix is on a risky path, and without waiting for CI (pass 7).
 - A narrow re-review fits the lighter model tier (sonnet) even when the first review needed opus, unless the fix itself touches a high-risk area from the "Reviewer model" table.
 - Post a new comment with a new marker for the new head. The newest marker counts; older ones are history.
