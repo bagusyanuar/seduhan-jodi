@@ -114,9 +114,6 @@ func (m *MemoryRateLimiter) RecordFailedAttempt(
 
 	rec, exists := m.records[key]
 	if !exists {
-		if len(m.records) >= m.maxEntries {
-			m.evictExpiredLocked(now)
-		}
 		for len(m.records) >= m.maxEntries {
 			m.evictOldestLocked()
 		}
@@ -192,9 +189,6 @@ func (m *MemoryRateLimiter) evictExpiredLocked(now time.Time) {
 		prev := e.Prev()
 		rec := e.Value.(*attemptRecord)
 		if !m.isExpired(rec, now) {
-			// order is sorted by updatedAt descending; once we hit a non-expired
-			// entry whose updatedAt is within entryTTL, older ones might still have
-			// active locks if lockDuration > entryTTL, so continue only if needed.
 			e = prev
 			continue
 		}
