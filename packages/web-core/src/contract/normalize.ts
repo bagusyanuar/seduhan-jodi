@@ -106,6 +106,9 @@ function deref(node: unknown, ctx: Context, path: string): { node: unknown; ctx:
 	let current = node;
 	let stack = ctx.stack;
 	while (isObject(current) && typeof current.$ref === 'string') {
+		if (current.nullable === true) {
+			throw new UnsupportedError(path, 'nullable di samping $ref, pakai allOf');
+		}
 		const ref = current.$ref;
 		if (stack.includes(ref)) throw new UnsupportedError(path, `referensi rekursif ${ref}`);
 		const target = resolvePointer(ctx.root, ref);
@@ -152,7 +155,10 @@ function mergeAllOf(node: JsonObject, ctx: Context, path: string): CanonicalSche
 			raw.properties === undefined &&
 			raw.allOf === undefined &&
 			(raw.type === undefined || raw.type === 'object') &&
-			Array.isArray(raw.required)
+			Array.isArray(raw.required) &&
+			Object.keys(raw).every(
+				(k) => k === 'required' || k === 'type' || IGNORED_KEYS.has(k) || k.startsWith('x-')
+			)
 		) {
 			// A member that only adds `required` names.
 			for (const name of raw.required) if (typeof name === 'string') required.add(name);

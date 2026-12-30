@@ -54,7 +54,24 @@
 				"properties": { "summary": { "type": "object" } }
 			},
 			"Flag": { "type": "boolean", "enum": [true] },
-			"Choice": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+			"Choice": { "oneOf": [{ "type": "string" }, { "type": "integer" }] },
+			"AllOfRequiredWithExtra": {
+				"allOf": [
+					{ "$ref": "#/components/schemas/Token" },
+					{
+						"required": ["access_token"],
+						"oneOf": [{ "type": "string" }, { "type": "integer" }],
+						"additionalProperties": { "type": "integer" }
+					}
+				]
+			},
+			"NullableRef": {
+				"type": "object",
+				"required": ["status"],
+				"properties": {
+					"status": { "$ref": "#/components/schemas/Status", "nullable": true }
+				}
+			}
 		}
 	}
 }

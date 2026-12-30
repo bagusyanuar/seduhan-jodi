@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { checkContracts, formatContractIssue, type ContractIssue } from './check';
@@ -250,5 +253,55 @@ describe('checkContracts', () => {
 		expect(formatContractIssue(issues[0]!)).toBe(
 			'itemDto -> sample#Item: $.tags[].label: ada di spec, tidak ada di DTO'
 		);
+	});
+
+	test('allOf required-only member with unsupported keys is rejected', () => {
+		expect(
+			messages({
+				tokenDto: defineDto('sample#AllOfRequiredWithExtra', z.object({ access_token: z.string() }))
+			})
+		).toEqual(['tokenDto -> sample#AllOfRequiredWithExtra: $: pola belum didukung: oneOf (spec)']);
+	});
+
+	test('nullable beside $ref in spec is rejected as unsupported', () => {
+		expect(
+			messages({
+				nullableRefDto: defineDto(
+					'sample#NullableRef',
+					z.object({ status: z.enum(['active', 'inactive']).nullable() })
+				)
+			})
+		).toEqual([
+			'nullableRefDto -> sample#NullableRef: $.status: pola belum didukung: nullable di samping $ref, pakai allOf (spec)'
+		]);
+	});
+
+	test('Zod .default() and .catch() are rejected', () => {
+		expect(
+			messages({
+				itemDto: defineDto('sample#Item', z.object({ ...item(), name: z.string().default('kopi') }))
+			})
+		).toEqual([
+			'itemDto -> sample#Item: $.name: pola belum didukung: .default()/.catch() tidak diperbolehkan (DTO)'
+		]);
+	});
+
+	test('corrupt spec bundle reports invalid file instead of missing', () => {
+		const dir = mkdtempSync(path.join(os.tmpdir(), 'web-core-corrupt-'));
+		try {
+			writeFileSync(path.join(dir, 'corrupt.json'), '{ invalid json\n');
+			const issues = checkContracts({
+				modules: { './sample.dto.ts': { corruptDto: defineDto('corrupt#Item', z.object(item())) } },
+				bundledRoot: dir
+			});
+			expect(issues).toHaveLength(1);
+			expect(issues[0]?.message).toMatch(/^file spec 'corrupt' tidak valid/);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	test('empty modules reports an issue instead of passing silently', () => {
+		expect(messages({})).toEqual(['(none) -> -: $: tidak ada DTO terdaftar di modules']);
 	});
 });

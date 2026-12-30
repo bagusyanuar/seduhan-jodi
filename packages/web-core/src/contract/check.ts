@@ -112,21 +112,34 @@ function compare(
  */
 export function checkContracts(options: CheckContractsOptions): ContractIssue[] {
 	const issues: ContractIssue[] = [];
-	const bundles = new Map<string, unknown>();
+	type BundleLoadResult =
+		| { ok: true; data: unknown }
+		| { ok: false; reason: 'missing' }
+		| { ok: false; reason: 'invalid'; detail: string };
+	const bundles = new Map<string, BundleLoadResult>();
 	const seen = new Set<unknown>();
 
-	const loadBundle = (file: string): unknown => {
+	const loadBundle = (file: string): BundleLoadResult => {
 		if (!bundles.has(file)) {
 			const location = path.resolve(process.cwd(), options.bundledRoot, `${file}.json`);
-			let bundle: unknown;
+			let result: BundleLoadResult;
 			try {
-				bundle = JSON.parse(readFileSync(location, 'utf8'));
-			} catch {
-				bundle = undefined;
+				const raw = readFileSync(location, 'utf8');
+				result = { ok: true, data: JSON.parse(raw) };
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+					result = { ok: false, reason: 'missing' };
+				} else {
+					result = {
+						ok: false,
+						reason: 'invalid',
+						detail: error instanceof Error ? error.message : String(error)
+					};
+				}
 			}
-			bundles.set(file, bundle);
+			bundles.set(file, result);
 		}
-		return bundles.get(file);
+		return bundles.get(file)!;
 	};
 
 	const entries = Object.entries(options.modules).sort(([a], [b]) => a.localeCompare(b));
@@ -146,14 +159,17 @@ export function checkContracts(options: CheckContractsOptions): ContractIssue[] 
 				continue;
 			}
 			const [, file = '', component = ''] = match;
-			const bundle = loadBundle(file);
-			if (bundle === undefined) {
+			const bundleResult = loadBundle(file);
+			if (!bundleResult.ok) {
 				push(
 					'$',
-					`file spec '${file}' tidak ditemukan di ${options.bundledRoot} (jalankan pnpm spec:bundle)`
+					bundleResult.reason === 'missing'
+						? `file spec '${file}' tidak ditemukan di ${options.bundledRoot} (jalankan pnpm spec:bundle)`
+						: `file spec '${file}' tidak valid di ${options.bundledRoot}: ${bundleResult.detail}`
 				);
 				continue;
 			}
+			const bundle = bundleResult.data;
 			const specSchema = (bundle as { components?: { schemas?: Record<string, unknown> } })
 				.components?.schemas?.[component];
 			if (specSchema === undefined) {
@@ -162,10 +178,16 @@ export function checkContracts(options: CheckContractsOptions): ContractIssue[] 
 			}
 
 			let dtoJson: unknown;
+			let dtoInputJson: unknown;
 			try {
 				dtoJson = z.toJSONSchema(value, {
 					target: 'openapi-3.0',
 					io: 'output',
+					unrepresentable: 'throw'
+				});
+				dtoInputJson = z.toJSONSchema(value, {
+					target: 'openapi-3.0',
+					io: 'input',
 					unrepresentable: 'throw'
 				});
 			} catch (error) {
@@ -178,14 +200,31 @@ export function checkContracts(options: CheckContractsOptions): ContractIssue[] 
 
 			const specSide = normalize(specSchema, bundle);
 			const dtoSide = normalize(dtoJson, dtoJson);
+			const dtoInputSide = normalize(dtoInputJson, dtoInputJson);
 			if (specSide.problem) push(specSide.problem.path, `${specSide.problem.message} (spec)`);
 			if (dtoSide.problem) push(dtoSide.problem.path, `${dtoSide.problem.message} (DTO)`);
 			if (!specSide.schema || !dtoSide.schema) continue;
+
+			if (dtoInputSide.schema) {
+				const ioDiffs: { path: string; message: string }[] = [];
+				compare(dtoSide.schema, dtoInputSide.schema, '$', ioDiffs);
+				for (const diff of ioDiffs) {
+					push(diff.path, `${UNSUPPORTED}: .default()/.catch() tidak diperbolehkan (DTO)`);
+				}
+			}
 
 			const found: { path: string; message: string }[] = [];
 			compare(specSide.schema, dtoSide.schema, '$', found);
 			for (const issue of found) push(issue.path, issue.message);
 		}
+	}
+	if (seen.size === 0) {
+		issues.push({
+			dto: '(none)',
+			spec: '-',
+			path: '$',
+			message: 'tidak ada DTO terdaftar di modules'
+		});
 	}
 	return issues;
 }
