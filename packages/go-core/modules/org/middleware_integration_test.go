@@ -25,7 +25,6 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/infrastructure"
-	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/access"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/idgen"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/jwt"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform"
@@ -117,6 +116,8 @@ func TestOrgRegister_MiddlewareSessionRevocationImmediate_Postgres(t *testing.T)
 	require.NoError(t, err)
 	tokens, err := platform.Resolve[*jwt.Manager](app.Services)
 	require.NoError(t, err)
+	invalidator, err := platform.Resolve[domain.AccessInvalidator](app.Services)
+	require.NoError(t, err)
 
 	// Mount a test-only route behind Guard.Auth().
 	app.API.Get("/test-protected", guard.Auth(), func(c fiber.Ctx) error {
@@ -150,51 +151,25 @@ func TestOrgRegister_MiddlewareSessionRevocationImmediate_Postgres(t *testing.T)
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusOK, resp1.StatusCode)
 
-	// Revoke session in DB and invalidate user in cache.
+	// Revoke session in DB without invalidating cache yet -> cached entry still returns 200.
 	revokedAt := time.Now().UTC()
 	reason := domain.RevokeReasonLogout
 	sess.RevokedAt = &revokedAt
 	sess.RevokedReason = &reason
 	require.NoError(t, sessionRepo.Update(ctx, sess))
 
-	// Note: org.Register wired the cache as Invalidator; also verify immediate revocation
-	// with explicit InvalidateUser using a Guard backed by the real Postgres repos.
-	cache := access.NewCache(5 * time.Minute)
-	resolver := access.NewResolver(access.Deps{
-		Sessions:       sessionRepo,
-		Users:          userRepo,
-		Roles:          infrastructure.NewRoleRepository(db),
-		UserRoles:      infrastructure.NewUserRoleRepository(db),
-		Cache:          cache,
-		SessionIdleTTL: 30 * time.Minute,
-	})
-	directGuard := middleware.NewGuard(tokens, resolver)
-
-	directApp := fiber.New()
-	directApp.Get("/test-direct", directGuard.Auth(), func(c fiber.Ctx) error {
-		return c.SendStatus(fiber.StatusOK)
-	})
-
-	// Re-activate session for directApp cache population.
-	sess.RevokedAt = nil
-	sess.RevokedReason = nil
-	require.NoError(t, sessionRepo.Update(ctx, sess))
-
-	req2 := httptest.NewRequest(http.MethodGet, "/test-direct", nil)
+	req2 := httptest.NewRequest(http.MethodGet, "/api/v1/test-protected", nil)
 	req2.Header.Set("Authorization", "Bearer "+tok)
-	resp2, err := directApp.Test(req2)
+	resp2, err := app.HTTP.Test(req2)
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusOK, resp2.StatusCode)
 
-	// Revoke session in DB and call InvalidateUser -> next request must be 401 immediately.
-	sess.RevokedAt = &revokedAt
-	sess.RevokedReason = &reason
-	require.NoError(t, sessionRepo.Update(ctx, sess))
-	cache.InvalidateUser(comp.ID, user.ID)
+	// InvalidateUser through the invalidator wired by org.Register -> next request is 401 immediately.
+	invalidator.InvalidateUser(comp.ID, user.ID)
 
-	req3 := httptest.NewRequest(http.MethodGet, "/test-direct", nil)
+	req3 := httptest.NewRequest(http.MethodGet, "/api/v1/test-protected", nil)
 	req3.Header.Set("Authorization", "Bearer "+tok)
-	resp3, err := directApp.Test(req3)
+	resp3, err := app.HTTP.Test(req3)
 	require.NoError(t, err)
 	assert.Equal(t, fiber.StatusUnauthorized, resp3.StatusCode)
 }

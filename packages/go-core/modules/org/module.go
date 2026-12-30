@@ -70,6 +70,9 @@ func Register(app *platform.App, opts Options) error {
 	if err := platform.Provide[*middleware.Guard](app.Services, guard); err != nil {
 		return fmt.Errorf("org: %w", err)
 	}
+	if err := platform.Provide[domain.AccessInvalidator](app.Services, invalidator); err != nil {
+		return fmt.Errorf("org: %w", err)
+	}
 
 	// Step 5: mount CORS middleware once on the root HTTP app.
 	app.HTTP.Use(middleware.CORS(app.Config.HTTP.AllowedOrigins))

@@ -254,11 +254,16 @@ func TestResolver_GenerationRacePreventsStaleCacheWrite(t *testing.T) {
 
 	subj := middleware.Subject{CompanyID: "comp-1", UserID: "user-1", SessionID: "sess-1"}
 
-	done := make(chan middleware.Access, 1)
+	done := make(chan struct {
+		acc middleware.Access
+		err error
+	}, 1)
 	go func() {
 		acc, err := resolver.Resolve(context.Background(), subj)
-		require.NoError(t, err)
-		done <- acc
+		done <- struct {
+			acc middleware.Access
+			err error
+		}{acc: acc, err: err}
 	}()
 
 	// Wait until the first Resolve has captured generations and is mid-DB-read
@@ -267,8 +272,9 @@ func TestResolver_GenerationRacePreventsStaleCacheWrite(t *testing.T) {
 	cache.InvalidateUser("comp-1", "user-1")
 	close(proceedRead)
 
-	firstAcc := <-done
-	assert.True(t, firstAcc.Has("stale.perm"))
+	res := <-done
+	require.NoError(t, res.err)
+	assert.True(t, res.acc.Has("stale.perm"))
 
 	// Because InvalidateUser happened between generation capture and store,
 	// the stale result must NOT have been cached. Next Resolve must read fresh data.
@@ -277,4 +283,53 @@ func TestResolver_GenerationRacePreventsStaleCacheWrite(t *testing.T) {
 	assert.False(t, secondAcc.Has("stale.perm"))
 	assert.True(t, secondAcc.Has("fresh.perm"))
 	assert.Equal(t, int32(2), dbCalls.Load())
+}
+
+func TestResolver_OwnerPassesAllPermissionsAndSkipsRolePermissionsQuery(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	ownerCode := domain.BuiltinRoleOwner
+
+	resolver := access.NewResolver(access.Deps{
+		SessionIdleTTL: 30 * time.Minute,
+		Now:            func() time.Time { return now },
+		Sessions: fakeSessionRepo{
+			getFn: func(_ context.Context, companyID, id string) (domain.Session, error) {
+				return domain.Session{
+					ID: id, CompanyID: companyID, UserID: "owner-1",
+					LastUsedAt: now, ExpiresAt: now.Add(time.Hour),
+				}, nil
+			},
+		},
+		Users: fakeUserRepo{
+			getFn: func(_ context.Context, companyID, id string) (domain.User, error) {
+				return domain.User{ID: id, CompanyID: companyID, Status: domain.UserStatusActive}, nil
+			},
+		},
+		UserRoles: fakeUserRoleRepo{
+			listFn: func(_ context.Context, _, _, _ string) ([]domain.Role, error) {
+				return []domain.Role{
+					{ID: "role-owner", Code: &ownerCode, Status: domain.RoleStatusActive},
+				}, nil
+			},
+		},
+		Roles: fakeRoleRepo{
+			permsFn: func(_ context.Context, _ []string) ([]string, error) {
+				t.Fatal("GetPermissionsByRoleIDs must not be called when subject is owner")
+				return nil, nil
+			},
+		},
+	})
+
+	acc, err := resolver.Resolve(context.Background(), middleware.Subject{
+		CompanyID: "comp-1",
+		UserID:    "owner-1",
+		SessionID: "sess-1",
+	})
+	require.NoError(t, err)
+	assert.True(t, acc.Active)
+	assert.True(t, acc.IsOwner)
+	assert.True(t, acc.Has("kode.baru.apa.saja"))
+	assert.True(t, acc.Has("org.user.manage"))
 }

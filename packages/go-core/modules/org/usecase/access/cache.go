@@ -88,22 +88,38 @@ func (c *Cache) InvalidateCompany(companyID string) {
 }
 
 func (c *Cache) getWithGenerations(s middleware.Subject) (middleware.Access, bool, uint64, uint64) {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
+	key := subjectKey(s)
+	uk := userKey(s.CompanyID, s.UserID)
 
-	uGen := c.userGen[userKey(s.CompanyID, s.UserID)]
+	c.mu.RLock()
+	uGen := c.userGen[uk]
 	cGen := c.companyGen[s.CompanyID]
 
 	if c.ttl <= 0 {
+		c.mu.RUnlock()
 		return middleware.Access{}, false, uGen, cGen
 	}
 
-	entry, ok := c.entries[subjectKey(s)]
-	if !ok || !c.now().Before(entry.expiresAt) {
-		return middleware.Access{}, false, uGen, cGen
+	entry, ok := c.entries[key]
+	now := c.now()
+	if ok && now.Before(entry.expiresAt) {
+		c.mu.RUnlock()
+		return entry.access, true, uGen, cGen
+	}
+	c.mu.RUnlock()
+
+	if ok {
+		// Evict expired entry under write lock so expired sessions do not accumulate.
+		c.mu.Lock()
+		if cur, exists := c.entries[key]; exists && !c.now().Before(cur.expiresAt) {
+			delete(c.entries, key)
+		}
+		uGen = c.userGen[uk]
+		cGen = c.companyGen[s.CompanyID]
+		c.mu.Unlock()
 	}
 
-	return entry.access, true, uGen, cGen
+	return middleware.Access{}, false, uGen, cGen
 }
 
 func (c *Cache) storeIfCurrent(s middleware.Subject, access middleware.Access, uGenBefore, cGenBefore uint64) {
@@ -122,6 +138,13 @@ func (c *Cache) storeIfCurrent(s middleware.Subject, access middleware.Access, u
 	}
 
 	now := c.now()
+	if len(c.entries) >= 256 {
+		for k, v := range c.entries {
+			if !now.Before(v.expiresAt) {
+				delete(c.entries, k)
+			}
+		}
+	}
 	c.entries[subjectKey(s)] = cacheEntry{
 		companyID: s.CompanyID,
 		userID:    s.UserID,
