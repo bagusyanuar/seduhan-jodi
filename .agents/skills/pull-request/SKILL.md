@@ -8,7 +8,7 @@ description: >-
 
 # Pull Request Workflow
 
-Team rules: `AGENTS.md` ("Working in a Team"). Commits first follow the `conventional-commit` skill. Body template for PRs opened in the browser: `.github/pull_request_template.md`.
+Team rules: `AGENTS.md` ("Working in a Team") and `.agents/team-workflow.md`. Commits first follow the `conventional-commit` skill. Body template for PRs opened in the browser: `.github/pull_request_template.md`.
 
 ## 1. Before Opening
 - If the branch's issue has open blockers (`feature-breakdown` skill, section 5), open the PR only as a draft marked "do not merge before #N".

@@ -8,7 +8,7 @@ description: >-
 
 # Feature Breakdown
 
-Flow: **PRD → user stories → technical design → plan (discussed) → tasks → GitHub issues → implementation plans → PRs**. Team rules: `AGENTS.md` ("Working in a Team"). Issue forms: `.github/ISSUE_TEMPLATE/`. Labels: `.github/labels.yml`. PRs: `pull-request` skill.
+Flow: **PRD → user stories → technical design → plan (discussed) → tasks → GitHub issues → implementation plans → PRs**. Team rules: `AGENTS.md` ("Working in a Team") and `.agents/team-workflow.md`. Issue forms: `.github/ISSUE_TEMPLATE/`. Labels: `.github/labels.yml`. PRs: `pull-request` skill.
 
 Progress lives in GitHub Issues and Projects, never in repo files. The plan is discussed in a document **outside the repo** before anything is published.
 
