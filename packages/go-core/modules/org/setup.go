@@ -14,14 +14,14 @@ import (
 // SetupInput holds the initial company, location, and owner data for RunSetup.
 type SetupInput struct {
 	CompanyName, LocationCode, LocationName string
-	LocationType                            string // "warehouse" di sistem warehouse
+	LocationType                            string // e.g. "warehouse" in the warehouse system
 	OwnerName, OwnerUsername, OwnerEmail    string
 }
 
 // SetupResult holds the created IDs and one-time temporary password from RunSetup.
 type SetupResult struct {
 	CompanyID, LocationID, OwnerID string
-	TemporaryPassword              string // dicetak sekali ke stdout oleh cmd/setup
+	TemporaryPassword              string // printed once to stdout by cmd/setup
 }
 
 // ErrAlreadySetUp is returned when RunSetup is called on a system that already has users.

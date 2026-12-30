@@ -301,6 +301,36 @@ func TestRunSetup_ValidationBeforeAnyWrite(t *testing.T) {
 			want: ErrInvalidInput,
 		},
 		{
+			name: "company name exceeds 150 chars",
+			opts: validOptions,
+			input: func() Input {
+				in := validInput()
+				in.CompanyName = strings.Repeat("a", 151)
+				return in
+			},
+			want: ErrInvalidInput,
+		},
+		{
+			name: "location name exceeds 150 chars",
+			opts: validOptions,
+			input: func() Input {
+				in := validInput()
+				in.LocationName = strings.Repeat("b", 151)
+				return in
+			},
+			want: ErrInvalidInput,
+		},
+		{
+			name: "owner name exceeds 150 chars",
+			opts: validOptions,
+			input: func() Input {
+				in := validInput()
+				in.OwnerName = strings.Repeat("c", 151)
+				return in
+			},
+			want: ErrInvalidInput,
+		},
+		{
 			name: "invalid email",
 			opts: validOptions,
 			input: func() Input {

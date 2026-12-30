@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"gorm.io/gorm"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/migrations"
@@ -28,7 +29,7 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/migrate"
 )
 
-func openIsolatedGormDB(t *testing.T) *gorm.DB {
+func openIsolatedGormDB(t *testing.T, log *zap.Logger) *gorm.DB {
 	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -57,12 +58,16 @@ func openIsolatedGormDB(t *testing.T) *gorm.DB {
 	require.NoError(t, err)
 	u.Path = "/" + dbName
 
+	if log == nil {
+		log = zap.NewNop()
+	}
+
 	db, err := database.Open(ctx, config.DB{
 		URL:             u.String(),
 		MaxOpenConns:    10,
 		MaxIdleConns:    5,
 		ConnMaxLifetime: time.Minute,
-	}, zap.NewNop())
+	}, log)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = database.Close(db) })
 
@@ -92,8 +97,17 @@ func warehouseOptions() org.Options {
 	}
 }
 
+func countTableRows(t *testing.T, ctx context.Context, db *gorm.DB, table string) int64 {
+	t.Helper()
+	var count int64
+	require.NoError(t, db.WithContext(ctx).Raw("SELECT COUNT(*) FROM "+table).Scan(&count).Error)
+	return count
+}
+
 func TestRunSetup_Integration(t *testing.T) {
-	db := openIsolatedGormDB(t)
+	core, logs := observer.New(zap.DebugLevel)
+	obsLog := zap.New(core)
+	db := openIsolatedGormDB(t, obsLog)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
@@ -138,6 +152,17 @@ func TestRunSetup_Integration(t *testing.T) {
 	require.NotNil(t, idn.PasswordHash)
 	require.NoError(t, password.Compare(*idn.PasswordHash, res.TemporaryPassword))
 
+	// Temporary password and its hash must never be logged at any level (including Debug).
+	for _, entry := range logs.All() {
+		assert.NotContains(t, entry.Message, res.TemporaryPassword)
+		assert.NotContains(t, entry.Message, *idn.PasswordHash)
+		for _, field := range entry.Context {
+			rendered := fmt.Sprintf("%v", field)
+			assert.NotContains(t, rendered, res.TemporaryPassword)
+			assert.NotContains(t, rendered, *idn.PasswordHash)
+		}
+	}
+
 	userRoles, err := infrastructure.NewUserRoleRepository(db).ListByUser(ctx, res.CompanyID, res.OwnerID)
 	require.NoError(t, err)
 	require.Len(t, userRoles, 1)
@@ -164,17 +189,25 @@ func TestRunSetup_Integration(t *testing.T) {
 		assert.NotContains(t, *auditRow.After, *idn.PasswordHash)
 	}
 
-	// Second run returns ErrAlreadySetUp and changes nothing
+	// Second run returns ErrAlreadySetUp and changes nothing across all org/audit tables.
+	beforeCompanies := countTableRows(t, ctx, db, "org.companies")
+	beforeUsers := countTableRows(t, ctx, db, "org.users")
+	beforeLocations := countTableRows(t, ctx, db, "org.locations")
+	beforeRoles := countTableRows(t, ctx, db, "org.roles")
+	beforeAudits := countTableRows(t, ctx, db, "platform.audit_logs")
+
 	_, err = org.RunSetup(ctx, db, opts, in)
 	assert.ErrorIs(t, err, org.ErrAlreadySetUp)
 
-	var companyCount int64
-	require.NoError(t, db.WithContext(ctx).Raw("SELECT COUNT(*) FROM org.companies").Scan(&companyCount).Error)
-	assert.Equal(t, int64(1), companyCount)
+	assert.Equal(t, beforeCompanies, countTableRows(t, ctx, db, "org.companies"))
+	assert.Equal(t, beforeUsers, countTableRows(t, ctx, db, "org.users"))
+	assert.Equal(t, beforeLocations, countTableRows(t, ctx, db, "org.locations"))
+	assert.Equal(t, beforeRoles, countTableRows(t, ctx, db, "org.roles"))
+	assert.Equal(t, beforeAudits, countTableRows(t, ctx, db, "platform.audit_logs"))
 }
 
 func TestRunSetup_ConcurrentIntegration(t *testing.T) {
-	db := openIsolatedGormDB(t)
+	db := openIsolatedGormDB(t, nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
@@ -218,22 +251,20 @@ func TestRunSetup_ConcurrentIntegration(t *testing.T) {
 	assert.Equal(t, 1, success)
 	assert.Equal(t, 1, already)
 
-	var companyCount int64
-	require.NoError(t, db.WithContext(ctx).Raw("SELECT COUNT(*) FROM org.companies").Scan(&companyCount).Error)
-	assert.Equal(t, int64(1), companyCount)
+	assert.Equal(t, int64(1), countTableRows(t, ctx, db, "org.companies"))
 }
 
 func TestReconcileBuiltinRoles_Integration(t *testing.T) {
-	db := openIsolatedGormDB(t)
+	db := openIsolatedGormDB(t, nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 
-	// Setup with only owner and admin first
+	// Setup with only owner first
 	initialOpts := org.Options{
-		BuiltinRoles: []string{domain.BuiltinRoleOwner, domain.BuiltinRoleAdmin},
+		BuiltinRoles: []string{domain.BuiltinRoleOwner},
 		LocationType: domain.LocationTypeWarehouse,
 	}
-	_, err := org.RunSetup(ctx, db, initialOpts, org.SetupInput{
+	res, err := org.RunSetup(ctx, db, initialOpts, org.SetupInput{
 		CompanyName:   "Yuli",
 		LocationCode:  "GDG",
 		LocationName:  "Gudang Utama",
@@ -242,10 +273,21 @@ func TestReconcileBuiltinRoles_Integration(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// Reconcile with full warehouse roles -> creates only the 4 missing roles
+	// Reconcile with full warehouse roles -> creates only the 5 missing roles
 	created, err := org.ReconcileBuiltinRoles(ctx, db, warehouseOptions())
 	require.NoError(t, err)
-	assert.Equal(t, []string{"warehouse_staff", "purchasing", "sales_admin", "finance"}, created)
+	assert.Equal(t, []string{domain.BuiltinRoleAdmin, "warehouse_staff", "purchasing", "sales_admin", "finance"}, created)
+
+	// Newly created admin role must receive its default grants from org.builtin_role_permissions
+	roleRepo := infrastructure.NewRoleRepository(db)
+	adminRole, err := roleRepo.GetByCode(ctx, res.CompanyID, domain.BuiltinRoleAdmin)
+	require.NoError(t, err)
+	expectedPerms, err := roleRepo.GetBuiltinRolePermissions(ctx, domain.BuiltinRoleAdmin)
+	require.NoError(t, err)
+	actualPerms, err := roleRepo.GetPermissions(ctx, adminRole.ID)
+	require.NoError(t, err)
+	assert.NotEmpty(t, actualPerms)
+	assert.ElementsMatch(t, expectedPerms, actualPerms)
 
 	// Second reconcile -> no-op
 	created2, err := org.ReconcileBuiltinRoles(ctx, db, warehouseOptions())

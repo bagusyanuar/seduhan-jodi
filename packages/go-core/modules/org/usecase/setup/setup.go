@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/contextutil"
@@ -34,7 +35,8 @@ var (
 )
 
 const (
-	tempPasswordLength = 12
+	maxDisplayNameLength = 150
+	tempPasswordLength   = 12
 	pwUpper            = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 	pwLower            = "abcdefghijkmnopqrstuvwxyz"
 	pwDigits           = "23456789"
@@ -145,6 +147,9 @@ func validateInput(opts Options, in Input) (validatedInput, error) {
 	if companyName == "" {
 		return validatedInput{}, fmt.Errorf("%w: company name is required", ErrInvalidInput)
 	}
+	if utf8.RuneCountInString(companyName) > maxDisplayNameLength {
+		return validatedInput{}, fmt.Errorf("%w: company name must not exceed %d characters", ErrInvalidInput, maxDisplayNameLength)
+	}
 
 	locType := strings.TrimSpace(in.LocationType)
 	if locType == "" {
@@ -163,10 +168,16 @@ func validateInput(opts Options, in Input) (validatedInput, error) {
 	if locName == "" {
 		return validatedInput{}, fmt.Errorf("%w: location name is required", ErrInvalidInput)
 	}
+	if utf8.RuneCountInString(locName) > maxDisplayNameLength {
+		return validatedInput{}, fmt.Errorf("%w: location name must not exceed %d characters", ErrInvalidInput, maxDisplayNameLength)
+	}
 
 	ownerName := strings.TrimSpace(in.OwnerName)
 	if ownerName == "" {
 		return validatedInput{}, fmt.Errorf("%w: owner name is required", ErrInvalidInput)
+	}
+	if utf8.RuneCountInString(ownerName) > maxDisplayNameLength {
+		return validatedInput{}, fmt.Errorf("%w: owner name must not exceed %d characters", ErrInvalidInput, maxDisplayNameLength)
 	}
 
 	ownerUsername := domain.NormalizeUsername(in.OwnerUsername)
