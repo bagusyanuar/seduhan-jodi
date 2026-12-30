@@ -107,6 +107,15 @@ function compare(
 
 const FORBIDDEN_WRAPPER_TYPES = new Set(['default', 'prefault', 'catch']);
 
+function hasZod(value: unknown): boolean {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		'_zod' in value &&
+		typeof (value as { _zod?: unknown })._zod === 'object'
+	);
+}
+
 function findForbiddenWrappers(
 	schema: unknown,
 	at: string,
@@ -121,9 +130,11 @@ function findForbiddenWrappers(
 	if (typeof type === 'string' && FORBIDDEN_WRAPPER_TYPES.has(type)) {
 		out.push({ path: at, message: `${UNSUPPORTED}: .${type}() tidak diperbolehkan (DTO)` });
 	}
-	if (def.innerType !== undefined) findForbiddenWrappers(def.innerType, at, out, seen);
 	if (def.element !== undefined) findForbiddenWrappers(def.element, `${at}[]`, out, seen);
-	if (def.valueType !== undefined) findForbiddenWrappers(def.valueType, at, out, seen);
+	if (def.rest !== undefined) findForbiddenWrappers(def.rest, `${at}[]`, out, seen);
+	if (typeof def.getter === 'function') {
+		findForbiddenWrappers((def.getter as () => unknown)(), at, out, seen);
+	}
 	if (typeof def.shape === 'object' && def.shape !== null) {
 		for (const [key, child] of Object.entries(def.shape as Record<string, unknown>).sort(
 			([a], [b]) => a.localeCompare(b)
@@ -131,11 +142,15 @@ function findForbiddenWrappers(
 			findForbiddenWrappers(child, `${at}.${key}`, out, seen);
 		}
 	}
-	if (Array.isArray(def.options)) {
-		for (const opt of def.options) findForbiddenWrappers(opt, at, out, seen);
-	}
-	if (Array.isArray(def.items)) {
-		for (const item of def.items) findForbiddenWrappers(item, at, out, seen);
+	for (const [key, val] of Object.entries(def)) {
+		if (key === 'element' || key === 'rest' || key === 'getter' || key === 'shape') continue;
+		if (hasZod(val)) {
+			findForbiddenWrappers(val, at, out, seen);
+		} else if (Array.isArray(val)) {
+			for (const entry of val) {
+				if (hasZod(entry)) findForbiddenWrappers(entry, at, out, seen);
+			}
+		}
 	}
 }
 

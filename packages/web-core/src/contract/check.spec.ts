@@ -296,6 +296,26 @@ describe('checkContracts', () => {
 		]);
 	});
 
+	test('Zod .default() and .catch() inside intersection (.and()) are rejected', () => {
+		const { name: _name, count: _count, ...base } = item();
+		expect(
+			messages({
+				itemDto: defineDto(
+					'sample#Item',
+					z.object(base).and(
+						z.object({
+							name: z.string().default('kopi'),
+							count: z.number().int().catch(0)
+						})
+					)
+				)
+			})
+		).toEqual([
+			'itemDto -> sample#Item: $.count: pola belum didukung: .catch() tidak diperbolehkan (DTO)',
+			'itemDto -> sample#Item: $.name: pola belum didukung: .default() tidak diperbolehkan (DTO)'
+		]);
+	});
+
 	test('corrupt spec bundle reports invalid file instead of missing', () => {
 		const dir = mkdtempSync(path.join(os.tmpdir(), 'web-core-corrupt-'));
 		try {
