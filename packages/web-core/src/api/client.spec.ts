@@ -75,11 +75,13 @@ describe('createApiClient & refresh flow', () => {
 		expect(onSessionEnded).not.toHaveBeenCalled();
 	});
 
-	test('first refresh 409 REFRESH_SUPERSEDED waits 250 ms and retries once, then succeeds', async () => {
+	test('first refresh 409 REFRESH_SUPERSEDED waits 250 ms inside the lock and retries once, then succeeds', async () => {
 		vi.useFakeTimers();
+		const locks = createFakeLocks();
+		vi.stubGlobal('navigator', { locks });
 		let refreshAttempt = 0;
 
-		const { client, fake } = setupClient({
+		const { client: clientA, fake: fakeA } = setupClient({
 			'GET /users': (config) => {
 				if (config.headers.get('Authorization') === 'Bearer rotated-token') {
 					return okEnvelope({ ok: true });
@@ -91,16 +93,47 @@ describe('createApiClient & refresh flow', () => {
 				if (refreshAttempt === 1) {
 					return errorEnvelope(409, 'REFRESH_SUPERSEDED');
 				}
-				return okEnvelope({ access_token: 'rotated-token', token_type: 'Bearer', expires_in: 900 });
+				if (refreshAttempt === 2) {
+					return okEnvelope({
+						access_token: 'rotated-token',
+						token_type: 'Bearer',
+						expires_in: 900
+					});
+				}
+				return okEnvelope({ access_token: 'tab-b-token', token_type: 'Bearer', expires_in: 900 });
 			}
 		});
 
-		const promise = client.http.get<{ data: { ok: boolean } }>('/users');
-		await vi.advanceTimersByTimeAsync(250);
-		const res = await promise;
+		const { client: clientB, fake: fakeB } = setupClient({
+			'GET /users': (config) => {
+				if (config.headers.get('Authorization') === 'Bearer tab-b-token') {
+					return okEnvelope({ ok: true });
+				}
+				return errorEnvelope(401, 'UNAUTHENTICATED');
+			},
+			'POST /auth/refresh': () => {
+				refreshAttempt += 1;
+				return okEnvelope({ access_token: 'tab-b-token', token_type: 'Bearer', expires_in: 900 });
+			}
+		});
 
-		expect(res.data.data).toEqual({ ok: true });
-		expect(fake.requests.filter((r) => r.url === '/auth/refresh')).toHaveLength(2);
+		const promiseA = clientA.http.get<{ data: { ok: boolean } }>('/users');
+		await vi.advanceTimersByTimeAsync(0);
+		const promiseB = clientB.http.get<{ data: { ok: boolean } }>('/users');
+
+		// At 249 ms: still waiting inside the lock, no second refresh from A and no refresh from B yet
+		await vi.advanceTimersByTimeAsync(249);
+		expect(fakeA.requests.filter((r) => r.url === '/auth/refresh')).toHaveLength(1);
+		expect(fakeB.requests.filter((r) => r.url === '/auth/refresh')).toHaveLength(0);
+
+		// At 250 ms: A retries inside the lock and succeeds, then releases lock so B refreshes
+		await vi.advanceTimersByTimeAsync(1);
+		const [resA, resB] = await Promise.all([promiseA, promiseB]);
+
+		expect(resA.data.data).toEqual({ ok: true });
+		expect(resB.data.data).toEqual({ ok: true });
+		expect(fakeA.requests.filter((r) => r.url === '/auth/refresh')).toHaveLength(2);
+		expect(fakeB.requests.filter((r) => r.url === '/auth/refresh')).toHaveLength(1);
 	});
 
 	test('409 REFRESH_SUPERSEDED twice calls setAccessToken(null) then onSessionEnded(refresh_superseded) and fails with ConflictError', async () => {
@@ -223,11 +256,12 @@ describe('createApiClient & refresh flow', () => {
 		expect(onPasswordChangeRequired).toHaveBeenCalledTimes(1);
 	});
 
-	test('two clients sharing one fake lock refresh one after the other (multi-tab)', async () => {
+	test('two clients sharing one fake lock serialize refresh with rotated cookie and total two refreshes (multi-tab)', async () => {
 		const locks = createFakeLocks();
 		vi.stubGlobal('navigator', { locks });
 
 		let cookieGeneration = 1;
+		let totalRefreshCalls = 0;
 		let tokenA: string | null = 'old-a';
 		let tokenB: string | null = 'old-b';
 
@@ -241,7 +275,12 @@ describe('createApiClient & refresh flow', () => {
 					return errorEnvelope(401, 'UNAUTHENTICATED');
 				},
 				'POST /auth/refresh': async () => {
-					await Promise.resolve();
+					totalRefreshCalls += 1;
+					const seenGeneration = cookieGeneration;
+					await new Promise((resolve) => setTimeout(resolve, 10));
+					if (seenGeneration !== cookieGeneration) {
+						return errorEnvelope(409, 'REFRESH_SUPERSEDED', 'Token digantikan');
+					}
 					cookieGeneration += 1;
 					return okEnvelope({
 						access_token: `token-gen-${cookieGeneration}`,
@@ -282,8 +321,25 @@ describe('createApiClient & refresh flow', () => {
 		expect(resA.data.data).toEqual({ tab: 'A' });
 		expect(resB.data.data).toEqual({ tab: 'B' });
 		expect(locks.acquireCount).toBe(2);
+		expect(totalRefreshCalls).toBe(2);
 		expect(tokenA).toBe('token-gen-2');
 		expect(tokenB).toBe('token-gen-3');
+	});
+
+	test('direct refresh() catches Web Lock rejection and returns err Result without throwing', async () => {
+		vi.stubGlobal('navigator', {
+			locks: {
+				request: () => Promise.reject(new DOMException('Aborted', 'AbortError'))
+			}
+		});
+
+		const { client } = setupClient({}, null);
+		const res = await client.refresh();
+
+		expect(res.success).toBe(false);
+		if (!res.success) {
+			expect(res.error.code).toBe('CANCELED');
+		}
 	});
 
 	test('without navigator.locks refresh still works', async () => {

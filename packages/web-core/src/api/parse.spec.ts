@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { ResponseShapeError } from '../errors/app-error';
-import { LOCAL_ERROR_MESSAGES } from '../errors/map-api-error';
 import { parseApiResponse, parseApiResponseWithMeta } from './parse';
 
 const userSchema = z.object({
@@ -34,7 +33,7 @@ describe('parseApiResponse', () => {
 		expect(caught).toBeInstanceOf(ResponseShapeError);
 		if (caught instanceof ResponseShapeError) {
 			expect(caught.code).toBe('RESPONSE_SHAPE');
-			expect(caught.message).toContain(LOCAL_ERROR_MESSAGES.RESPONSE_SHAPE);
+			expect(caught.message).toContain('Respons server tidak sesuai. Hubungi admin.');
 			expect(caught.message).toContain('data.secret');
 			expect(caught.message).not.toContain('123456789');
 		}

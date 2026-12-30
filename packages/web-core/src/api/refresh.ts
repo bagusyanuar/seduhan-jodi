@@ -95,6 +95,9 @@ export function createRefreshCoordinator(options: RefreshCoordinatorOptions): {
 				}
 				return outcome;
 			})
+			.catch((error: unknown): RefreshOutcome => {
+				return { ok: false, error: mapApiError(error), sessionEndedReason: null };
+			})
 			.finally(() => {
 				inFlight = null;
 				notifyEndedInCycle = false;

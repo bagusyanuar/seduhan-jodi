@@ -12,7 +12,7 @@ import {
 	UnprocessableError,
 	ValidationError
 } from './app-error';
-import { LOCAL_ERROR_MESSAGES, mapApiError } from './map-api-error';
+import { mapApiError } from './map-api-error';
 
 function makeAxiosError(
 	status: number,
@@ -57,7 +57,7 @@ describe('mapApiError', () => {
 		expect(mapped).toBeInstanceOf(NetworkError);
 		expect(mapped.code).toBe('NETWORK_ERROR');
 		expect(mapped.status).toBeNull();
-		expect(mapped.message).toBe(LOCAL_ERROR_MESSAGES.NETWORK_ERROR);
+		expect(mapped.message).toBe('Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
 	});
 
 	test('maps VALIDATION_ERROR to ValidationError and normalizes fieldErrors', () => {
@@ -144,7 +144,7 @@ describe('mapApiError', () => {
 		);
 		const mapped500 = mapApiError(err500);
 		expect(mapped500).toBeInstanceOf(ServerError);
-		expect(mapped500.message).toBe(LOCAL_ERROR_MESSAGES.SERVER_ERROR);
+		expect(mapped500.message).toBe('Terjadi kesalahan di server. Coba lagi beberapa saat lagi.');
 		if (mapped500 instanceof ServerError) {
 			expect(mapped500.requestId).toBe('req-123');
 		}
@@ -157,7 +157,7 @@ describe('mapApiError', () => {
 		const mapped503 = mapApiError(err503);
 		expect(mapped503).toBeInstanceOf(ServerError);
 		expect(mapped503.code).toBe('NOT_READY');
-		expect(mapped503.message).toBe(LOCAL_ERROR_MESSAGES.SERVER_ERROR);
+		expect(mapped503.message).toBe('Terjadi kesalahan di server. Coba lagi beberapa saat lagi.');
 		if (mapped503 instanceof ServerError) {
 			expect(mapped503.requestId).toBeNull();
 		}
@@ -173,7 +173,7 @@ describe('mapApiError', () => {
 		expect(mapped).toBeInstanceOf(AppError);
 		expect(mapped.code).toBe('RATE_LIMITED');
 		expect(mapped.status).toBe(429);
-		expect(mapped.message).toBe(LOCAL_ERROR_MESSAGES.RATE_LIMITED);
+		expect(mapped.message).toBe('Terlalu banyak permintaan. Coba lagi sebentar lagi.');
 	});
 
 	test('maps 400 and 413 to AppError keeping backend code and message', () => {
@@ -203,11 +203,11 @@ describe('mapApiError', () => {
 		expect(fromString).toBeInstanceOf(AppError);
 		expect(fromString.code).toBe('UNKNOWN_ERROR');
 		expect(fromString.status).toBeNull();
-		expect(fromString.message).toBe(LOCAL_ERROR_MESSAGES.UNKNOWN_ERROR);
+		expect(fromString.message).toBe('Terjadi kesalahan yang tidak terduga. Coba lagi.');
 
 		const fromError = mapApiError(new TypeError('cannot read property'));
 		expect(fromError).toBeInstanceOf(AppError);
 		expect(fromError.code).toBe('UNKNOWN_ERROR');
-		expect(fromError.message).toBe(LOCAL_ERROR_MESSAGES.UNKNOWN_ERROR);
+		expect(fromError.message).toBe('Terjadi kesalahan yang tidak terduga. Coba lagi.');
 	});
 });

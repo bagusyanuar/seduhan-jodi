@@ -10,6 +10,7 @@ export interface FakeResponseSpec {
 	status: number;
 	data?: unknown;
 	headers?: Record<string, string>;
+	delayMs?: number;
 }
 
 export type FakeRouteHandler = (
@@ -89,6 +90,9 @@ export function createFakeAdapter(routes: Record<string, FakeRouteHandler>): Fak
 		routeCounts.set(key, count);
 
 		const spec = await handler(config, count);
+		if (spec.delayMs !== undefined && spec.delayMs > 0) {
+			await new Promise((resolve) => setTimeout(resolve, spec.delayMs));
+		}
 		const response: AxiosResponse = {
 			status: spec.status,
 			statusText: String(spec.status),
