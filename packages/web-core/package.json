@@ -1,0 +1,27 @@
+{
+	"name": "@seduhan/web-core",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./testing": "./src/testing/index.ts",
+		"./contract": "./src/contract/node.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit",
+		"lint": "eslint .",
+		"test": "vitest run --project server",
+		"contract": "vitest run --project contract"
+	},
+	"dependencies": {
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@seduhan/config": "workspace:*",
+		"@types/node": "22.20.8",
+		"eslint": "10.17.0",
+		"typescript": "6.0.3",
+		"vite": "8.4.6",
+		"vitest": "5.1.2"
+	}
+}

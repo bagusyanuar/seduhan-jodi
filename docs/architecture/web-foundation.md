@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.18 |
+| **Versi** | 0.19 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -51,6 +51,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.16 | 2026-12-30 | Developer warehouse | Temuan #86: snippet pemicu `DropdownMenu` (`trigger`) dan `Tooltip` (`children`) menerima `{ props }` yang di-spread ke elemen fokus milik pemanggil (biasanya `Button`), supaya tidak ada tombol di dalam tombol; `Combobox` membuka daftar saat ada input (paste, autofill), bukan hanya saat tombol ditekan; `ConfirmDialog` memakai role `dialog` karena dibangun di atas `Dialog`, menahan tombol tutup, Escape, dan klik luar selama `onConfirm` berjalan, dan tetap terbuka bila `onConfirm` ditolak; `Dialog` punya `closeDisabled` dan tidak tertutup oleh klik di toast; teks `Combobox` mengikuti `value` (kembali ke label terpilih saat daftar ditutup, ikut `value` dari luar, `allowDeselect` mati, teks kosong langsung mengosongkan field yang tidak `required`) dan status memuat atau kosong diumumkan lewat live region; toast punya tombol tutup, `toast.dismiss` dan `toast.clear`, region `Notifikasi` yang juga live region, dan berhenti menghitung saat pointer atau fokus ada di toast; `ConfirmDialog`, `DropdownMenu`, dan `Tooltip` meneruskan `class` dan atribut lain ke panelnya; teks bawaan baru lewat `labels` (bagian 6.3) |
 | 0.17 | 2026-12-30 | Developer warehouse | Kontras fill status (temuan test a11y #86): `<tone>-fg` putih di atas `<tone>-solid` di bawah 4.5:1 untuk success terang (3.27:1) dan danger, success, info gelap (3.82, 2.25, 3.71). `danger-solid` gelap red.600, `success-solid` green.700 di kedua mode, `info-solid` gelap blue.600; build sekarang memeriksa `<tone>-fg` terhadap `<tone>-solid` (bagian 5.3, 5.7) |
 | 0.18 | 2026-12-30 | Developer warehouse | Temuan #89: `createDataTable` menerima `data`, `rowCount`, dan slice `state` sebagai getter beserta updater `on*Change`; clamp halaman dilewati selama tabel manual belum punya `rowCount`; meta kolom `align` dan `numeric` (`DataTableColumnMeta`) dibaca `DataTable` untuk head dan sel; `DataTableColumnHeader` memasang tombol urut dan `aria-sort` dipasang `DataTable` di `<th>`; saat `isFetching` hanya body yang redup (header muted di bawah `opacity-60` gagal kontras); `DataTablePageSize` kembali ke halaman 1 lewat updater pemanggil; tipe `ColumnDef<TData, TValue>` sudah terikat ke feature set; `@tanstack/svelte-store` (state tabel dalam runes) ikut `optimizeDeps.exclude` (bagian 6.4, 9.1) |
+| 0.19 | 2026-12-30 | Developer warehouse | Perbaikan review PR #126: tambah `scripts/bundle-spec.mjs` ke path filter CI (bagian 11), dan lengkapi daftar pola tidak didukung di contract check (kunci JSON Schema tidak dikenal, properti `allOf` bentrok, `$ref` rekursif, `type` array, tuple Zod, `nullable` di samping `$ref`, `.default()`/`.prefault()`/`.catch()` di DTO; bagian 8.4) |
 
 ---
 
@@ -764,7 +765,7 @@ Schema Zod diubah dengan `z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'o
 | Tanpa tipe (`details` di `Error`) | Hanya cocok dengan `z.unknown()` |
 | Objek bebas (`type: object` tanpa properties) | Hanya cocok dengan `z.record(z.string(), z.unknown())` |
 | Diabaikan | `pattern`, `minimum`, `maximum`, `minLength`, `maxLength`, `default`, `description`, `example` (aturan validasi form ada di schema form, bukan DTO) |
-| Tidak didukung | `oneOf`, `anyOf` di spec, `discriminator`, `additionalProperties` bertipe, union di Zod selain `nullable`, transform di Zod (pengecualian dari `z.toJSONSchema` ditangkap dan dilaporkan sebagai issue DTO itu). Menghasilkan issue "pola belum didukung", tidak pernah lolos diam-diam |
+| Tidak didukung | `oneOf`, `anyOf` di spec, `discriminator`, `additionalProperties` bertipe, union di Zod selain `nullable`, kunci JSON Schema yang tidak dikenal, properti `allOf` yang bentrok, `$ref` rekursif, `type` berupa array, tuple Zod, `nullable` di samping `$ref` (pakai `allOf`), `.default()`/`.catch()` di DTO, transform di Zod (pengecualian dari `z.toJSONSchema()` ditangkap dan dilaporkan sebagai issue DTO itu). Menghasilkan issue "pola belum didukung", tidak pernah lolos diam-diam |
 
 Pesan issue: `<dto> -> <spec>: <path>: <pesan>`, contoh `userListItemDto -> org/users#UserListItem: $.roles[].code: ada di spec, tidak ada di DTO`. DTO yang referensinya tidak ditemukan juga issue.
 
@@ -868,7 +869,7 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 6. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
 7. `pnpm turbo run e2e` (#90).
 
-Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
+Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
 
 ## 12. Pemetaan ke Task
 
