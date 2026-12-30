@@ -9,6 +9,7 @@ replace github.com/bagusyanuar/seduhan-jodi/packages/go-core => ../../packages/g
 require (
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/zap v1.28.0
+	gorm.io/gorm v1.31.2
 )
 
 require (
@@ -46,5 +47,4 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	gorm.io/driver/postgres v1.6.3 // indirect
-	gorm.io/gorm v1.31.2 // indirect
 )
