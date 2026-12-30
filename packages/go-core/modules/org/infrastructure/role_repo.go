@@ -304,7 +304,7 @@ func NewUserRoleRepository(db *gorm.DB) domain.UserRoleRepository {
 func (r *userRoleRepository) ListByUser(ctx context.Context, companyID, userID string) ([]domain.Role, error) {
 	var models []roleModel
 	err := dbWithContext(ctx, r.db).
-		Table("org.roles r").
+		Table("org.roles AS r").
 		Select("r.*").
 		Joins("JOIN org.user_roles ur ON ur.role_id = r.id").
 		Where("ur.company_id = ? AND ur.user_id = ?", companyID, userID).
@@ -343,7 +343,7 @@ func (r *userRoleRepository) ListByUsers(ctx context.Context, companyID string, 
 	}
 	var rows []row
 	err := dbWithContext(ctx, r.db).
-		Table("org.roles r").
+		Table("org.roles AS r").
 		Select("ur.user_id AS ur_user_id, r.id, r.company_id, r.code, r.name, r.description, r.is_system, r.status, r.version, r.created_at, r.updated_at, r.created_by, r.updated_by").
 		Joins("JOIN org.user_roles ur ON ur.role_id = r.id").
 		Where("ur.company_id = ? AND ur.user_id IN ?", companyID, userIDs).

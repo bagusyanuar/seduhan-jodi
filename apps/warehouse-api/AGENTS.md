@@ -12,6 +12,7 @@ set -a; source .env; set +a   # load into the current shell (repeat in each new 
 
 go run ./cmd/migrate up       # run migrations
 go run ./cmd/migrate status   # check migration status
+go run ./cmd/setup --company-name Yuli --location-code GDG --location-name "Gudang Utama" --owner-name Owner --owner-username owner  # initial system setup (or --reconcile)
 go run ./cmd/api              # HTTP API on HTTP_ADDR (default :8080)
 go run ./cmd/worker           # outbox relay + eventbus consumers
 ```
