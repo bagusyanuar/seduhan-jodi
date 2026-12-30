@@ -13,6 +13,7 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/audit"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/config"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/middleware"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/outbox"
 )
 
@@ -27,7 +28,7 @@ type Deps struct {
 	Tokens         *jwt.Manager
 	Invalidator    domain.AccessInvalidator
 	Limiter        limiter.RateLimiter
-	// Guard *middleware.Guard (added in #70)
+	Guard          *middleware.Guard
 
 	Companies     domain.CompanyRepository
 	Locations     domain.LocationRepository

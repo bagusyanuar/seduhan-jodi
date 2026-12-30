@@ -250,6 +250,20 @@ func (r *roleRepository) GetPermissions(ctx context.Context, roleID string) ([]s
 	return codes, err
 }
 
+func (r *roleRepository) GetPermissionsByRoleIDs(ctx context.Context, roleIDs []string) ([]string, error) {
+	if len(roleIDs) == 0 {
+		return nil, nil
+	}
+	var codes []string
+	err := dbWithContext(ctx, r.db).
+		Model(&rolePermissionModel{}).
+		Distinct("permission_code").
+		Where("role_id IN ?", roleIDs).
+		Order("permission_code ASC").
+		Pluck("permission_code", &codes).Error
+	return codes, err
+}
+
 func (r *roleRepository) ReplacePermissions(ctx context.Context, roleID string, codes []string) error {
 	db := dbWithContext(ctx, r.db)
 	if err := db.Where("role_id = ?", roleID).Delete(&rolePermissionModel{}).Error; err != nil {
@@ -311,6 +325,30 @@ func (r *userRoleRepository) ListByUser(ctx context.Context, companyID, userID s
 		Order("r.name ASC").
 		Find(&models).Error
 	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.Role, 0, len(models))
+	for _, m := range models {
+		out = append(out, m.toDomain())
+	}
+	return out, nil
+}
+
+func (r *userRoleRepository) ListActiveBySubject(ctx context.Context, companyID, userID, outletID string) ([]domain.Role, error) {
+	q := dbWithContext(ctx, r.db).
+		Table("org.roles AS r").
+		Select("r.*").
+		Joins("JOIN org.user_roles ur ON ur.role_id = r.id").
+		Where("ur.company_id = ? AND ur.user_id = ? AND r.company_id = ? AND r.status = ?", companyID, userID, companyID, domain.RoleStatusActive)
+
+	if outletID == "" {
+		q = q.Where("ur.outlet_id IS NULL")
+	} else {
+		q = q.Where("(ur.outlet_id IS NULL OR ur.outlet_id = ?)", outletID)
+	}
+
+	var models []roleModel
+	if err := q.Order("r.name ASC").Find(&models).Error; err != nil {
 		return nil, err
 	}
 	out := make([]domain.Role, 0, len(models))
