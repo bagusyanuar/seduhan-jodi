@@ -134,8 +134,8 @@ func (r *userRepository) List(ctx context.Context, companyID string, filter doma
 		q = q.Where("status = ?", filter.Status)
 	}
 	if filter.Search != "" {
-		like := "%" + domain.NormalizeIdentifier(filter.Search) + "%"
-		q = q.Where("(lower(name) LIKE ? OR username LIKE ? OR COALESCE(email, '') LIKE ?)", like, like, like)
+		like := "%" + escapeLike(domain.NormalizeIdentifier(filter.Search)) + "%"
+		q = q.Where(`(lower(name) LIKE ? ESCAPE '\' OR username LIKE ? ESCAPE '\' OR COALESCE(email, '') LIKE ? ESCAPE '\')`, like, like, like)
 	}
 
 	var total int64

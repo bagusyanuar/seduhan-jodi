@@ -184,8 +184,8 @@ func (r *roleRepository) List(ctx context.Context, companyID string, filter doma
 		q = q.Where("status = ?", filter.Status)
 	}
 	if filter.Search != "" {
-		like := "%" + domain.NormalizeIdentifier(filter.Search) + "%"
-		q = q.Where("lower(name) LIKE ?", like)
+		like := "%" + escapeLike(domain.NormalizeIdentifier(filter.Search)) + "%"
+		q = q.Where(`lower(name) LIKE ? ESCAPE '\'`, like)
 	}
 
 	var total int64
@@ -327,13 +327,24 @@ func (r *userRoleRepository) ListByUsers(ctx context.Context, companyID string, 
 	}
 
 	type row struct {
-		UserID string `gorm:"column:ur_user_id"`
-		roleModel
+		UserID      string     `gorm:"column:ur_user_id"`
+		ID          string     `gorm:"column:id"`
+		CompanyID   string     `gorm:"column:company_id"`
+		Code        *string    `gorm:"column:code"`
+		Name        string     `gorm:"column:name"`
+		Description *string    `gorm:"column:description"`
+		IsSystem    bool       `gorm:"column:is_system"`
+		Status      string     `gorm:"column:status"`
+		Version     int        `gorm:"column:version"`
+		CreatedAt   time.Time  `gorm:"column:created_at"`
+		UpdatedAt   time.Time  `gorm:"column:updated_at"`
+		CreatedBy   *string    `gorm:"column:created_by"`
+		UpdatedBy   *string    `gorm:"column:updated_by"`
 	}
 	var rows []row
 	err := dbWithContext(ctx, r.db).
 		Table("org.roles r").
-		Select("ur.user_id AS ur_user_id, r.*").
+		Select("ur.user_id AS ur_user_id, r.id, r.company_id, r.code, r.name, r.description, r.is_system, r.status, r.version, r.created_at, r.updated_at, r.created_by, r.updated_by").
 		Joins("JOIN org.user_roles ur ON ur.role_id = r.id").
 		Where("ur.company_id = ? AND ur.user_id IN ?", companyID, userIDs).
 		Order("r.name ASC").
@@ -342,7 +353,20 @@ func (r *userRoleRepository) ListByUsers(ctx context.Context, companyID string, 
 		return nil, err
 	}
 	for _, rw := range rows {
-		result[rw.UserID] = append(result[rw.UserID], rw.toDomain())
+		result[rw.UserID] = append(result[rw.UserID], domain.Role{
+			ID:          rw.ID,
+			CompanyID:   rw.CompanyID,
+			Code:        rw.Code,
+			Name:        rw.Name,
+			Description: rw.Description,
+			IsSystem:    rw.IsSystem,
+			Status:      rw.Status,
+			Version:     rw.Version,
+			CreatedAt:   rw.CreatedAt,
+			UpdatedAt:   rw.UpdatedAt,
+			CreatedBy:   rw.CreatedBy,
+			UpdatedBy:   rw.UpdatedBy,
+		})
 	}
 	return result, nil
 }

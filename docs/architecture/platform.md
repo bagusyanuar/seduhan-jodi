@@ -22,7 +22,7 @@
 | 0.5 | 2026-12-27 | Developer warehouse | Bagian 10: `go.mod` aplikasi sistem memuat `require` go-core `v0.0.0` dan `replace` ke `../../packages/go-core`, supaya bisa di-build tanpa `go.work` (PR #57) |
 | 0.6 | 2026-12-27 | Developer warehouse | Bagian 3: `.env.example` per aplikasi sistem untuk development lokal; aplikasi tetap hanya membaca environment proses |
 | 0.7 | 2026-12-27 | Developer warehouse | Bagian 3: `DATABASE_URL` divalidasi saat start, DSN key-value ditolak, password kuat lewat percent-encoding, `@` setelah host wajib `%40` (PR #61) |
-| 0.8 | 2026-12-30 | Developer warehouse | Bagian 3, 9.1, 9.2: tambah `Config.Auth`, `HTTP.AllowedOrigins`, `HTTP.TrustedProxies`, dan field `Services` di `App` dan `Worker` (#67) |
+| 0.8 | 2026-12-30 | Developer warehouse | Bagian 2, 3, 9.1, 9.2: tambah `platform/services.go`, `platform/authkeys/`, `platform/middleware/`, `migrations/org/`, `Config.Auth`, `HTTP.AllowedOrigins`, `HTTP.TrustedProxies` (perilaku proxy tepercaya di `NewApp`), dan field `Services` di `App` dan `Worker` (#67) |
 
 ---
 
@@ -41,7 +41,10 @@ packages/go-core/
 ├── platform/
 │   ├── app.go               # platform.App: proses HTTP (bagian 9)
 │   ├── worker.go            # platform.Worker: proses background (bagian 9)
+│   ├── services.go          # registry layanan bertipe (App.Services, Worker.Services)
 │   ├── config/              # pemuatan konfigurasi dari environment (bagian 3)
+│   ├── authkeys/            # memuat file kunci RSA menjadi *jwt.Manager
+│   ├── middleware/          # CORS, RequireOrigin, tipe Subject/Access/AccessResolver
 │   ├── database/            # koneksi PostgreSQL (bagian 4)
 │   ├── migrate/             # runner migration per modul (bagian 4)
 │   ├── outbox/              # Event, Publisher, Relay (bagian 5)
@@ -50,7 +53,8 @@ packages/go-core/
 │   └── docnumber/           # nomor dokumen otomatis (bagian 8)
 └── migrations/
     ├── embed.go             # package migrations: FS embed.FS berisi semua folder modul
-    └── platform/            # migration tabel milik platform
+    ├── platform/            # migration tabel milik platform
+    └── org/                 # migration schema org (tabel, index, seed permission & role bawaan)
 ```
 
 Aturan import (dijaga `depguard`, rule `go-architecture.md`):
@@ -502,6 +506,8 @@ type App struct {
 
 // NewApp membangun App dari dependensi yang sudah dibuka. Middleware global yang dipasang:
 // Recovery, request ID (contextutil.SetRequestID, header X-Request-ID), dan request logger.
+// Bila HTTP_TRUSTED_PROXIES terisi, NewApp mengaktifkan TrustProxy + EnableIPValidation
+// (header X-Forwarded-For hanya dipercaya dari proxy tersebut).
 // Error handler Fiber memetakan error ke envelope pkg/response.
 func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App
 

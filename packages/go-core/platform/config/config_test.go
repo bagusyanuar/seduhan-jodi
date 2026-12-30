@@ -410,6 +410,13 @@ func TestLoadFrom_AuthAndHTTPValidation(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, cfg.Auth.CookieSecure)
 
+	// HTTP_ALLOWED_ORIGINS scheme and host are normalized to lowercase
+	cfgNorm, err := config.LoadFrom(mapLookup(base(map[string]string{
+		"HTTP_ALLOWED_ORIGINS": "HTTPS://App.Example.ID:5173",
+	})))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"https://app.example.id:5173"}, cfgNorm.HTTP.AllowedOrigins)
+
 	cases := []struct {
 		name    string
 		env     map[string]string

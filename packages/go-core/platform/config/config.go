@@ -353,20 +353,29 @@ func parseAllowedOrigins(lookup func(string) (string, bool), appEnv string, errs
 		*errs = append(*errs, errors.New("config: HTTP_ALLOWED_ORIGINS is required outside development"))
 		return nil
 	}
+	normalized := make([]string, 0, len(origins))
 	for _, origin := range origins {
-		if err := validateOrigin(origin); err != nil {
+		norm, err := normalizeOrigin(origin)
+		if err != nil {
 			*errs = append(*errs, err)
+			continue
 		}
+		normalized = append(normalized, norm)
 	}
-	return origins
+	return normalized
 }
 
-func validateOrigin(raw string) error {
+func normalizeOrigin(raw string) (string, error) {
 	u, err := url.Parse(raw)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-		return fmt.Errorf("config: HTTP_ALLOWED_ORIGINS: invalid origin %q (expected scheme://host[:port] without path)", raw)
+	if err != nil {
+		return "", fmt.Errorf("config: HTTP_ALLOWED_ORIGINS: invalid origin %q (expected scheme://host[:port] without path)", raw)
 	}
-	return nil
+	u.Scheme = strings.ToLower(u.Scheme)
+	u.Host = strings.ToLower(u.Host)
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("config: HTTP_ALLOWED_ORIGINS: invalid origin %q (expected scheme://host[:port] without path)", raw)
+	}
+	return u.String(), nil
 }
 
 func parseTrustedProxies(lookup func(string) (string, bool), errs *[]error) []string {

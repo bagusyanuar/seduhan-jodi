@@ -3,7 +3,10 @@ package migrations_test
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -13,6 +16,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/migrations"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/idgen"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/migrate"
 )
 
@@ -24,19 +28,47 @@ func TestModule_Org(t *testing.T) {
 	assert.NotNil(t, mod.FS)
 }
 
-func TestOrgMigration_UpAndDown(t *testing.T) {
+func openIsolatedTestDB(t *testing.T) *sql.DB {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("TEST_DATABASE_URL is not set")
 	}
 
-	db, err := sql.Open("pgx", dsn)
+	adminDB, err := sql.Open("pgx", dsn)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
 
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	require.NoError(t, db.PingContext(ctx))
+	require.NoError(t, adminDB.PingContext(ctx))
+
+	dbName := "test_org_mig_" + strings.ReplaceAll(idgen.New(), "-", "")
+	_, err = adminDB.ExecContext(ctx, fmt.Sprintf("CREATE DATABASE %s", dbName))
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		cleanCtx, cleanCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cleanCancel()
+		_, _ = adminDB.ExecContext(cleanCtx, fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", dbName))
+		_ = adminDB.Close()
+	})
+
+	u, err := url.Parse(dsn)
+	require.NoError(t, err)
+	u.Path = "/" + dbName
+
+	testDB, err := sql.Open("pgx", u.String())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = testDB.Close() })
+	require.NoError(t, testDB.PingContext(ctx))
+	return testDB
+}
+
+func TestOrgMigration_UpAndDown(t *testing.T) {
+	db := openIsolatedTestDB(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
 
 	runner, err := migrate.New(db, []migrate.Module{
 		migrations.Module("platform"),
@@ -62,7 +94,4 @@ func TestOrgMigration_UpAndDown(t *testing.T) {
 	var schemaExists bool
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = 'org')").Scan(&schemaExists))
 	assert.False(t, schemaExists)
-
-	// Restore org schema so other tests in the suite can rely on it if needed.
-	require.NoError(t, runner.Up(ctx))
 }

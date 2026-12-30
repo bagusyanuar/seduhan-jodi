@@ -12,6 +12,8 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/config"
 )
 
+const minRSAKeyBits = 2048
+
 // Load reads AUTH_JWT_PRIVATE_KEY_FILE and any previous public keys, then constructs a
 // jwt.Manager with issuer and audience set to appName. Returned errors never include file contents.
 func Load(cfg config.Auth, appName string) (*jwt.Manager, error) {
@@ -28,6 +30,9 @@ func Load(cfg config.Auth, appName string) (*jwt.Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("authkeys: invalid PEM in AUTH_JWT_PRIVATE_KEY_FILE (%s): %w", cfg.PrivateKeyFile, err)
 	}
+	if privKey.N.BitLen() < minRSAKeyBits {
+		return nil, fmt.Errorf("authkeys: AUTH_JWT_PRIVATE_KEY_FILE (%s) must be at least %d bits, got %d", cfg.PrivateKeyFile, minRSAKeyBits, privKey.N.BitLen())
+	}
 
 	prevKeys := make([]*rsa.PublicKey, 0, len(cfg.PreviousPublicKeyFiles))
 	for _, path := range cfg.PreviousPublicKeyFiles {
@@ -42,6 +47,9 @@ func Load(cfg config.Auth, appName string) (*jwt.Manager, error) {
 		pubKey, err := jwt.ParsePublicKeyFromPEM(pubPEM)
 		if err != nil {
 			return nil, fmt.Errorf("authkeys: invalid PEM in AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES entry (%s): %w", trimmed, err)
+		}
+		if pubKey.N.BitLen() < minRSAKeyBits {
+			return nil, fmt.Errorf("authkeys: AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES entry (%s) must be at least %d bits, got %d", trimmed, minRSAKeyBits, pubKey.N.BitLen())
 		}
 		prevKeys = append(prevKeys, pubKey)
 	}

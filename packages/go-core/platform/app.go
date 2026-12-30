@@ -58,6 +58,7 @@ func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App {
 	if len(cfg.HTTP.TrustedProxies) > 0 {
 		fiberCfg.TrustProxy = true
 		fiberCfg.ProxyHeader = fiber.HeaderXForwardedFor
+		fiberCfg.EnableIPValidation = true
 		fiberCfg.TrustProxyConfig = fiber.TrustProxyConfig{
 			Proxies: cfg.HTTP.TrustedProxies,
 		}

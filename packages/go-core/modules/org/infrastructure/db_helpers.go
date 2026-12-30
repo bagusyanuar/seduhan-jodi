@@ -4,6 +4,7 @@ package infrastructure
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
@@ -11,6 +12,12 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 )
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func escapeLike(s string) string {
+	return likeEscaper.Replace(s)
+}
 
 func dbWithContext(ctx context.Context, db *gorm.DB) *gorm.DB {
 	return trx.GetDB(ctx, db).WithContext(ctx)

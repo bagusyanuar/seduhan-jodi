@@ -103,3 +103,37 @@ func TestLoad_MissingAndInvalidKeys(t *testing.T) {
 	assert.Contains(t, err.Error(), "AUTH_JWT_PRIVATE_KEY_FILE")
 	assert.NotContains(t, err.Error(), secretMarker)
 }
+
+func TestLoad_RejectsWeakRSAKeys(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	weakPriv, err := jwt.GenerateRSAKeyPair(1024)
+	require.NoError(t, err)
+
+	weakPrivPath := filepath.Join(dir, "weak-priv.pem")
+	require.NoError(t, os.WriteFile(weakPrivPath, pem.EncodeToMemory(&pem.Block{
+		Type:  "RSA PRIVATE KEY",
+		Bytes: x509.MarshalPKCS1PrivateKey(weakPriv),
+	}), 0o600))
+
+	_, err = authkeys.Load(config.Auth{PrivateKeyFile: weakPrivPath}, "warehouse-api")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "AUTH_JWT_PRIVATE_KEY_FILE")
+
+	strongPrivPath, _ := writePrivateKeyPEM(t, dir, "strong-priv.pem")
+	weakPubDER, err := x509.MarshalPKIXPublicKey(&weakPriv.PublicKey)
+	require.NoError(t, err)
+	weakPubPath := filepath.Join(dir, "weak-pub.pem")
+	require.NoError(t, os.WriteFile(weakPubPath, pem.EncodeToMemory(&pem.Block{
+		Type:  "PUBLIC KEY",
+		Bytes: weakPubDER,
+	}), 0o600))
+
+	_, err = authkeys.Load(config.Auth{
+		PrivateKeyFile:         strongPrivPath,
+		PreviousPublicKeyFiles: []string{weakPubPath},
+	}, "warehouse-api")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES")
+}
