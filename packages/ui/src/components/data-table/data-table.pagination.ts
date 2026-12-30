@@ -1,3 +1,6 @@
+import type { RowData } from '@tanstack/svelte-table';
+import type { DataTableInstance } from './data-table.features.svelte';
+
 export type PageRangeItem = number | 'ellipsis';
 
 export interface PageRangeOptions {
@@ -59,4 +62,18 @@ export function buildPageRange(
 		...afterSiblings,
 		...endPages
 	];
+}
+
+/**
+ * Number of pages, at least 1, or `undefined` while a manual table has no `rowCount` (nor
+ * `pageCount`) yet. Without this check TanStack counts the rows of the current page and reports
+ * one page.
+ */
+export function getKnownPageCount<TData extends RowData>(
+	table: DataTableInstance<TData>
+): number | undefined {
+	const { manualPagination, rowCount, pageCount } = table.options;
+	if (manualPagination && rowCount === undefined && (pageCount ?? -1) === -1) return undefined;
+	const count = table.getPageCount();
+	return Number.isFinite(count) && count >= 0 ? Math.max(count, 1) : undefined;
 }

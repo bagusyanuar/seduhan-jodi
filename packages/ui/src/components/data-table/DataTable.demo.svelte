@@ -58,7 +58,9 @@
 		isFetching = false,
 		stickyHeader = true,
 		emptyLabel,
-		frozenPagination = false
+		frozenPagination = false,
+		unknownRowCount = false,
+		initialPageIndex = 0
 	}: {
 		totalRows?: number;
 		pageSize?: number;
@@ -68,6 +70,10 @@
 		emptyLabel?: string;
 		/** Ignores pagination updates, to prove the table keeps no pagination state of its own. */
 		frozenPagination?: boolean;
+		/** With `manual`, leaves `rowCount` undefined, as while the first fetch runs. */
+		unknownRowCount?: boolean;
+		/** Starting page, as when a page opens from a URL. */
+		initialPageIndex?: number;
 	} = $props();
 
 	let override = $state<DemoItem[] | null>(null);
@@ -75,7 +81,7 @@
 
 	let sorting = $state<SortingState>([]);
 	// svelte-ignore state_referenced_locally
-	let pagination = $state<PaginationState>({ pageIndex: 0, pageSize });
+	let pagination = $state<PaginationState>({ pageIndex: initialPageIndex, pageSize });
 
 	function compare(a: DemoItem, b: DemoItem): number {
 		for (const sort of sorting) {
@@ -118,7 +124,7 @@
 			return pageRows;
 		},
 		get rowCount() {
-			return manual ? items.length : undefined;
+			return manual && !unknownRowCount ? items.length : undefined;
 		},
 		get manualPagination() {
 			return manual;

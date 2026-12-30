@@ -126,6 +126,18 @@ describe('DataTablePagination', () => {
 		await pageButton(screen, 23).click();
 		await expect.element(screen.getByRole('button', { name: 'Halaman berikutnya' })).toBeDisabled();
 	});
+
+	it('shows only the current page while a manual table has no row count', async () => {
+		const screen = await render(DataTableDemo, {
+			manual: true,
+			unknownRowCount: true,
+			totalRows: 45,
+			initialPageIndex: 2
+		});
+		await expect.element(screen.getByRole('navigation')).toMatchTextContent(/^Halaman 3$/);
+		await expect.element(screen.getByTestId('state')).toMatchTextContent(/halaman 2,/);
+		expect(screen.getByRole('button', { name: /^Halaman \d+$/ }).elements()).toHaveLength(0);
+	});
 });
 
 describe('DataTablePageSize', () => {

@@ -5,7 +5,7 @@ import type { DataTableColumn, DataTableInstance } from './data-table.features.s
 /** `class` goes to the scroll container (outer layout, for example a max height); the rest to `<table>`. */
 export type DataTableProps<TData extends RowData> = Omit<HTMLTableAttributes, 'children'> & {
 	table: DataTableInstance<TData>;
-	/** Dims the table and sets `aria-busy` while a refetch runs; the rows stay readable. */
+	/** Dims the body and sets `aria-busy` while a refetch runs; the rows stay readable. */
 	isFetching?: boolean;
 	labels?: { empty?: string };
 	/** Keeps the header visible while the container scrolls. Default true. */

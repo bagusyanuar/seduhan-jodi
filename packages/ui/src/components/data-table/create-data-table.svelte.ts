@@ -15,6 +15,7 @@ import {
 	type DataTableFeatures,
 	type DataTableInstance
 } from './data-table.features.svelte';
+import { getKnownPageCount } from './data-table.pagination';
 
 /**
  * Options of `createDataTable` (docs/architecture/web-foundation.md section 6.4). Pass `data`,
@@ -43,15 +44,6 @@ export interface CreateDataTableOptions<TData extends RowData> {
 	readonly getRowId?: (row: TData, index: number) => string;
 }
 
-/** Index of the last page, or `undefined` while the page count is not known yet. */
-function lastPageIndex<TData extends RowData>(table: DataTableInstance<TData>): number | undefined {
-	const { manualPagination, rowCount, pageCount } = table.options;
-	if (manualPagination && rowCount === undefined && (pageCount ?? -1) === -1) return undefined;
-	const count = table.getPageCount();
-	if (!Number.isFinite(count) || count < 0) return undefined;
-	return Math.max(0, count - 1);
-}
-
 /**
  * Builds a table on the app feature set with auto-reset off (`tanstack-svelte` skill section 3).
  * It creates effects, so call it only during component initialisation (`effect_orphan`), never
@@ -78,8 +70,8 @@ export function createDataTable<TData extends RowData>(
 	// when the data shrinks below the current page, move to the last page that still exists.
 	$effect(() => {
 		const pageIndex = table.atoms.pagination.get().pageIndex;
-		const last = lastPageIndex(table);
-		if (last !== undefined && pageIndex > last) table.setPageIndex(last);
+		const total = getKnownPageCount(table);
+		if (total !== undefined && pageIndex > total - 1) table.setPageIndex(total - 1);
 	});
 
 	return table;

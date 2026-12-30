@@ -8,7 +8,7 @@
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { cn } from '../../utils/cn';
 	import { Button } from '../button';
-	import { buildPageRange } from './data-table.pagination';
+	import { buildPageRange, getKnownPageCount } from './data-table.pagination';
 	import type { DataTablePaginationProps } from './data-table.types';
 
 	let { table, labels, class: className, ...rest }: DataTablePaginationProps<TData> = $props();
@@ -16,10 +16,7 @@
 	const pageIndex = $derived(table.atoms.pagination.get().pageIndex);
 	const current = $derived(pageIndex + 1);
 	/** `undefined` while a manual table has no row count yet. */
-	const total = $derived.by(() => {
-		const count = table.getPageCount();
-		return Number.isFinite(count) && count >= 0 ? Math.max(count, 1) : undefined;
-	});
+	const total = $derived(getKnownPageCount(table));
 	const pages = $derived(total === undefined ? [] : buildPageRange(current, total));
 
 	const pageLabel = $derived(labels?.page ?? ((page: number) => `Halaman ${page}`));
