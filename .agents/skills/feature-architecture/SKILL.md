@@ -43,16 +43,17 @@ Register `<feature>.dto.ts` response schemas in the contract check against `api-
 ## Build Order (inside out)
 
 ### 1. Entity (`domain/<feature>.entity.ts`)
-The shape the UI wants, not the wire shape. Money is `number` (integer minor units), quantities are decimal strings, dates are `Date`.
+The shape the UI wants, not the wire shape. Money is `number` (whole rupiah), quantities are decimal strings, timestamps are `Date`, and date-only values (PO date, due date) are `IsoDate` (`'YYYY-MM-DD'` string from `@seduhan/web-core`, `IsoDate | null` when optional; `docs/architecture/ui-form-inputs.md` section 6.1). Never turn a date-only value into a `Date`: `new Date('2026-12-30')` is midnight UTC and can show the previous day.
 
 ```ts
 export interface MenuItem {
   id: string;
   name: string;
   categoryName: string;
-  basePrice: number; // IDR minor units
+  basePrice: number; // whole rupiah
   isActive: boolean;
-  updatedAt: Date;
+  availableFrom: IsoDate | null; // date only
+  updatedAt: Date;              // timestamp
 }
 
 export interface MenuItemInput {
@@ -60,6 +61,7 @@ export interface MenuItemInput {
   categoryId: string;
   basePrice: number;
   isActive: boolean;
+  availableFrom: IsoDate | ''; // form value: '' when empty (optionalIsoDateSchema)
 }
 ```
 
@@ -85,6 +87,7 @@ Pinned with `satisfies`; Indonesian messages. See `svelte-type-safety.md`.
 Pure, both directions, with a `.mapper.spec.ts` in the `server` test project.
 
 ```ts
+import { parseDateTime } from '@seduhan/web-core';
 import type { MenuItemDto, MenuItemRequestDto } from './menu-item.dto';
 
 export function mapMenuItemDtoToEntity(dto: MenuItemDto): MenuItem {
@@ -94,7 +97,8 @@ export function mapMenuItemDtoToEntity(dto: MenuItemDto): MenuItem {
     categoryName: dto.category_name,
     basePrice: dto.base_price,
     isActive: dto.is_active,
-    updatedAt: new Date(dto.updated_at)
+    availableFrom: dto.available_from, // IsoDate stays a string (DTO checked by isoDateSchema)
+    updatedAt: parseDateTime(dto.updated_at)
   };
 }
 
@@ -103,7 +107,8 @@ export function mapMenuItemInputToDto(input: MenuItemInput): MenuItemRequestDto 
     name: input.name,
     category_id: input.categoryId,
     base_price: input.basePrice,
-    is_active: input.isActive
+    is_active: input.isActive,
+    available_from: input.availableFrom || null
   };
 }
 ```
