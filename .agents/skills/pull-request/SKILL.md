@@ -45,6 +45,14 @@ Team rules: `AGENTS.md` ("Working in a Team") and `.agents/team-workflow.md`. Co
 Closes #<issue>
 ```
 
+## 2.1 Fix Review Findings
+When a `pr-review` verdict is `changes_requested`, the author fixes on the same branch and PR (`pr-review` skill, section 6 for board status).
+1. **Blockers and majors: test first.** Write a test that reproduces the finding and watch it fail for the reported reason, then fix the code, then watch it pass. A fix without such a test is a guess and often becomes the next finding. Where a test cannot express it (docs, config), say how the fix was checked.
+2. **Fix only what the finding names.** Do not refactor nearby code in a fix commit; every extra change is new code the re-review must read.
+3. **Before pushing:** run the tests of every package the fix touched (`pnpm turbo run test --filter=<package>`, `go test ./<pkg>/...`), not only the new test.
+4. **Design questions** (`### Pertanyaan desain` in the review) are not fixed by the author on their own: wait for the user's or planner's decision.
+5. Reply in one PR comment per round: each finding code with the fixing short sha, or why it was not fixed. Then ask for a re-review.
+
 ## 3. Merge
 Merge **only** when the user's own message asks to merge a specific PR number. Opening a PR, or an approval to commit and push, is never a request to merge.
 
