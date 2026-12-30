@@ -4,7 +4,7 @@
 |---|---|
 | **Modul** | `packages/go-core/modules/org`, `packages/go-core/platform/middleware` |
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.5 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014), direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org/`](../../../api-spec/modules/org/), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
@@ -40,6 +40,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.2 | 2026-12-27 | Developer warehouse | `AccessInvalidator` (bagian 8.3) dan pemakaiannya per task, urutan langkah `org.Register` (bagian 8.5). Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
 | 0.3 | 2026-12-29 | Developer warehouse | Hilangkan catatan "sampai codegen tersedia" untuk DTO Go; handler Go memakai DTO tulisan tangan yang divalidasi terhadap spec (ADR-0015) |
 | 0.4 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
+| 0.5 | 2026-12-30 | Developer warehouse | Tambah aksi audit `org.system.reconcile_roles` di bagian 14 |
 
 ---
 
@@ -820,6 +821,7 @@ Semua lewat `platform/audit.Recorder` dalam transaksi yang sama. Field sensitif 
 | `action` | `entity_type` | Kapan |
 |---|---|---|
 | `org.system.setup` | `org.company` | Setup |
+| `org.system.reconcile_roles` | `org.company` | Reconcile role bawaan |
 | `org.auth.login`, `org.auth.logout`, `org.auth.logout_all`, `org.auth.token_reuse` | `org.session` | Bagian 7 |
 | `org.auth.password_changed` | `org.user` | Ganti password sendiri |
 | `org.session.revoke` | `org.session` | Putus sesi sendiri |
