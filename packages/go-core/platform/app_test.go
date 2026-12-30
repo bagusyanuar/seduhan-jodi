@@ -341,3 +341,51 @@ func TestListen_GracefulShutdown(t *testing.T) {
 		t.Fatal("Listen did not shut down within timeout")
 	}
 }
+
+func TestNewApp_TrustedProxies_ClientIP(t *testing.T) {
+	t.Parallel()
+
+	// app.HTTP.Test uses 0.0.0.0 as the direct remote address.
+	trustedCfg := testConfig(t)
+	trustedCfg.HTTP.TrustedProxies = []string{"0.0.0.0/32"}
+	trustedApp := platform.NewApp(trustedCfg, zap.NewNop(), nil)
+	trustedApp.HTTP.Get("/ip", func(c fiber.Ctx) error {
+		return c.SendString(c.IP())
+	})
+
+	// Trusted proxy returns the rightmost untrusted client IP.
+	req := httptest.NewRequest(http.MethodGet, "/ip", nil)
+	req.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.7, 0.0.0.0")
+	resp, err := trustedApp.HTTP.Test(req)
+	require.NoError(t, err)
+	body, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	_ = resp.Body.Close()
+	assert.Equal(t, "203.0.113.7", string(body))
+
+	// Non-IP values in X-Forwarded-For are never returned.
+	reqSpoof := httptest.NewRequest(http.MethodGet, "/ip", nil)
+	reqSpoof.Header.Set("X-Forwarded-For", "spoofed-not-an-ip-xxxx, 0.0.0.0")
+	respSpoof, err := trustedApp.HTTP.Test(reqSpoof)
+	require.NoError(t, err)
+	bodySpoof, err := io.ReadAll(respSpoof.Body)
+	require.NoError(t, err)
+	_ = respSpoof.Body.Close()
+	assert.Equal(t, "0.0.0.0", string(bodySpoof))
+
+	// Untrusted proxy ignores X-Forwarded-For.
+	untrustedCfg := testConfig(t)
+	untrustedCfg.HTTP.TrustedProxies = []string{"10.0.0.0/8"}
+	untrustedApp := platform.NewApp(untrustedCfg, zap.NewNop(), nil)
+	untrustedApp.HTTP.Get("/ip", func(c fiber.Ctx) error {
+		return c.SendString(c.IP())
+	})
+	reqUntrusted := httptest.NewRequest(http.MethodGet, "/ip", nil)
+	reqUntrusted.Header.Set("X-Forwarded-For", "203.0.113.7")
+	respUntrusted, err := untrustedApp.HTTP.Test(reqUntrusted)
+	require.NoError(t, err)
+	bodyUntrusted, err := io.ReadAll(respUntrusted.Body)
+	require.NoError(t, err)
+	_ = respUntrusted.Body.Close()
+	assert.Equal(t, "0.0.0.0", string(bodyUntrusted))
+}

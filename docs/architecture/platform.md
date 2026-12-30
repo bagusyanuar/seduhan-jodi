@@ -6,9 +6,9 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.7 |
+| **Versi** | 0.8 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-27 |
+| **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
 
 ## Riwayat Perubahan
@@ -22,6 +22,7 @@
 | 0.5 | 2026-12-27 | Developer warehouse | Bagian 10: `go.mod` aplikasi sistem memuat `require` go-core `v0.0.0` dan `replace` ke `../../packages/go-core`, supaya bisa di-build tanpa `go.work` (PR #57) |
 | 0.6 | 2026-12-27 | Developer warehouse | Bagian 3: `.env.example` per aplikasi sistem untuk development lokal; aplikasi tetap hanya membaca environment proses |
 | 0.7 | 2026-12-27 | Developer warehouse | Bagian 3: `DATABASE_URL` divalidasi saat start, DSN key-value ditolak, password kuat lewat percent-encoding, `@` setelah host wajib `%40` (PR #61) |
+| 0.8 | 2026-12-30 | Developer warehouse | Bagian 2, 3, 9.1, 9.2: tambah `platform/services.go`, `platform/authkeys/`, `platform/middleware/`, `migrations/org/`, `Config.Auth`, `HTTP.AllowedOrigins`, `HTTP.TrustedProxies` (perilaku proxy tepercaya di `NewApp`), dan field `Services` di `App` dan `Worker` (#67) |
 
 ---
 
@@ -40,7 +41,10 @@ packages/go-core/
 ├── platform/
 │   ├── app.go               # platform.App: proses HTTP (bagian 9)
 │   ├── worker.go            # platform.Worker: proses background (bagian 9)
+│   ├── services.go          # registry layanan bertipe (App.Services, Worker.Services)
 │   ├── config/              # pemuatan konfigurasi dari environment (bagian 3)
+│   ├── authkeys/            # memuat file kunci RSA menjadi *jwt.Manager
+│   ├── middleware/          # CORS, RequireOrigin, tipe Subject/Access/AccessResolver
 │   ├── database/            # koneksi PostgreSQL (bagian 4)
 │   ├── migrate/             # runner migration per modul (bagian 4)
 │   ├── outbox/              # Event, Publisher, Relay (bagian 5)
@@ -49,7 +53,8 @@ packages/go-core/
 │   └── docnumber/           # nomor dokumen otomatis (bagian 8)
 └── migrations/
     ├── embed.go             # package migrations: FS embed.FS berisi semua folder modul
-    └── platform/            # migration tabel milik platform
+    ├── platform/            # migration tabel milik platform
+    └── org/                 # migration schema org (tabel, index, seed permission & role bawaan)
 ```
 
 Aturan import (dijaga `depguard`, rule `go-architecture.md`):
@@ -71,6 +76,7 @@ type Config struct {
     DB     DB
     Log    Log
     Outbox Outbox
+    Auth   Auth
 }
 
 type App struct {
@@ -81,10 +87,12 @@ type App struct {
 }
 
 type HTTP struct {
-    Addr         string
-    ReadTimeout  time.Duration
-    WriteTimeout time.Duration
-    BodyLimit    int // byte
+    Addr           string
+    ReadTimeout    time.Duration
+    WriteTimeout   time.Duration
+    BodyLimit      int // byte
+    AllowedOrigins []string
+    TrustedProxies []string
 }
 
 type DB struct {
@@ -104,6 +112,19 @@ type Outbox struct {
     MaxAttempts  int
     BackoffBase  time.Duration
     BackoffMax   time.Duration
+}
+
+type Auth struct {
+    PrivateKeyFile         string
+    PreviousPublicKeyFiles []string
+    AccessTokenTTL         time.Duration
+    SessionIdleTTL         time.Duration
+    SessionMaxTTL          time.Duration
+    LockoutMaxAttempts     int
+    LockoutDuration        time.Duration
+    IPMaxFailures          int
+    CookieSecure           bool
+    AccessCacheTTL         time.Duration
 }
 
 // Load membaca environment, mengisi default, dan memvalidasi.
@@ -134,6 +155,18 @@ func LoadFrom(lookup func(key string) (string, bool)) (Config, error)
 | `OUTBOX_MAX_ATTEMPTS` | Tidak | `10` | Batas percobaan per consumer sebelum dead-letter |
 | `OUTBOX_BACKOFF_BASE` | Tidak | `2s` | Backoff eksponensial: `base × 2^(attempt-1)` |
 | `OUTBOX_BACKOFF_MAX` | Tidak | `10m` | Batas atas backoff |
+| `HTTP_ALLOWED_ORIGINS` | Ya di staging/prod | `http://localhost:5173` di development | Daftar origin aplikasi web dipisah koma (CORS & cek `Origin`) |
+| `HTTP_TRUSTED_PROXIES` | Tidak | kosong | Daftar IP/CIDR reverse proxy dipisah koma untuk `X-Forwarded-For` |
+| `AUTH_JWT_PRIVATE_KEY_FILE` | Ya untuk API | - | Path file PEM kunci privat RSA (min 2048 bit) |
+| `AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES` | Tidak | kosong | Daftar path PEM kunci publik lama dipisah koma untuk rotasi kunci |
+| `AUTH_ACCESS_TOKEN_TTL` | Tidak | `15m` | Masa berlaku access token |
+| `AUTH_SESSION_IDLE_TTL` | Tidak | `168h` | Masa idle sesi refresh (7 hari) |
+| `AUTH_SESSION_MAX_TTL` | Tidak | `720h` | Masa maksimal sesi sejak login (30 hari) |
+| `AUTH_LOCKOUT_MAX_ATTEMPTS` | Tidak | `5` | Batas gagal login sebelum akun dikunci sementara |
+| `AUTH_LOCKOUT_DURATION` | Tidak | `15m` | Durasi penguncian akun |
+| `AUTH_IP_MAX_FAILURES` | Tidak | `50` | Batas gagal login per IP dalam `AUTH_LOCKOUT_DURATION` |
+| `AUTH_COOKIE_SECURE` | Tidak | `true` | Hanya boleh `false` bila `APP_ENV=development` |
+| `AUTH_ACCESS_CACHE_TTL` | Tidak | `60s` | Batas umur cache `AccessResolver` |
 | `TEST_DATABASE_URL` | Tidak | - | Hanya untuk test integrasi; test dilewati (`t.Skip`) bila kosong |
 
 - Durasi memakai format `time.ParseDuration`; semua durasi harus lebih dari `0`, kecuali `DB_CONN_MAX_LIFETIME` yang boleh `0` (tanpa batas).
@@ -466,12 +499,15 @@ type App struct {
     Outbox    outbox.Publisher
     Audit     audit.Recorder
     DocNumber docnumber.Generator
+    Services  *Services
     HTTP      *fiber.App   // health route dan middleware global sudah terpasang
     API       fiber.Router // group "/api/v1"; modul memasang route-nya di sini
 }
 
 // NewApp membangun App dari dependensi yang sudah dibuka. Middleware global yang dipasang:
 // Recovery, request ID (contextutil.SetRequestID, header X-Request-ID), dan request logger.
+// Bila HTTP_TRUSTED_PROXIES terisi, NewApp mengaktifkan TrustProxy + EnableIPValidation
+// (header X-Forwarded-For hanya dipercaya dari proxy tersebut).
 // Error handler Fiber memetakan error ke envelope pkg/response.
 func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App
 
@@ -491,11 +527,12 @@ func (a *App) Listen(ctx context.Context) error
 package platform
 
 type Worker struct {
-    Config config.Config
-    Log    *zap.Logger
-    DB     *gorm.DB
-    Tx     trx.Manager
-    Bus    *eventbus.Bus
+    Config   config.Config
+    Log      *zap.Logger
+    DB       *gorm.DB
+    Tx       trx.Manager
+    Bus      *eventbus.Bus
+    Services *Services
 }
 
 func NewWorker(cfg config.Config, log *zap.Logger, db *gorm.DB) *Worker

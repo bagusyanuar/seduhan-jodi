@@ -37,6 +37,7 @@ type App struct {
 	Outbox    outbox.Publisher
 	Audit     audit.Recorder
 	DocNumber docnumber.Generator
+	Services  *Services
 	HTTP      *fiber.App
 	API       fiber.Router
 }
@@ -48,12 +49,22 @@ func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App {
 		log = zap.NewNop()
 	}
 
-	httpApp := fiber.New(fiber.Config{
+	fiberCfg := fiber.Config{
 		ReadTimeout:  cfg.HTTP.ReadTimeout,
 		WriteTimeout: cfg.HTTP.WriteTimeout,
 		BodyLimit:    cfg.HTTP.BodyLimit,
 		ErrorHandler: errorHandler(log),
-	})
+	}
+	if len(cfg.HTTP.TrustedProxies) > 0 {
+		fiberCfg.TrustProxy = true
+		fiberCfg.ProxyHeader = fiber.HeaderXForwardedFor
+		fiberCfg.EnableIPValidation = true
+		fiberCfg.TrustProxyConfig = fiber.TrustProxyConfig{
+			Proxies: cfg.HTTP.TrustedProxies,
+		}
+	}
+
+	httpApp := fiber.New(fiberCfg)
 
 	httpApp.Use(recover.New())
 	httpApp.Use(requestIDMiddleware())
@@ -70,6 +81,7 @@ func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App {
 		Outbox:    outbox.NewPublisher(db),
 		Audit:     audit.NewRecorder(db),
 		DocNumber: docnumber.NewGenerator(db, cfg.App.Timezone),
+		Services:  NewServices(),
 		HTTP:      httpApp,
 		API:       httpApp.Group("/api/v1"),
 	}

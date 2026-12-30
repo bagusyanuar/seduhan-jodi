@@ -16,11 +16,12 @@ import (
 
 // Worker runs background outbox relay and eventbus consumers for a system process.
 type Worker struct {
-	Config config.Config
-	Log    *zap.Logger
-	DB     *gorm.DB
-	Tx     trx.Manager
-	Bus    *eventbus.Bus
+	Config   config.Config
+	Log      *zap.Logger
+	DB       *gorm.DB
+	Tx       trx.Manager
+	Bus      *eventbus.Bus
+	Services *Services
 }
 
 // NewWorker constructs a Worker from loaded configuration, logger, and database connection.
@@ -30,11 +31,12 @@ func NewWorker(cfg config.Config, log *zap.Logger, db *gorm.DB) *Worker {
 	}
 	tx := trx.NewGormManager(db)
 	return &Worker{
-		Config: cfg,
-		Log:    log,
-		DB:     db,
-		Tx:     tx,
-		Bus:    eventbus.New(db, tx, cfg.Outbox, log),
+		Config:   cfg,
+		Log:      log,
+		DB:       db,
+		Tx:       tx,
+		Bus:      eventbus.New(db, tx, cfg.Outbox, log),
+		Services: NewServices(),
 	}
 }
 

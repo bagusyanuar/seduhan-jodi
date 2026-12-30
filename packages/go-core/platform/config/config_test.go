@@ -52,6 +52,19 @@ func TestLoadFrom_Defaults(t *testing.T) {
 	assert.Equal(t, 10, cfg.Outbox.MaxAttempts)
 	assert.Equal(t, 2*time.Second, cfg.Outbox.BackoffBase)
 	assert.Equal(t, 10*time.Minute, cfg.Outbox.BackoffMax)
+
+	assert.Equal(t, []string{"http://localhost:5173"}, cfg.HTTP.AllowedOrigins)
+	assert.Empty(t, cfg.HTTP.TrustedProxies)
+	assert.Empty(t, cfg.Auth.PrivateKeyFile)
+	assert.Empty(t, cfg.Auth.PreviousPublicKeyFiles)
+	assert.Equal(t, 15*time.Minute, cfg.Auth.AccessTokenTTL)
+	assert.Equal(t, 168*time.Hour, cfg.Auth.SessionIdleTTL)
+	assert.Equal(t, 720*time.Hour, cfg.Auth.SessionMaxTTL)
+	assert.Equal(t, 5, cfg.Auth.LockoutMaxAttempts)
+	assert.Equal(t, 15*time.Minute, cfg.Auth.LockoutDuration)
+	assert.Equal(t, 50, cfg.Auth.IPMaxFailures)
+	assert.True(t, cfg.Auth.CookieSecure)
+	assert.Equal(t, 60*time.Second, cfg.Auth.AccessCacheTTL)
 }
 
 func TestLoadFrom_AllSet(t *testing.T) {
@@ -74,8 +87,20 @@ func TestLoadFrom_AllSet(t *testing.T) {
 		"OUTBOX_POLL_INTERVAL": "500ms",
 		"OUTBOX_BATCH_SIZE":    "250",
 		"OUTBOX_MAX_ATTEMPTS":  "5",
-		"OUTBOX_BACKOFF_BASE":  "5s",
-		"OUTBOX_BACKOFF_MAX":   "5m",
+		"OUTBOX_BACKOFF_BASE":             "5s",
+		"OUTBOX_BACKOFF_MAX":              "5m",
+		"HTTP_ALLOWED_ORIGINS":            "https://app.example.id, https://admin.example.id",
+		"HTTP_TRUSTED_PROXIES":            "10.0.0.1, 172.16.0.0/12",
+		"AUTH_JWT_PRIVATE_KEY_FILE":       ".secrets/jwt.pem",
+		"AUTH_JWT_PREVIOUS_PUBLIC_KEY_FILES": ".secrets/prev1.pem, .secrets/prev2.pem",
+		"AUTH_ACCESS_TOKEN_TTL":           "10m",
+		"AUTH_SESSION_IDLE_TTL":           "24h",
+		"AUTH_SESSION_MAX_TTL":            "240h",
+		"AUTH_LOCKOUT_MAX_ATTEMPTS":       "3",
+		"AUTH_LOCKOUT_DURATION":           "30m",
+		"AUTH_IP_MAX_FAILURES":            "100",
+		"AUTH_COOKIE_SECURE":              "true",
+		"AUTH_ACCESS_CACHE_TTL":           "30s",
 	}))
 	require.NoError(t, err)
 
@@ -104,6 +129,19 @@ func TestLoadFrom_AllSet(t *testing.T) {
 	assert.Equal(t, 5, cfg.Outbox.MaxAttempts)
 	assert.Equal(t, 5*time.Second, cfg.Outbox.BackoffBase)
 	assert.Equal(t, 5*time.Minute, cfg.Outbox.BackoffMax)
+
+	assert.Equal(t, []string{"https://app.example.id", "https://admin.example.id"}, cfg.HTTP.AllowedOrigins)
+	assert.Equal(t, []string{"10.0.0.1", "172.16.0.0/12"}, cfg.HTTP.TrustedProxies)
+	assert.Equal(t, ".secrets/jwt.pem", cfg.Auth.PrivateKeyFile)
+	assert.Equal(t, []string{".secrets/prev1.pem", ".secrets/prev2.pem"}, cfg.Auth.PreviousPublicKeyFiles)
+	assert.Equal(t, 10*time.Minute, cfg.Auth.AccessTokenTTL)
+	assert.Equal(t, 24*time.Hour, cfg.Auth.SessionIdleTTL)
+	assert.Equal(t, 240*time.Hour, cfg.Auth.SessionMaxTTL)
+	assert.Equal(t, 3, cfg.Auth.LockoutMaxAttempts)
+	assert.Equal(t, 30*time.Minute, cfg.Auth.LockoutDuration)
+	assert.Equal(t, 100, cfg.Auth.IPMaxFailures)
+	assert.True(t, cfg.Auth.CookieSecure)
+	assert.Equal(t, 30*time.Second, cfg.Auth.AccessCacheTTL)
 }
 
 func TestLoadFrom_MissingRequired(t *testing.T) {
@@ -346,6 +384,97 @@ func TestLoadFrom_ValidDatabaseURLs(t *testing.T) {
 				"DATABASE_URL": dbURL,
 			}))
 			require.NoError(t, err)
+		})
+	}
+}
+
+func TestLoadFrom_AuthAndHTTPValidation(t *testing.T) {
+	t.Parallel()
+
+	base := func(extra map[string]string) map[string]string {
+		m := map[string]string{
+			"APP_NAME":     "warehouse-api",
+			"DATABASE_URL": "postgres://user:pass@localhost:5432/yuli?sslmode=disable",
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+
+	// AUTH_COOKIE_SECURE=false allowed in development
+	cfg, err := config.LoadFrom(mapLookup(base(map[string]string{
+		"APP_ENV":            "development",
+		"AUTH_COOKIE_SECURE": "false",
+	})))
+	require.NoError(t, err)
+	assert.False(t, cfg.Auth.CookieSecure)
+
+	// HTTP_ALLOWED_ORIGINS scheme and host are normalized to lowercase
+	cfgNorm, err := config.LoadFrom(mapLookup(base(map[string]string{
+		"HTTP_ALLOWED_ORIGINS": "HTTPS://App.Example.ID:5173",
+	})))
+	require.NoError(t, err)
+	assert.Equal(t, []string{"https://app.example.id:5173"}, cfgNorm.HTTP.AllowedOrigins)
+
+	cases := []struct {
+		name    string
+		env     map[string]string
+		wantKey string
+	}{
+		{
+			name:    "cookie insecure in staging",
+			env:     map[string]string{"APP_ENV": "staging", "HTTP_ALLOWED_ORIGINS": "https://app.example.id", "AUTH_COOKIE_SECURE": "false"},
+			wantKey: "AUTH_COOKIE_SECURE",
+		},
+		{
+			name:    "cookie insecure in production",
+			env:     map[string]string{"APP_ENV": "production", "HTTP_ALLOWED_ORIGINS": "https://app.example.id", "AUTH_COOKIE_SECURE": "false"},
+			wantKey: "AUTH_COOKIE_SECURE",
+		},
+		{
+			name:    "invalid cookie bool",
+			env:     map[string]string{"AUTH_COOKIE_SECURE": "maybe"},
+			wantKey: "AUTH_COOKIE_SECURE",
+		},
+		{
+			name:    "allowed origins required in staging",
+			env:     map[string]string{"APP_ENV": "staging"},
+			wantKey: "HTTP_ALLOWED_ORIGINS",
+		},
+		{
+			name:    "allowed origin with path",
+			env:     map[string]string{"HTTP_ALLOWED_ORIGINS": "https://app.example.id/path"},
+			wantKey: "HTTP_ALLOWED_ORIGINS",
+		},
+		{
+			name:    "allowed origin invalid scheme",
+			env:     map[string]string{"HTTP_ALLOWED_ORIGINS": "ftp://app.example.id"},
+			wantKey: "HTTP_ALLOWED_ORIGINS",
+		},
+		{
+			name:    "invalid trusted proxy",
+			env:     map[string]string{"HTTP_TRUSTED_PROXIES": "not-an-ip"},
+			wantKey: "HTTP_TRUSTED_PROXIES",
+		},
+		{
+			name:    "access ttl not less than idle ttl",
+			env:     map[string]string{"AUTH_ACCESS_TOKEN_TTL": "2h", "AUTH_SESSION_IDLE_TTL": "2h"},
+			wantKey: "AUTH_ACCESS_TOKEN_TTL",
+		},
+		{
+			name:    "idle ttl exceeds max ttl",
+			env:     map[string]string{"AUTH_SESSION_IDLE_TTL": "48h", "AUTH_SESSION_MAX_TTL": "24h"},
+			wantKey: "AUTH_SESSION_IDLE_TTL",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := config.LoadFrom(mapLookup(base(tc.env)))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.wantKey)
 		})
 	}
 }
