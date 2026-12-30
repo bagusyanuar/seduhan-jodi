@@ -1,6 +1,7 @@
 ---
 name: interaction-states
-description: Mandatory loading/empty/error/disabled/focus state checklist for any interactive or data-bound slice, built on the @seduhan/ui Button isLoading, Skeleton, EmptyState, and Spinner components. Use whenever wiring a TanStack Query view, a form submit button, or any custom interactive control — a happy-path-only slice (renders once real data exists, nothing else) is the single most common gap in AI-generated UI and is not considered done here.
+description: >-
+  Mandatory loading, empty, error, disabled, and focus states with @seduhan/ui (Button isLoading, Skeleton, EmptyState, Spinner). Use when wiring any TanStack Query view, submit button, or interactive control; a happy-path-only slice is not done.
 ---
 
 > Ported from the previous flex-fe project. `AreaPage`/`LoginForm` examples illustrate the principle; those files do not exist here. Primitives (`Button`, `Skeleton`, `EmptyState`, `Spinner`, `DataTable`) come from `packages/ui` (`@seduhan/ui`), which must provide the contracts described below (`Button` `isLoading` wiring `disabled` and `aria-busy`, focus-visible ring, disabled styling).

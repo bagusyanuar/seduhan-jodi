@@ -1,6 +1,7 @@
 ---
 name: layout-composition
-description: Composition and reading-flow principles for slicing any page — white space as a deliberate, deterministic layout tool rather than incidental leftover space; F-Pattern and Z-Pattern reading flows and when each applies; Gestalt's Law of Continuity (alignment consistency, and when a well-known convention like a centered form header legitimately overrides it); Symmetry versus Asymmetry for balancing a layout's visual weight; and the Rule of Thirds for compositional placement versus when a functional UI correctly favors dead-center predictability instead. Use when placing a page's macro sections, choosing text/element alignment, deciding whether a layout should mirror itself or intentionally not, or judging where the eye should land first on a new page.
+description: >-
+  White space, F/Z reading flow, alignment continuity, symmetry, and rule of thirds for page layout. Use when placing a page's macro sections, choosing alignment, or deciding where the eye lands first.
 ---
 
 > Ported from the previous flex-fe project. Examples that name its files (`AreaPage`, `LoginForm`, `master-area`, the login page) illustrate the principle; those files do not exist in this repo. UI primitives come from `packages/ui` (`@seduhan/ui`).
