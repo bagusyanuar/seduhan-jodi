@@ -18,19 +18,28 @@ This skill holds no stack rules of its own: it **routes** to `.agents/rules/` an
 - An AI review is the first layer. Shared code still needs the owner's review (CODEOWNERS, ADR-0011).
 - Gather:
   ```bash
-  gh pr view <N> --json number,title,body,headRefOid,headRefName,baseRefName,closingIssuesReferences,files
-  gh pr diff <N>
-  gh pr checks <N>
-  gh issue view <issue>          # for every closing issue: scope, acceptance, Implementation plan
-  gh pr view <N> --comments      # earlier reviews (section 6)
+  gh pr view <N> --json number,title,body,headRefOid,headRefName,baseRefName,closingIssuesReferences,additions,deletions
+  gh pr diff <N> --name-only     # file list first; then read the diff per file or per area
+  gh pr checks <N>               # once, see pass 7
+  gh issue view <issue> --json title,body --jq '.title, .body'   # every closing issue: scope, acceptance, Implementation plan (no comments)
+  gh pr view <N> --json comments --jq '[.comments[].body | select(contains("<!-- pr-review:"))] | last'   # latest earlier verdict only
   ```
-- Check out the head (`gh pr checkout <N>`) when you need to read whole files or run tests. Never push to the PR branch while reviewing.
+- Read the diff in parts (`gh pr diff <N> | awk` per file, or `git diff <base>...<head> -- <path>` after checkout), skipping lockfiles and generated files (`pnpm-lock.yaml`, `theme.generated.css`, snapshots) unless the plan is about them.
+- Check out the head (`gh pr checkout <N>`, or `git fetch origin pull/<N>/head` in a worktree) when you need to read whole files or run tests. Never push to the PR branch while reviewing.
+
+### Keep the review lean
+Every token the reviewer reads is paid again on each turn of the review, so read only what a finding can come from:
+- Read the matched rules and the lens checklists (section 2). Open a full skill only to confirm a specific finding.
+- Run only the tests the change touches (`go test ./<pkg>/...`, `pnpm --filter <pkg> test -- <file>`); CI runs the full suite.
+- Mutation testing (break the code, check that a test fails) only on risky paths (money, stock, numbering, concurrency, sync, auth) or to prove a blocker or major. Never leave a mutation in the tree.
+- Never wait or poll for CI inside the review (pass 7).
+- Large docs: read the "Daftar Isi" and the sections the change touches, never the whole contract.
 
 ## 2. Pick the Lenses
 ```bash
 scripts/review-scope.sh <N>
 ```
-It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents), the **rules** that match the changed files through each rule's `paths:` frontmatter, the always-on rules, and the **skills** to consult per lens. Read every matched rule before judging code under it, and the listed skills where the change falls in their area.
+It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents), the **rules** that match the changed files through each rule's `paths:` frontmatter, the always-on rules, the **checklist** per lens, and the **skills** that the changed files touch. Read every matched rule before judging code under it, then the lens checklist. Where a lens has a checklist (`checklists/<lens>.md`, today `go` and `svelte`), it replaces reading the listed skills; open a listed skill only to confirm a finding. Lenses without a checklist: read the listed skills where the change falls in their area.
 
 | Lens | Files | Skills to consult |
 |---|---|---|
@@ -43,7 +52,7 @@ It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents)
 | ci | `.github/**`, `scripts/**` | Bash 3.2 compatibility (macOS), every action tag exists (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`), tool versions pinned |
 | agents | `.agents/**`, `AGENTS.md`, `CLAUDE.md` | Rules keep both `paths:` and `trigger`/`globs`; symlinks untouched |
 
-Keep this table and `skills_of` in `scripts/review-scope.sh` in sync.
+Keep this table and `skills_of` / `skills_for_file` in `scripts/review-scope.sh` in sync, and keep each checklist in `checklists/` in sync with the skills it distills: a PR that changes a checked rule in one of those skills updates the checklist too.
 
 ### Reviewer model
 The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the reasons. Most findings here are breaches of written rules, which the lighter tier catches; the stronger tier pays off where bugs need multi-step reasoning (concurrent requests, partial failures, rounding chains).
@@ -68,7 +77,7 @@ Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you
    - **Go DTO vs spec:** for every changed handler, compare JSON field names, types, required, nullable, enum values, and every response status code with `api-spec/`; list the checked endpoints in the review comment.
 5. **Tests.** Assertions prove the behavior (not only that code runs); failure and concurrency paths covered where the plan asks; integration tests skip cleanly without `TEST_DATABASE_URL`; no sleeps used as synchronization.
 6. **Docs.** Behavior changes update the PRD, module spec, contract, or event catalog in the same PR (`docs.md`).
-7. **CI.** All checks green on the head commit. A red check is a blocker even when the code looks right.
+7. **CI.** Read `gh pr checks <N>` once, without waiting. A red check is a blocker even when the code looks right. Checks still running: mark the row `⏳ Berjalan` and go on; the merge gate (`pull-request` skill) refuses a merge until every check passed, so the review does not wait for them.
 
 ## 4. Robustness Hunt
 Search for the patterns, do not only read top to bottom. Report only what has a concrete failure scenario.
@@ -130,7 +139,7 @@ Commit `<short sha>` · lenses: go, migrations · 🔴 0 blocker · 🟠 1 major
 
 <!-- pr-review: verdict=<pass|changes_requested> sha=<full head sha> blockers=<n> majors=<n> reviewer=<agent> -->
 ```
-- **Status per pass:** ✅ Lolos (no findings), ❌ Perlu perbaikan (a blocker or major in that pass), ⚠️ Catatan (minors only), ➖ Tidak relevan (the pass does not apply, for example Docs when behavior did not change). CI uses ✅ Hijau or ❌ Merah. Always list all seven rows, so a skipped pass is visibly deliberate.
+- **Status per pass:** ✅ Lolos (no findings), ❌ Perlu perbaikan (a blocker or major in that pass), ⚠️ Catatan (minors only), ➖ Tidak relevan (the pass does not apply, for example Docs when behavior did not change). CI uses ✅ Hijau, ❌ Merah, or ⏳ Berjalan (checks not finished when the review was posted). Always list all seven rows, so a skipped pass is visibly deliberate.
 - **Header:** ✅ Lolos when there are no blockers (verdict `pass`), otherwise ❌ Perlu perbaikan (`changes_requested`). A pass with majors reads `✅ Lolos, 🟠 major perlu persetujuan user`, because those majors still need the user's explicit acceptance before merge (section 8).
 - **Findings** are `- [ ]` checkboxes ordered blockers, majors, minors. The author may tick a box when fixed to show progress; only a re-review decides whether it is fixed. With no findings, write `Tidak ada temuan.`
 - Emoji are allowed in review comments only, as status markers.
@@ -144,7 +153,8 @@ The hidden marker line is what the merge gate reads; keep its format exactly, an
 
 ## 7. Re-review After Fixes
 - Read the previous review comments. Add a section `### Temuan sebelumnya` above `### Temuan` with one line per earlier finding, by its earlier code: `- ✅ B1 diperbaiki di <short sha>` or `- ❌ M1 belum diperbaiki: <why>`. New findings get new codes continuing the numbering (B2, M2, ...).
-- Review the new commits in full (`git diff <previous reviewed sha>..<head>`), plus anything they interact with.
+- Review only the new commits (`git diff <previous reviewed sha>..<head>`), plus the code they interact with; do not re-review what the earlier verdict already passed. Rerun only the tests those commits touch, without mutation testing unless a fix is on a risky path, and without waiting for CI (pass 7).
+- A narrow re-review fits the lighter model tier (sonnet) even when the first review needed opus, unless the fix itself touches a high-risk area from the "Reviewer model" table.
 - Post a new comment with a new marker for the new head. The newest marker counts; older ones are history.
 - Board status follows the new verdict (section 6).
 

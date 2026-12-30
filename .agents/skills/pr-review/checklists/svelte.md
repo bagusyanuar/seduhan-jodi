@@ -1,0 +1,54 @@
+# Review Checklist: svelte lens
+
+Distilled from the skills `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, and `cva-tailwind`. The matched rules (`svelte-*`, `design-system`, `backoffice-layout`) still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
+
+## Runes (`svelte-runes`)
+- No Svelte 4 syntax: `export let`, `on:event`, `<slot>`, `$:`, `svelte/store`, `createEventDispatcher`.
+- `$props()` with an explicit props type extending `HTMLAttributes<T>` where it wraps an element; `class: className`; `...rest` spread; optional snippets rendered with `{@render x?.()}`.
+- Computed values use `$derived` / `$derived.by`, not `$effect` writing `$state`.
+- An `$effect` that writes `$state` either guards the write so its condition clears, writes only to non-reactive targets, or reads the written state inside `untrack` (including through spreads). No pair of effects syncing two values both ways.
+- Effect-creating factories (`createDataTable`, query and mutation hooks, state classes with `$effect`) are constructed at component init, never in handlers, `$derived`, module top level, or a `.stories.svelte` instance script.
+- Reactive values passed into options or context through getters (`get data()`), not snapshots.
+- Runes only in `.svelte` or `.svelte.ts`; plain logic stays in `.ts`.
+- Shared state classes: private fields plus getters; setters only for fields a page hook binds to. Session-like state is tri-state, one-time hydration single-flight.
+- Prefer `$effect` with cleanup over `onMount`/`onDestroy`; intervals and subscriptions cleaned up.
+- A new dependency that ships Svelte components or runes is in `optimizeDeps.exclude`.
+
+## Feature layering (`feature-architecture`)
+- Files sit in their layer and filename from the skill's table (`domain`, `infrastructure`, `application`, `presentation`).
+- Repository methods return `Result<T>` and never throw; entity is the UI shape (money integer minor units, quantities decimal strings, dates `Date`).
+- Mapper is pure, both directions, with a `.mapper.spec.ts`.
+- Mock repository behaves like the real one (same errors, filter, sort, paginate) with `delay()`; feature registered in `MOCK_FLAGS`, resolved only in the container.
+- Every write goes through `createMutation` in `use-<feature>-mutations.svelte.ts`: `mutationFn` throws `Result.error`, invalidation in `onSuccess` (`lists()` prefix, plus detail), no `retry`. No component or form hook calls a use-case directly.
+- Outlet-level query keys include the active outlet; a page's state lives in `use-<feature>-page.svelte.ts` and the route page only composes.
+- Never: `+page.server.ts`, `hooks.server.ts`, form actions, fetching in `+page.ts`/`+layout.ts`, `useMock` flags outside `MOCK_FLAGS`, secrets in `VITE_*`, `any`.
+- Nav entries and actions gated by permission.
+
+## API wiring (`api-integration`)
+- DTO types and response Zod schemas in `infrastructure/<feature>.dto.ts`, registered in the contract check; mock seeds validated with the same schemas.
+- Lists use `parseApiResponseWithMeta`, single resources `parseApiResponse`, inside `safeApiCall`.
+- Errors read `error.{code,message,details}`; branch on `code` with `isErrorCode`, never on `message`; no feature-local generic error strings; `CANCELED` never shown.
+- Server-driven lists: params `search`, `sort_by`, `sort_order`, `page`, `per_page`; `manualSorting`, `manualPagination`, `rowCount`; search debounced; `keepPreviousData` with an `isFetching` cue; non-sortable columns have `enableSorting: false`.
+- Dropdowns use `/lookup` endpoints, not admin lists. Signature changes: other consumers and the mock updated.
+
+## Tables (`tanstack-svelte`)
+- Apps import table pieces only from `@seduhan/ui`, never `@tanstack/svelte-table` or `@tanstack/table-core`; no v8 API.
+- No hand-built table: `DataTable` and its parts, or the static table primitives; no raw `<table>` with ad-hoc classes.
+- Parent owns all table state; `data` and state slices passed as getters; `autoResetAll` stays `false`; one app-wide feature set.
+- Columns via `createDataTableColumnHelper` and `columnHelper.columns([...])`, layout in `meta`; loading and empty through `loading`/`skeletonRows` and `emptyMessage`/`empty`.
+
+## Forms (`superforms`)
+- Form built in `use-<name>-form.svelte.ts`, `SPA: true`, `defaults` and `validators` from the same schema (`domain/<feature>.schema.ts`, `satisfies`).
+- `onUpdate` calls `mutateAsync`, sets `message` on success and every failure, maps validation details with `applyServerErrors`; no `invalidateQueries` in the form hook.
+- Component renders `message` (read inside `untrack`); create/edit reseeded from an effect on `open` via `form.reset({ data })`.
+- Every field in `FormField` (groups: `Label`/`HelperText` with `aria-describedby`), with `id`, `name`, `bind:value`, `invalid`; money through the currency input, never a float text field.
+- Redirect targets only same-origin relative paths, wrapped with `resolve()`.
+
+## Interaction states (`interaction-states`)
+- Data-bound views branch `isError`, then `isPending`, then empty, then populated; the error shows the real message; loading is a shaped `Skeleton` or `Spinner`.
+- Submit and mutation buttons use `isLoading` (`$submitting` or `mutation.isPending`); `disabled` and the loading indicator read the same signal; mutation errors shown, never swallowed.
+- Custom interactive elements keep a visible `focus-visible` ring (`FOCUS_RING`); disabled controls stay mounted; no interactive styling without behavior.
+
+## Components in `packages/ui` (`cva-tailwind`)
+- Variants with `cva` in `<name>.variants.ts`, merged with `cn()`; component, variants, and `index.ts` export split; consumers' `class` only for outer layout.
+- Tokens and roles from the theme, no raw palette colors; text uses `<tone>-text` roles, never `<tone>-solid`.

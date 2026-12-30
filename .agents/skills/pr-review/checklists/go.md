@@ -1,0 +1,40 @@
+# Review Checklist: go lens
+
+Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-generator`, `rbac-lookup`, and `observability-health`. The matched rules (`go-*`, `rbac-lookup`) and the robustness hunt in `SKILL.md` section 4 still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
+
+## Database and GORM (`go-best-practices`)
+- Every GORM call has `.WithContext(ctx)`; no `context.Background()` inside request paths.
+- No query inside a loop: batch fetch (`WHERE id IN ?`), `CreateInBatches`, batch upsert with `clause.OnConflict` instead of looped `Updates`.
+- Selective `Select` on wide tables; new filters and sorts backed by an index in the migration, scope column first.
+- Transactions opened in the use case (`pkg/trx`), short, without HTTP or slow calls inside; errors returned so nothing partial commits.
+- `SELECT ... FOR UPDATE` only after read-only data is prefetched; multi-row locks taken in a deterministic order (sorted IDs).
+- Document numbers from `platform/docnumber`, never `MAX()+1`.
+- No `PerPage: 10000`-style limit hacks for cross-module filters: `SearchIDs`/`Pluck`, then enrich only the paginated slice.
+
+## Go code (`go-best-practices`)
+- Slices and maps pre-allocated when the size is known; `strings.Builder` for loops of concatenation.
+- Every spawned goroutine has a stop path and `defer recover()`; fan-out with `errgroup`; channel operations have timeouts or `ctx.Done()`.
+- Errors wrapped with `%w` and mapped to domain sentinel errors; none swallowed.
+- Money with `money.Money`, quantities with `decimal.Decimal`; never `float64`.
+
+## Security (`go-security-audit`)
+- Query parameters bound with `?`; dynamic `ORDER BY`, column, or table names checked against a whitelist.
+- Passwords hashed with bcrypt or Argon2; secret comparisons constant-time.
+- Passwords, tokens, PII, and DSNs never logged or returned; response DTOs exclude internal fields like `password_hash`.
+- JWT: algorithm pinned, key ID checked; refresh cookies `HttpOnly`, `Secure`, `SameSite`.
+- Auth and other sensitive routes rate-limited; CORS restrictive.
+- Secrets and password hashes excluded from PowerSync publications and synced tables.
+
+## Permissions and lookups (`rbac-lookup`)
+- Permission codes `<module>.<resource>.<action>`, seeded in the module migration with `ON CONFLICT (code) DO NOTHING` and removed in `.down.sql`, with Indonesian label and group.
+- Handlers take the permission checker from bootstrap; checks resolve roles for the outlet in scope.
+- `/lookup` endpoints return a `LookupResponse` with allowlisted fields only, are scoped to the caller (users lookup: no `DEVELOPER`, staff of the caller's outlet), and are in the spec with a minimal schema; role/permission matrix in the module PRD updated.
+
+## Health and metrics (`observability-health`)
+- No extra health routes in system apps or modules; readiness changes in `platform/health.go` with the contract, under the 2 s budget, failing with `503` `NOT_READY` and the cause logged at warn without the DSN.
+- `/metrics` not exposed publicly.
+
+## Tests (`go-test-generator`)
+- Names `Test<Struct>_<Method>_<Scenario>`, table-driven, isolated cases, hand-written mocks.
+- Errors asserted with `assert.ErrorIs` against sentinels, not strings; logger `zap.NewNop()`.
+- Integration tests skip cleanly without `TEST_DATABASE_URL`; risky paths have a test that fails without the fix; `go test -race` green in CI.
