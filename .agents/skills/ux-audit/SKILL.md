@@ -1,10 +1,7 @@
 ---
 name: ux-audit
 description: >-
-  Audit a backoffice page or component against the four UI/UX skills (ux-heuristics-slicing,
-  interaction-states, visual-hierarchy-scale, layout-composition) plus design-system.md, and report
-  ranked, code-grounded findings without fixing anything automatically. Use when asked to review,
-  audit, or critique the UI/UX of a slice.
+  Audit a backoffice page or component against the four UI/UX skills and design-system.md, reporting ranked, code-grounded findings without fixing them. Use when asked to review, audit, or critique the UI/UX of a slice.
 ---
 
 # UX Audit

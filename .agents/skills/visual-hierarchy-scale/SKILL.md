@@ -1,6 +1,7 @@
 ---
 name: visual-hierarchy-scale
-description: Visual hierarchy as an outcome, and the three measurement tools that build it in this app — an 8-point/4-point spacing grid via the named density tokens, a restrained type scale grounded in Weber's Law (why a scale must be multiplicative, not a random pixel value), and when the golden ratio genuinely applies versus when it is solving a problem this token-driven design system does not have. Use when picking a spacing value, choosing between two font sizes, sizing a custom control, or judging whether a composition's proportions feel arbitrary.
+description: >-
+  Spacing grid (density tokens), multiplicative type scale (Weber's Law), and when the golden ratio applies. Use when picking a spacing value or font size, sizing a custom control, or judging whether proportions feel arbitrary.
 ---
 
 > Ported from the previous flex-fe project. Examples that name its files (`AreaPage`, `LoginForm`, `master-area`, the login page) illustrate the principle; those files do not exist in this repo. UI primitives come from `packages/ui` (`@seduhan/ui`).

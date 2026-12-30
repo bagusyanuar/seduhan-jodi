@@ -1,6 +1,7 @@
 ---
 name: ux-heuristics-slicing
-description: Interaction-psychology rules for slicing any page — Fitts's Law (target size/hit-area), Proximity and other Gestalt principles (visual grouping), Hick's Law and the Von Restorff effect (one dominant action per view), and Jakob's Law (do not invent new patterns for common tasks). Complements design-system.md and svelte-tailwind.md (visual language) with why a layout reads as usable, not just on-brand. Use when placing interactive elements, grouping a section, deciding how many primary actions a view gets, or slicing any control a user has seen elsewhere (search, filter, confirm-delete, language switch, pagination).
+description: >-
+  Fitts's Law, Gestalt proximity, Hick's Law and Von Restorff, and Jakob's Law for slicing a page. Use when placing or grouping controls, choosing how many primary actions a view gets, or building a common control (search, filter, confirm-delete, pagination).
 ---
 
 > Ported from the previous flex-fe project. Examples that name its files (`AreaPage`, `LoginForm`, `master-area`, the login page) illustrate the principle; those files do not exist in this repo. UI primitives come from `packages/ui` (`@seduhan/ui`).

@@ -1,10 +1,7 @@
 ---
 name: feature-architecture
 description: >-
-  Build a backoffice feature with Clean Architecture + DDD layering in apps/<app>/src/features (apps/warehouse or apps/cafe):
-  entity, repository interface, form schema, hand-written DTOs and Zod response schemas, mapper, repository impl and mock,
-  container, use-cases, store, TanStack Query hooks, route wiring. Use when creating a feature, wiring an
-  endpoint into the backoffice, or deciding which layer a file belongs in.
+  Clean Architecture + DDD layering for a backoffice feature in apps/<app>/src/features (entity, repository, form schema, DTO, mapper, mock, container, use-cases, store, query hooks, route). Use when creating a feature, wiring an endpoint into the backoffice, or deciding which layer a file belongs in.
 ---
 
 # Feature Architecture (Backoffice)
