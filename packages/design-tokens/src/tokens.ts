@@ -2,8 +2,10 @@ import StyleDictionary from 'style-dictionary';
 import type { DesignTokens, TransformedToken } from 'style-dictionary/types';
 import {
 	COMPUTED_ROLES,
+	MIN_CONTRAST,
 	STEPS,
 	TokenBuildError,
+	contrast,
 	deriveBrand,
 	formatOklch,
 	parseColor,
@@ -210,6 +212,35 @@ export function renderCss(json: TokensJson, defaultBrand: string, brandRoles: st
 	return parts.join('\n');
 }
 
+const STATUS_TONES = ['danger', 'success', 'warning', 'info'];
+
+/**
+ * Text on a status fill (danger button label, warning badge on a solid) must reach
+ * MIN_CONTRAST in every brand and mode: `<tone>-fg` on `<tone>-solid`. Returns the problems.
+ */
+export function checkStatusContrast(json: TokensJson): string[] {
+	const problems: string[] = [];
+	for (const [brand, modes] of Object.entries(json.brands)) {
+		for (const [mode, roles] of Object.entries(modes)) {
+			for (const tone of STATUS_TONES) {
+				const fg = parseColor(roles[`${tone}-fg`]);
+				const solid = parseColor(roles[`${tone}-solid`]);
+				if (!fg || !solid) {
+					problems.push(`brand "${brand}", mode ${mode}: ${tone}-fg or ${tone}-solid is missing`);
+					continue;
+				}
+				const ratio = contrast(fg, solid);
+				if (ratio < MIN_CONTRAST) {
+					problems.push(
+						`brand "${brand}", mode ${mode}, role ${tone}-solid: ${tone}-fg contrast ${ratio.toFixed(2)}:1 is below ${MIN_CONTRAST}:1`
+					);
+				}
+			}
+		}
+	}
+	return problems;
+}
+
 /** Runs the whole pipeline. Errors of every brand are collected into one TokenBuildError. */
 export async function buildTokens(sources: TokenSources): Promise<TokenBuild> {
 	const context = {
@@ -238,6 +269,8 @@ export async function buildTokens(sources: TokenSources): Promise<TokenBuild> {
 		};
 	}
 	const json: TokensJson = { brands, scale: await resolveScale(sources.scale) };
+	const contrastProblems = checkStatusContrast(json);
+	if (contrastProblems.length > 0) throw new TokenBuildError(contrastProblems);
 	return {
 		css: renderCss(json, sources.defaultBrand, brandRoleNames(sources.semantic)),
 		json,

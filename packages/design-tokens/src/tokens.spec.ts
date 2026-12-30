@@ -4,7 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { wcagContrast } from 'culori';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSources } from './sources.ts';
-import { GENERATED_HEADER, buildTokens, type TokenSources } from './tokens.ts';
+import {
+	GENERATED_HEADER,
+	buildTokens,
+	checkStatusContrast,
+	type TokenSources,
+	type TokensJson
+} from './tokens.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const generatedCss = join(root, '../ui/src/theme.generated.css');
@@ -109,7 +115,50 @@ describe('theme.generated.css', () => {
 		}
 	});
 
+	it('keeps every <tone>-fg at 4.5:1 on its <tone>-solid', async () => {
+		const { json } = await buildTokens(sources);
+		expect(checkStatusContrast(json)).toEqual([]);
+	});
+
 	it('matches a fresh build of the sources', async () => {
 		expect((await buildTokens(sources)).css).toBe(css);
+	});
+});
+
+describe('checkStatusContrast', () => {
+	const roles = (dangerSolid: string): Record<string, string> => ({
+		...Object.fromEntries(
+			['success', 'warning', 'info'].flatMap((tone) => [
+				[`${tone}-solid`, 'oklch(40% 0 0)'],
+				[`${tone}-fg`, 'oklch(100% 0 0)']
+			])
+		),
+		'danger-solid': dangerSolid,
+		'danger-fg': 'oklch(100% 0 0)'
+	});
+
+	it('reports a status fill whose foreground is below 4.5:1, naming brand, mode, and role', () => {
+		const json: TokensJson = {
+			brands: {
+				test: { light: roles('oklch(40% 0 0)'), dark: roles('oklch(63.7% 0.237 25.331)') }
+			},
+			scale: {}
+		};
+		const problems = checkStatusContrast(json);
+		expect(problems).toHaveLength(1);
+		expect(problems[0]).toContain('brand "test", mode dark, role danger-solid');
+		expect(problems[0]).toContain('below 4.5:1');
+	});
+
+	it('reports a missing role instead of skipping it', () => {
+		const light = roles('oklch(40% 0 0)');
+		delete light['info-fg'];
+		const json: TokensJson = {
+			brands: { test: { light, dark: roles('oklch(40% 0 0)') } },
+			scale: {}
+		};
+		expect(checkStatusContrast(json)).toEqual([
+			'brand "test", mode light: info-fg or info-solid is missing'
+		]);
 	});
 });

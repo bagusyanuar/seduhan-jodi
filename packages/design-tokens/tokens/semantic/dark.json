@@ -94,7 +94,7 @@
 		},
 		"danger-solid": {
 			"$type": "color",
-			"$value": "{red.500}"
+			"$value": "{red.600}"
 		},
 		"danger-fg": {
 			"$type": "color",
@@ -115,7 +115,7 @@
 		},
 		"success-solid": {
 			"$type": "color",
-			"$value": "{green.500}"
+			"$value": "{green.700}"
 		},
 		"success-fg": {
 			"$type": "color",
@@ -157,7 +157,7 @@
 		},
 		"info-solid": {
 			"$type": "color",
-			"$value": "{blue.500}"
+			"$value": "{blue.600}"
 		},
 		"info-fg": {
 			"$type": "color",

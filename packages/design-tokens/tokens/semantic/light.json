@@ -115,7 +115,7 @@
 		},
 		"success-solid": {
 			"$type": "color",
-			"$value": "{green.600}"
+			"$value": "{green.700}"
 		},
 		"success-fg": {
 			"$type": "color",
