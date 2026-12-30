@@ -5,7 +5,9 @@
 
 	const { Story } = defineMeta({
 		title: 'Komponen/Toast',
-		component: ToasterDemo
+		component: ToasterDemo,
+		args: { labels: { region: 'Notifikasi', close: 'Tutup' } },
+		argTypes: { labels: { control: 'object' } }
 	});
 </script>
 

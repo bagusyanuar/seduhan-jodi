@@ -15,6 +15,7 @@
 			disabled: false,
 			required: false,
 			name: 'unit',
+			labels: { placeholder: 'Pilih' },
 			onValueChange: fn()
 		},
 		argTypes: {
@@ -23,7 +24,8 @@
 			invalid: { control: 'boolean' },
 			disabled: { control: 'boolean' },
 			required: { control: 'boolean' },
-			name: { control: 'text' }
+			name: { control: 'text' },
+			labels: { control: 'object' }
 		}
 	});
 </script>

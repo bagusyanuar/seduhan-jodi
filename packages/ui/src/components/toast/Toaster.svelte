@@ -5,6 +5,7 @@
 	import IconInfo from '~icons/lucide/info';
 	import IconX from '~icons/lucide/x';
 	import { cn } from '../../utils/cn';
+	import { TOASTER_ATTRIBUTE } from '../../utils/floating';
 	import { INSET_FOCUS_RING } from '../../utils/interactive';
 	import { getToasts, toast } from './toast.svelte';
 	import { toastIconVariants, toastVariants } from './toast.variants';
@@ -19,11 +20,49 @@
 	} = $props();
 
 	const items = $derived(getToasts());
+
+	let hovered = false;
+	let focused = false;
+
+	function sync(): void {
+		if (hovered || focused) toast.pause();
+		else toast.resume();
+	}
+
+	// With no toast left, nothing is under the pointer or focused: never stay paused.
+	$effect(() => {
+		if (items.length > 0) return;
+		hovered = false;
+		focused = false;
+		toast.resume();
+	});
+
+	function handleFocusOut(event: FocusEvent & { currentTarget: HTMLElement }): void {
+		const next = event.relatedTarget;
+		focused = next instanceof Node && event.currentTarget.contains(next);
+		sync();
+	}
 </script>
 
+<!-- A live region that exists before its toasts, so screen readers announce new ones. -->
 <section
 	{...rest}
+	{...{ [TOASTER_ATTRIBUTE]: '' }}
 	aria-label={labels?.region ?? 'Notifikasi'}
+	aria-live="polite"
+	onpointerenter={() => {
+		hovered = true;
+		sync();
+	}}
+	onpointerleave={() => {
+		hovered = false;
+		sync();
+	}}
+	onfocusin={() => {
+		focused = true;
+		sync();
+	}}
+	onfocusout={handleFocusOut}
 	class={cn(
 		'gap-cozy pointer-events-none fixed right-4 bottom-4 z-60 flex w-[min(24rem,calc(100vw-2rem))] flex-col',
 		className

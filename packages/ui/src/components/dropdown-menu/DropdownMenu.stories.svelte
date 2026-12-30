@@ -6,8 +6,12 @@
 	const { Story } = defineMeta({
 		title: 'Komponen/DropdownMenu',
 		component: DropdownMenuDemo,
-		args: { onSelect: fn(), disableEdit: false },
-		argTypes: { disableEdit: { control: 'boolean' } }
+		args: { onSelect: fn(), disableEdit: false, open: false, align: 'end' },
+		argTypes: {
+			disableEdit: { control: 'boolean' },
+			open: { control: 'boolean' },
+			align: { control: 'select', options: ['start', 'center', 'end'] }
+		}
 	});
 
 	async function openMenu(canvasElement: HTMLElement): Promise<void> {

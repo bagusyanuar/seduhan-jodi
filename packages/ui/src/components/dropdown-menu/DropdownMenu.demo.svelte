@@ -8,8 +8,15 @@
 	/** Harness for the test and the stories; `log` records which item was selected. */
 	let {
 		onSelect = () => {},
-		disableEdit = false
-	}: { onSelect?: (label: string) => void; disableEdit?: boolean } = $props();
+		disableEdit = false,
+		open = $bindable(false),
+		align = 'end'
+	}: {
+		onSelect?: (label: string) => void;
+		disableEdit?: boolean;
+		open?: boolean;
+		align?: 'start' | 'center' | 'end';
+	} = $props();
 
 	let last = $state('');
 	const items: DropdownMenuItem[] = $derived([
@@ -26,7 +33,7 @@
 {#snippet edit()}<IconPencil class="size-4" />{/snippet}
 {#snippet remove()}<IconTrash class="size-4" />{/snippet}
 
-<DropdownMenu {items}>
+<DropdownMenu {items} bind:open {align}>
 	{#snippet trigger({ props })}
 		<Button {...props}>Aksi</Button>
 	{/snippet}

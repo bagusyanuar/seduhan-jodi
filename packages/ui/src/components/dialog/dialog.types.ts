@@ -20,5 +20,7 @@ export type DialogProps = Omit<
 	/** Actions, right-aligned under the content. */
 	footer?: Snippet;
 	onOpenChange?: (open: boolean) => void;
+	/** Disables the close button in the header (ConfirmDialog while onConfirm runs). */
+	closeDisabled?: boolean;
 	labels?: { close?: string };
 };

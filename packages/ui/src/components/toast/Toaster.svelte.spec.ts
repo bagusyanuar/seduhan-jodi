@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { toast } from './toast.svelte';
@@ -35,5 +35,36 @@ describe('Toaster', () => {
 	it('names the region "Notifikasi"', async () => {
 		await render(ToasterDemo);
 		await expect.element(page.getByRole('region', { name: 'Notifikasi' })).toBeInTheDocument();
+	});
+
+	it('announces through a live region that exists before any toast', async () => {
+		await render(ToasterDemo);
+		await expect
+			.element(page.getByRole('region', { name: 'Notifikasi' }))
+			.toHaveAttribute('aria-live', 'polite');
+	});
+
+	it('keeps a toast while the pointer is over it', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+		try {
+			await render(ToasterDemo);
+			toast.success('Barang tersimpan');
+			const item = page.getByRole('status').filter({ hasText: 'Barang tersimpan' });
+			await expect.element(item).toBeVisible();
+			page
+				.getByRole('region', { name: 'Notifikasi' })
+				.element()
+				.dispatchEvent(new PointerEvent('pointerenter'));
+			vi.advanceTimersByTime(10_000);
+			await expect.element(item).toBeVisible();
+			page
+				.getByRole('region', { name: 'Notifikasi' })
+				.element()
+				.dispatchEvent(new PointerEvent('pointerleave'));
+			vi.advanceTimersByTime(5000);
+			await expect.element(item).not.toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

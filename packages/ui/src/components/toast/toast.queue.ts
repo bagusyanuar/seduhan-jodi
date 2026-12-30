@@ -17,14 +17,23 @@ export function toastDuration(tone: ToastTone): number {
 	return tone === 'error' ? TOAST_ERROR_DURATION_MS : TOAST_DURATION_MS;
 }
 
+interface ToastTimer {
+	handle: ReturnType<typeof setTimeout> | undefined;
+	/** Time left when paused; while running, the time the toast leaves. */
+	remaining: number;
+	deadline: number;
+}
+
 /**
  * Visible toasts, oldest first. Each toast removes itself after its duration; a toast over the
- * limit pushes out the oldest. `onChange` receives a new array on every change.
+ * limit pushes out the oldest. While paused (pointer or focus on the toasts) no toast leaves.
+ * `onChange` receives a new array on every change.
  */
 export class ToastQueue {
 	#items: ToastItem[] = [];
-	#timers = new Map<number, ReturnType<typeof setTimeout>>();
+	#timers = new Map<number, ToastTimer>();
 	#nextId = 1;
+	#paused = false;
 	readonly #onChange: (items: readonly ToastItem[]) => void;
 
 	constructor(onChange: (items: readonly ToastItem[]) => void) {
@@ -42,10 +51,9 @@ export class ToastQueue {
 			const oldest = items.shift();
 			if (oldest) this.#clearTimer(oldest.id);
 		}
-		this.#timers.set(
-			id,
-			setTimeout(() => this.dismiss(id), toastDuration(tone))
-		);
+		const timer: ToastTimer = { handle: undefined, remaining: toastDuration(tone), deadline: 0 };
+		this.#timers.set(id, timer);
+		if (!this.#paused) this.#start(id, timer);
 		this.#set(items);
 		return id;
 	}
@@ -56,14 +64,38 @@ export class ToastQueue {
 		this.#set(this.#items.filter((item) => item.id !== id));
 	}
 
+	/** Stops every countdown, so a toast under the pointer or the keyboard focus stays. */
+	pause(): void {
+		if (this.#paused) return;
+		this.#paused = true;
+		const now = Date.now();
+		for (const timer of this.#timers.values()) {
+			if (timer.handle !== undefined) clearTimeout(timer.handle);
+			timer.handle = undefined;
+			timer.remaining = Math.max(0, timer.deadline - now);
+		}
+	}
+
+	/** Restarts every countdown with the time it had left. */
+	resume(): void {
+		if (!this.#paused) return;
+		this.#paused = false;
+		for (const [id, timer] of this.#timers) this.#start(id, timer);
+	}
+
 	clear(): void {
 		for (const id of this.#timers.keys()) this.#clearTimer(id);
 		this.#set([]);
 	}
 
+	#start(id: number, timer: ToastTimer): void {
+		timer.deadline = Date.now() + timer.remaining;
+		timer.handle = setTimeout(() => this.dismiss(id), timer.remaining);
+	}
+
 	#clearTimer(id: number): void {
 		const timer = this.#timers.get(id);
-		if (timer !== undefined) clearTimeout(timer);
+		if (timer?.handle !== undefined) clearTimeout(timer.handle);
 		this.#timers.delete(id);
 	}
 

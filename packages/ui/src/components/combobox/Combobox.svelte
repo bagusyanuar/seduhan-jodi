@@ -10,7 +10,7 @@
 	import { FLOATING_ITEM, FLOATING_SURFACE } from '../../utils/floating';
 	import { FIELD_FOCUS_RING, INSET_FOCUS_RING } from '../../utils/interactive';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
-	import { Spinner } from '../spinner';
+	import IconLoader from '~icons/lucide/loader-circle';
 	import { filterComboboxItems } from './combobox.filter';
 	import type { ComboboxProps } from './combobox.types';
 
@@ -38,20 +38,45 @@
 	const isRequired = $derived(required || (field?.required ?? false));
 	const describedBy = $derived(joinIds(ariaDescribedBy, field?.describedBy));
 	const visible = $derived(filterComboboxItems(items, inputValue));
-	const selectedLabel = $derived(items.find((item) => item.value === value)?.label ?? '');
+	/** Label of the last choice, for server search where `items` no longer holds it. */
+	let chosen = $state<{ value: string; label: string } | undefined>();
+	const selectedLabel = $derived(
+		items.find((item) => item.value === value)?.label ??
+			(chosen?.value === value ? chosen.label : '')
+	);
+	/** Text in the input: what the user types while the list is open, else the selected label. */
+	let displayText = $state('');
+
+	// While closed, the input always shows the selected label: after Escape or an outside
+	// click without a choice, and when `value` or `items` change from outside (form reset).
+	$effect(() => {
+		const label = selectedLabel;
+		if (!open) displayText = label;
+	});
 
 	function handleOpenChange(next: boolean): void {
 		// A new search starts from the full list each time the list opens.
 		if (!next) inputValue = '';
 	}
 
+	const loadingLabel = $derived(labels?.loading ?? 'Memuat');
+	const emptyLabel = $derived(labels?.empty ?? 'Tidak ada hasil');
+	/** Focus stays in the input, so loading and empty are announced from a live region. */
+	const statusText = $derived(
+		!open ? '' : isLoading ? loadingLabel : visible.length === 0 ? emptyLabel : ''
+	);
+
 	/** bits-ui opens on a key press only; pasting or autofill opens the list too. */
 	function handleInput(event: Event & { currentTarget: HTMLInputElement }): void {
 		inputValue = event.currentTarget.value;
+		displayText = inputValue;
 		if (!open) open = true;
 	}
 
 	function handleValueChange(next: string): void {
+		const item = items.find((candidate) => candidate.value === next);
+		chosen = item ? { value: item.value, label: item.label } : undefined;
+		displayText = item?.label ?? '';
 		inputValue = '';
 		onValueChange?.(next);
 	}
@@ -62,6 +87,8 @@
 	bind:value
 	bind:open
 	{items}
+	inputValue={displayText}
+	allowDeselect={false}
 	{disabled}
 	required={isRequired}
 	{name}
@@ -81,7 +108,6 @@
 		<ComboboxPrimitive.Input
 			{...rest}
 			id={id ?? field?.id}
-			defaultValue={selectedLabel}
 			{placeholder}
 			aria-invalid={isInvalid || undefined}
 			aria-required={isRequired || undefined}
@@ -99,9 +125,11 @@
 			<IconChevronDown class="size-4" aria-hidden="true" />
 		</ComboboxPrimitive.Trigger>
 	</div>
+	<span class="sr-only" role="status">{statusText}</span>
 	<ComboboxPrimitive.Portal>
 		<ComboboxPrimitive.Content
 			sideOffset={4}
+			aria-busy={isLoading || undefined}
 			class={cn(
 				FLOATING_SURFACE,
 				'z-50 max-h-72 w-(--bits-combobox-anchor-width) min-w-40 overflow-y-auto p-1 outline-none'
@@ -110,15 +138,13 @@
 			{#if isLoading}
 				<div
 					class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
-					role="presentation"
+					aria-hidden="true"
 				>
-					<Spinner size="sm" label={labels?.loading ?? 'Memuat'} />
-					<span aria-hidden="true">{labels?.loading ?? 'Memuat'}</span>
+					<IconLoader class="size-4 animate-spin" />
+					{loadingLabel}
 				</div>
 			{:else if visible.length === 0}
-				<div class="text-ink-muted px-2 py-1.5 text-sm" role="presentation">
-					{labels?.empty ?? 'Tidak ada hasil'}
-				</div>
+				<div class="text-ink-muted px-2 py-1.5 text-sm" aria-hidden="true">{emptyLabel}</div>
 			{:else}
 				{#each visible as item (item.value)}
 					<ComboboxPrimitive.Item

@@ -15,6 +15,7 @@
 			confirmLabel: 'Hapus',
 			tone: 'default',
 			isLoading: false,
+			labels: { cancel: 'Batal', close: 'Tutup' },
 			onConfirm: fn()
 		},
 		argTypes: {
@@ -23,7 +24,8 @@
 			consequence: { control: 'text' },
 			confirmLabel: { control: 'text' },
 			tone: { control: 'select', options: ['default', 'danger'] },
-			isLoading: { control: 'boolean' }
+			isLoading: { control: 'boolean' },
+			labels: { control: 'object' }
 		}
 	});
 </script>

@@ -13,13 +13,17 @@
 			title: 'Ubah gudang',
 			description: 'Nama gudang tampil di semua dokumen.',
 			size: 'md',
+			closeDisabled: false,
+			labels: { close: 'Tutup' },
 			onOpenChange: fn()
 		},
 		argTypes: {
 			open: { control: 'boolean' },
 			title: { control: 'text' },
 			description: { control: 'text' },
-			size: { control: 'select', options: ['sm', 'md', 'lg'] }
+			size: { control: 'select', options: ['sm', 'md', 'lg'] },
+			closeDisabled: { control: 'boolean' },
+			labels: { control: 'object' }
 		}
 	});
 </script>

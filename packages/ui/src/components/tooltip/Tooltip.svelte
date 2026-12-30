@@ -10,7 +10,7 @@
 	import { FLOATING_SURFACE } from '../../utils/floating';
 	import type { TooltipProps } from './tooltip.types';
 
-	let { content, children, side = 'top', class: className }: TooltipProps = $props();
+	let { content, children, side = 'top', class: className, ...rest }: TooltipProps = $props();
 </script>
 
 <TooltipPrimitive.Provider delayDuration={TOOLTIP_DELAY_MS}>
@@ -22,6 +22,7 @@
 		</TooltipPrimitive.Trigger>
 		<TooltipPrimitive.Portal>
 			<TooltipPrimitive.Content
+				{...rest}
 				{side}
 				sideOffset={6}
 				class={cn(FLOATING_SURFACE, 'z-50 max-w-xs px-2 py-1 text-sm', className)}

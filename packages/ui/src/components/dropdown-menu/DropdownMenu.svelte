@@ -14,7 +14,8 @@
 		items,
 		open = $bindable(false),
 		align = 'end',
-		class: className
+		class: className,
+		...rest
 	}: DropdownMenuProps = $props();
 </script>
 
@@ -26,6 +27,7 @@
 	</DropdownMenuPrimitive.Trigger>
 	<DropdownMenuPrimitive.Portal>
 		<DropdownMenuPrimitive.Content
+			{...rest}
 			{align}
 			sideOffset={4}
 			class={cn(FLOATING_SURFACE, 'z-50 min-w-44 p-1 outline-none', className)}

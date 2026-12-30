@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { overlay, press } from '../../test/pointer';
 import ConfirmDialogDemo from './ConfirmDialog.demo.svelte';
 
 const CONSEQUENCE = 'Barang "Kopi Arabika 1 kg" dihapus dan tidak bisa dipakai di dokumen baru.';
@@ -56,5 +57,25 @@ describe('ConfirmDialog', () => {
 			.toHaveClass('bg-danger-solid');
 		await page.getByRole('button', { name: 'Batal' }).click();
 		await expect.element(screen.getByTestId('state')).toHaveTextContent('tertutup');
+	});
+
+	it('cannot be closed by the close button, Escape, or the overlay while onConfirm runs', async () => {
+		let resolve: () => void = () => {};
+		const onConfirm = vi.fn(() => new Promise<void>((done) => (resolve = done)));
+		const screen = await render(ConfirmDialogDemo, { open: true, onConfirm });
+		await page.getByRole('button', { name: 'Hapus', exact: true }).click();
+		await expect.element(page.getByRole('button', { name: 'Tutup' })).toBeDisabled();
+		await userEvent.keyboard('{Escape}');
+		await press(overlay());
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+		resolve();
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('tertutup');
+	});
+
+	it('passes class and other attributes on to the dialog panel', async () => {
+		await render(ConfirmDialogDemo, { open: true, class: 'mt-4', 'data-row': '7' });
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog).toHaveClass('mt-4');
+		await expect.element(dialog).toHaveAttribute('data-row', '7');
 	});
 });

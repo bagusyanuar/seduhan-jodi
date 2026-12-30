@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import DialogDemo from './Dialog.demo.svelte';
+import { overlay, press } from '../../test/pointer';
+import DialogWithToasterDemo from './DialogWithToaster.demo.svelte';
 
 describe('Dialog', () => {
 	it('moves focus inside on open and keeps Tab inside', async () => {
@@ -45,5 +47,30 @@ describe('Dialog', () => {
 	it('applies the size variant', async () => {
 		await render(DialogDemo, { open: true, size: 'lg' });
 		await expect.element(page.getByRole('dialog')).toHaveClass('max-w-2xl');
+	});
+
+	it('closes on a click on the overlay', async () => {
+		const screen = await render(DialogDemo, { open: true });
+		await press(overlay());
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('tertutup');
+	});
+
+	it('stays open when the user closes a toast shown over it', async () => {
+		const screen = await render(DialogWithToasterDemo);
+		await page.getByRole('button', { name: 'Simpan' }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Gudang gagal disimpan');
+		await press(
+			page
+				.getByRole('region', { name: 'Notifikasi' })
+				.getByRole('button', { name: 'Tutup' })
+				.element()
+		);
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+	});
+
+	it('disables the close button with closeDisabled', async () => {
+		await render(DialogDemo, { open: true, closeDisabled: true });
+		await expect.element(page.getByRole('button', { name: 'Tutup' })).toBeDisabled();
 	});
 });

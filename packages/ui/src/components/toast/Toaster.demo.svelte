@@ -5,6 +5,7 @@
 	import Toaster from './Toaster.svelte';
 
 	/** Harness for the test and the stories. */
+	let { labels }: { labels?: { region?: string; close?: string } } = $props();
 	onDestroy(() => toast.clear());
 </script>
 
@@ -13,4 +14,4 @@
 	<Button onclick={() => toast.info('Data sedang disinkronkan')}>Info</Button>
 	<Button onclick={() => toast.error('Barang gagal disimpan')}>Error</Button>
 </div>
-<Toaster />
+<Toaster {labels} />

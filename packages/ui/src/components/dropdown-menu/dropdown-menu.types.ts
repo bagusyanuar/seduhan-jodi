@@ -1,3 +1,4 @@
+import type { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
 import type { Snippet } from 'svelte';
 
 export interface DropdownMenuItem {
@@ -14,11 +15,13 @@ export interface DropdownMenuItem {
  */
 export type TriggerProps = Record<string, unknown>;
 
-/** Props of docs/architecture/web-foundation.md section 6.3. */
-export type DropdownMenuProps = {
+/**
+ * Props of docs/architecture/web-foundation.md section 6.3. `class` and other bits-ui
+ * DropdownMenu.Content props (`side`, `data-*`, ...) pass through to the menu panel.
+ */
+export type DropdownMenuProps = Omit<DropdownMenuPrimitive.ContentProps, 'children' | 'child'> & {
 	trigger: Snippet<[{ props: TriggerProps }]>;
 	items: DropdownMenuItem[];
 	open?: boolean;
 	align?: 'start' | 'center' | 'end';
-	class?: string;
 };

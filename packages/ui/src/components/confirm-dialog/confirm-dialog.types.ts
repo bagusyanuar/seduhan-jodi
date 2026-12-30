@@ -1,5 +1,23 @@
-/** Props of docs/architecture/web-foundation.md section 6.3. */
-export type ConfirmDialogProps = {
+import type { DialogProps } from '../dialog/dialog.types';
+
+/**
+ * Props of docs/architecture/web-foundation.md section 6.3. `class` and other Dialog panel
+ * attributes (`data-*`, ...) pass through to the dialog panel.
+ */
+export type ConfirmDialogProps = Omit<
+	DialogProps,
+	| 'title'
+	| 'description'
+	| 'children'
+	| 'footer'
+	| 'open'
+	| 'onOpenChange'
+	| 'labels'
+	| 'size'
+	| 'closeDisabled'
+	| 'escapeKeydownBehavior'
+	| 'interactOutsideBehavior'
+> & {
 	open?: boolean;
 	title: string;
 	/** What happens when the user confirms; required (design-system.md section 5). */

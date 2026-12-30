@@ -56,6 +56,29 @@ describe('ToastQueue', () => {
 		expect(seen.map((item) => item.message)).toEqual(['dua']);
 	});
 
+	it('keeps toasts while paused and continues with the time they had left', () => {
+		queue.push('info', 'info');
+		vi.advanceTimersByTime(3000);
+		queue.pause();
+		vi.advanceTimersByTime(60_000);
+		expect(seen).toHaveLength(1);
+		queue.resume();
+		vi.advanceTimersByTime(1999);
+		expect(seen).toHaveLength(1);
+		vi.advanceTimersByTime(1);
+		expect(seen).toEqual([]);
+	});
+
+	it('starts a toast pushed while paused only on resume', () => {
+		queue.pause();
+		queue.push('error', 'gagal');
+		vi.advanceTimersByTime(20_000);
+		expect(seen).toHaveLength(1);
+		queue.resume();
+		vi.advanceTimersByTime(8000);
+		expect(seen).toEqual([]);
+	});
+
 	it('gives each toast a new id', () => {
 		expect(queue.push('info', 'a')).not.toBe(queue.push('info', 'b'));
 	});

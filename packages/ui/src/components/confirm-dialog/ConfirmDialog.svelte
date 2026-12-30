@@ -16,7 +16,8 @@
 		isLoading = false,
 		onConfirm,
 		onOpenChange,
-		labels
+		labels,
+		...rest
 	}: ConfirmDialogProps = $props();
 
 	/** True while an async onConfirm runs, so a second click cannot confirm twice. */
@@ -43,12 +44,14 @@
 </script>
 
 <Dialog
+	{...rest}
 	bind:open
 	{title}
 	description={consequence}
 	size="sm"
 	labels={{ close: labels?.close }}
 	{onOpenChange}
+	closeDisabled={busy}
 	escapeKeydownBehavior={busy ? 'ignore' : 'close'}
 	interactOutsideBehavior={busy ? 'ignore' : 'close'}
 >
