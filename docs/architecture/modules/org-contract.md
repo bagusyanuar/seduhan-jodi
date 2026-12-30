@@ -4,10 +4,33 @@
 |---|---|
 | **Modul** | `packages/go-core/modules/org`, `packages/go-core/platform/middleware` |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014), direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-29 |
+| **Terakhir diperbarui** | 2026-12-30 |
 | **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org/`](../../../api-spec/modules/org/), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
+
+## Daftar Isi
+
+Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang baris bagian yang dibutuhkan saja.
+
+- [1. Tujuan Dokumen](#1-tujuan-dokumen)
+- [2. Keputusan Ringkas](#2-keputusan-ringkas)
+- [3. Struktur Paket](#3-struktur-paket)
+- [4. Konfigurasi](#4-konfigurasi)
+- [5. Data (schema `org`)](#5-data-schema-org): 5.1 org.companies; 5.2 org.locations; 5.3 org.users; 5.4 org.user_identities; 5.5 org.sessions; 5.6 org.login_attempts; 5.7 org.permissions dan org.builtin_roles; 5.8 org.roles; 5.9 org.role_permissions dan org.user_roles; 5.10 Migration dan seed; 5.11 Permission dan role bawaan
+- [6. Identifier dan Password](#6-identifier-dan-password)
+- [7. Token dan Sesi](#7-token-dan-sesi): 7.1 Access token; 7.2 Refresh token dan cookie; 7.3 Aturan sesi; 7.4 Login gagal, penguncian, dan waktu respons; 7.5 Provider login
+- [8. Middleware (`platform/middleware`)](#8-middleware-platformmiddleware): 8.1 API; 8.2 Respons middleware; 8.3 AccessResolver dan cache; 8.4 Pemasangan; 8.5 Urutan org.Register
+- [9. Registry Layanan dan Query Interface](#9-registry-layanan-dan-query-interface): 9.1 Registry; 9.2 Query interface publik
+- [10. Perintah Setup](#10-perintah-setup)
+- [11. Status Pajak](#11-status-pajak)
+- [12. Event](#12-event)
+- [13. API](#13-api): 13.1 Aturan konkurensi; 13.2 Kode error modul org
+- [14. Audit](#14-audit)
+- [15. Titik Ekstensi Sistem Cafe](#15-titik-ekstensi-sistem-cafe)
+- [16. Pemetaan ke Task](#16-pemetaan-ke-task)
+- [17. Test](#17-test)
+- [18. Pertanyaan Terbuka](#18-pertanyaan-terbuka)
 
 ## Riwayat Perubahan
 
@@ -16,6 +39,7 @@
 | 0.1 | 2026-12-27 | Developer warehouse | Draft awal (issue #65): tabel, token, middleware, registry layanan, query interface, setup, API, pemetaan task #67 sampai #76 |
 | 0.2 | 2026-12-27 | Developer warehouse | `AccessInvalidator` (bagian 8.3) dan pemakaiannya per task, urutan langkah `org.Register` (bagian 8.5). Perbaikan review PR #77: fondasi bersama dipindah ke #67, lock owner terakhir, generasi cache, limiter, scope audit, logout, proteksi akun Owner, `owner_only_grant`, sesi dicek resolver, rekonsiliasi role bawaan; spec dipecah per fitur di `api-spec/modules/org/` |
 | 0.3 | 2026-12-29 | Developer warehouse | Hilangkan catatan "sampai codegen tersedia" untuk DTO Go; handler Go memakai DTO tulisan tangan yang divalidasi terhadap spec (ADR-0015) |
+| 0.4 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
 
 ---
 

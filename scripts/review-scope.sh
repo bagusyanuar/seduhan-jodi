@@ -9,7 +9,9 @@
 #
 # Rules are matched through the `paths:` list in each .agents/rules/*.md frontmatter; rules with
 # `trigger: always_on` always apply. Lenses and their skills are mapped below (keep in sync with
-# .agents/skills/pr-review/SKILL.md, section 2). It also suggests the model tier for the reviewer
+# .agents/skills/pr-review/SKILL.md, section 2). Lenses with a checklist (.agents/skills/pr-review/
+# checklists/<lens>.md) print it instead of the skill list; the skills the changed files touch are
+# listed for on-demand reading (skills_for_file). It also suggests the model tier for the reviewer
 # (sonnet or opus, see risk_of below and the skill's "Reviewer model" table).
 # Requires: bash 3.2+, git; gh for PR mode.
 
@@ -24,7 +26,7 @@ while [ $# -gt 0 ]; do
     --base) shift; MODE="base"; BASE="${1:-origin/main}" ;;
     --files) shift; MODE="files"; while [ $# -gt 0 ]; do FILES="${FILES}${1}"$'\n'; shift; done; break ;;
     --repo) shift; REPO="${1:-}" ;;
-    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $1" >&2; exit 2 ;;
     *) MODE="pr"; PR="$1" ;;
   esac
@@ -83,6 +85,34 @@ skills_of() {
   esac
 }
 
+CHECKLIST_DIR=".agents/skills/pr-review/checklists"
+
+# Skills a single changed file touches, one per line (lenses go and svelte; others use skills_of).
+skills_for_file() {
+  case "$1" in
+    *.md) return ;;
+  esac
+  case "$(lens_of "$1")" in
+    go)
+      echo "go-best-practices"
+      case "$1" in *_test.go) echo "go-test-generator" ;; esac
+      case "$1" in *handler*|*delivery*|*auth*|*middleware*|*jwt*|*session*|*password*|*repository*|*infrastructure*) echo "go-security-audit" ;; esac
+      case "$1" in *permission*|*rbac*|*lookup*|*role*) echo "rbac-lookup" ;; esac
+      case "$1" in *health*|*metric*|*ready*) echo "observability-health" ;; esac
+      ;;
+    svelte)
+      case "$1" in *.svelte|*.svelte.ts) echo "svelte-runes" ;; esac
+      case "$1" in apps/*/src/features/*|packages/domain/*) echo "feature-architecture" ;; esac
+      case "$1" in *.dto.ts|*.repository.impl.ts|*.repository.mock.ts|*mock-config*|packages/web-core/*) echo "api-integration" ;; esac
+      case "$1" in *table*|*Table*) echo "tanstack-svelte" ;; esac
+      case "$1" in *form*|*Form*) echo "superforms" ;; esac
+      case "$1" in packages/ui/*.variants.ts|packages/ui/*.svelte) echo "cva-tailwind" ;; esac
+      case "$1" in *.svelte) echo "interaction-states" ;; esac
+      case "$1" in apps/*/src/*.svelte) echo "ux-audit" ;; esac
+      ;;
+  esac
+}
+
 # High-risk area of a file, where subtle bugs need the stronger reviewer model (empty when none).
 # Keep in sync with the "Reviewer model" table in .agents/skills/pr-review/SKILL.md.
 risk_of() {
@@ -111,8 +141,18 @@ echo
 echo "Lenses:"
 for l in $LENSES; do
   n="$(printf '%s\n' "$FILES" | while read -r f; do if [ "$(lens_of "$f")" = "$l" ]; then echo x; fi; done | wc -l | tr -d ' ')"
-  echo "  - $l ($n files); skills: $(skills_of "$l")"
+  if [ -f "$ROOT/$CHECKLIST_DIR/$l.md" ]; then
+    echo "  - $l ($n files); checklist: $CHECKLIST_DIR/$l.md (replaces reading the skills)"
+  else
+    echo "  - $l ($n files); skills: $(skills_of "$l")"
+  fi
 done
+
+TOUCHED="$(printf '%s\n' "$FILES" | while read -r f; do skills_for_file "$f"; done | sed '/^$/d' | sort -u | tr '\n' ' ')"
+if [ -n "$TOUCHED" ]; then
+  echo
+  echo "Skills the changed files touch (open only to confirm a finding): $TOUCHED"
+fi
 
 ALWAYS=""; MATCHED=""
 for rule in "$RULES_DIR"/*.md; do
