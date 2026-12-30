@@ -8,6 +8,7 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/delivery"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/infrastructure"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/access"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/jwt"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/authkeys"
@@ -35,11 +36,23 @@ func Register(app *platform.App, opts Options) error {
 	companyReader := infrastructure.NewCompanyReader(app.DB, app.Config.App.Timezone)
 	locationReader := infrastructure.NewLocationReader(app.DB)
 	userReader := infrastructure.NewUserReader(app.DB)
+	usersRepo := infrastructure.NewUserRepository(app.DB)
+	sessionsRepo := infrastructure.NewSessionRepository(app.DB)
+	rolesRepo := infrastructure.NewRoleRepository(app.DB)
+	userRolesRepo := infrastructure.NewUserRoleRepository(app.DB)
 
-	// Step 2: initialize no-op invalidator until #70 replaces it with the access cache.
-	var invalidator domain.AccessInvalidator = domain.NoopAccessInvalidator{}
-
-	// Step 3 (#70): build access cache & resolver, replace invalidator, build *middleware.Guard.
+	// Step 2 & 3 (#70): build access cache & resolver, wire AccessInvalidator, build *middleware.Guard.
+	accessCache := access.NewCache(app.Config.Auth.AccessCacheTTL)
+	resolver := access.NewResolver(access.Deps{
+		Sessions:       sessionsRepo,
+		Users:          usersRepo,
+		Roles:          rolesRepo,
+		UserRoles:      userRolesRepo,
+		Cache:          accessCache,
+		SessionIdleTTL: app.Config.Auth.SessionIdleTTL,
+	})
+	var invalidator domain.AccessInvalidator = accessCache
+	guard := middleware.NewGuard(tokens, resolver)
 
 	// Step 4: provide shared services to downstream modules.
 	if err := platform.Provide[*jwt.Manager](app.Services, tokens); err != nil {
@@ -52,6 +65,12 @@ func Register(app *platform.App, opts Options) error {
 		return fmt.Errorf("org: %w", err)
 	}
 	if err := platform.Provide[domain.UserReader](app.Services, userReader); err != nil {
+		return fmt.Errorf("org: %w", err)
+	}
+	if err := platform.Provide[*middleware.Guard](app.Services, guard); err != nil {
+		return fmt.Errorf("org: %w", err)
+	}
+	if err := platform.Provide[domain.AccessInvalidator](app.Services, invalidator); err != nil {
 		return fmt.Errorf("org: %w", err)
 	}
 
@@ -68,14 +87,15 @@ func Register(app *platform.App, opts Options) error {
 		Outbox:         app.Outbox,
 		Tokens:         tokens,
 		Invalidator:    invalidator,
+		Guard:          guard,
 		Companies:      infrastructure.NewCompanyRepository(app.DB),
 		Locations:      infrastructure.NewLocationRepository(app.DB),
-		Users:          infrastructure.NewUserRepository(app.DB),
+		Users:          usersRepo,
 		Identities:     infrastructure.NewUserIdentityRepository(app.DB),
-		Sessions:       infrastructure.NewSessionRepository(app.DB),
+		Sessions:       sessionsRepo,
 		LoginAttempts:  infrastructure.NewLoginAttemptRepository(app.DB),
-		Roles:          infrastructure.NewRoleRepository(app.DB),
-		UserRoles:      infrastructure.NewUserRoleRepository(app.DB),
+		Roles:          rolesRepo,
+		UserRoles:      userRolesRepo,
 		Permissions:    infrastructure.NewPermissionRepository(app.DB),
 		CompanyReader:  companyReader,
 		LocationReader: locationReader,

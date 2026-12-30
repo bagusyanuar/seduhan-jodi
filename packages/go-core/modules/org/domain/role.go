@@ -99,6 +99,7 @@ type RoleRepository interface {
 	Create(ctx context.Context, r Role) error
 	Update(ctx context.Context, r Role) error
 	GetPermissions(ctx context.Context, roleID string) ([]string, error)
+	GetPermissionsByRoleIDs(ctx context.Context, roleIDs []string) ([]string, error)
 	ReplacePermissions(ctx context.Context, roleID string, codes []string) error
 	ListBuiltinRoles(ctx context.Context) ([]BuiltinRole, error)
 	GetBuiltinRolePermissions(ctx context.Context, roleCode string) ([]string, error)
@@ -107,6 +108,7 @@ type RoleRepository interface {
 // UserRoleRepository manages persistence for org.user_roles.
 type UserRoleRepository interface {
 	ListByUser(ctx context.Context, companyID, userID string) ([]Role, error)
+	ListActiveBySubject(ctx context.Context, companyID, userID, outletID string) ([]Role, error)
 	ListByUsers(ctx context.Context, companyID string, userIDs []string) (map[string][]Role, error)
 	ListUsersByRole(ctx context.Context, companyID, roleID string, params ListParams) ([]User, int64, error)
 	ReplaceUserRoles(ctx context.Context, companyID, userID string, roleIDs []string, createdBy *string, now time.Time) error
