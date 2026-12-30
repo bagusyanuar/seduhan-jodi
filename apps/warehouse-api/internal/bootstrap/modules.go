@@ -9,9 +9,9 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/migrate"
 )
 
-// Register mounts HTTP routes and dependencies for each enabled module in order (org first).
-func Register(app *platform.App) error {
-	return org.Register(app, org.Options{
+// OrgOptions returns the org module configuration for warehouse-api.
+func OrgOptions() org.Options {
+	return org.Options{
 		BuiltinRoles: []string{
 			domain.BuiltinRoleOwner,
 			domain.BuiltinRoleAdmin,
@@ -21,7 +21,12 @@ func Register(app *platform.App) error {
 			"finance",
 		},
 		LocationType: domain.LocationTypeWarehouse,
-	})
+	}
+}
+
+// Register mounts HTTP routes and dependencies for each enabled module in order (org first).
+func Register(app *platform.App) error {
+	return org.Register(app, OrgOptions())
 }
 
 // RegisterConsumers subscribes background event consumers for each enabled module in order.
