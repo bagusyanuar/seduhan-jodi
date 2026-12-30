@@ -60,6 +60,7 @@ func Register(app *platform.App, opts Options) error {
 
 	// Step 6: mount org routes.
 	deps := &delivery.Deps{
+		HTTP:           app.HTTP,
 		Config:         app.Config,
 		Log:            app.Log,
 		Tx:             app.Tx,
@@ -83,8 +84,7 @@ func Register(app *platform.App, opts Options) error {
 		LocationType:   opts.LocationType,
 		TaxReady:       opts.TaxReady,
 	}
-	delivery.Routes(app.API, deps)
-	return nil
+	return delivery.Routes(app.API, deps)
 }
 
 // RegisterConsumers provides org query readers to the background worker service registry.
