@@ -9,6 +9,7 @@ import (
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/jwt"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/limiter"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/audit"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/config"
@@ -17,6 +18,7 @@ import (
 
 // Deps holds all dependencies constructed by org.Register for feature route registration.
 type Deps struct {
+	HTTP           fiber.Router
 	Config         config.Config
 	Log            *zap.Logger
 	Tx             trx.Manager
@@ -24,6 +26,7 @@ type Deps struct {
 	Outbox         outbox.Publisher
 	Tokens         *jwt.Manager
 	Invalidator    domain.AccessInvalidator
+	Limiter        limiter.RateLimiter
 	// Guard *middleware.Guard (added in #70)
 
 	Companies     domain.CompanyRepository
@@ -45,6 +48,8 @@ type Deps struct {
 	TaxReady     func(ctx context.Context, companyID string) (bool, error)
 }
 
-// Routes mounts all org feature routes under api (/api/v1).
+// Routes mounts all org feature routes under api (/api/v1) and root HTTP routes (JWKS).
 // Individual feature routes are added in tasks #69 through #75.
-func Routes(_ fiber.Router, _ *Deps) {}
+func Routes(api fiber.Router, deps *Deps) error {
+	return registerAuthRoutes(api, deps)
+}
