@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,6 +60,43 @@ func TestValidator_FieldPaths(t *testing.T) {
 	assert.Equal(t, []string{"wajib diisi"}, fieldErrs["address.city"])
 	assert.Equal(t, []string{"minimal 1"}, fieldErrs["items.0.qty"])
 	assert.Equal(t, []string{"minimal 1"}, fieldErrs["items.1.qty"])
+
+	t.Run("anonymous root struct with nested slice and primitive dive", func(t *testing.T) {
+		t.Parallel()
+
+		type inner struct {
+			X string `json:"x" validate:"required"`
+		}
+		anon := struct {
+			Rows []inner  `json:"rows" validate:"required,dive"`
+			Tags []string `json:"tags" validate:"dive,min=2"`
+		}{
+			Rows: []inner{{}, {}},
+			Tags: []string{"a"},
+		}
+
+		err := validator.Struct(anon)
+		require.Error(t, err)
+
+		var errs validator.FieldErrors
+		require.True(t, errors.As(err, &errs))
+		assert.Equal(t, []string{"wajib diisi"}, errs["rows.0.x"])
+		assert.Equal(t, []string{"wajib diisi"}, errs["rows.1.x"])
+		assert.Equal(t, []string{"minimal 2 karakter"}, errs["tags.0"])
+	})
+
+	t.Run("pointer to named struct", func(t *testing.T) {
+		t.Parallel()
+
+		err := validator.Struct(&orderPayload{
+			Items: []item{{Qty: 0}},
+		})
+		require.Error(t, err)
+
+		var errs validator.FieldErrors
+		require.True(t, errors.As(err, &errs))
+		assert.Equal(t, []string{"minimal 1"}, errs["items.0.qty"])
+	})
 }
 
 func TestValidator_MessagesWithoutFieldName(t *testing.T) {
@@ -223,6 +261,24 @@ func TestValidator_MessagesWithoutFieldName(t *testing.T) {
 			fieldKey:  "max_amount",
 			goField:   "MaxAmount",
 			wantExact: "maksimal 10",
+		},
+		{
+			name: "gte time without param",
+			payload: struct {
+				StartAt time.Time `json:"start_at" validate:"gte"`
+			}{StartAt: time.Now().Add(-time.Hour)},
+			fieldKey:  "start_at",
+			goField:   "StartAt",
+			wantExact: "tidak valid",
+		},
+		{
+			name: "lte time without param",
+			payload: struct {
+				EndAt time.Time `json:"end_at" validate:"lte"`
+			}{EndAt: time.Now().Add(time.Hour)},
+			fieldKey:  "end_at",
+			goField:   "EndAt",
+			wantExact: "tidak valid",
 		},
 		{
 			name: "strongpassword",

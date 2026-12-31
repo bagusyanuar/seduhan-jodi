@@ -128,6 +128,9 @@ func registerCustomTranslations() {
 				return ut.Add(tName+"_number", rangeTemplate(tName, "number"), true)
 			},
 			func(ut ut.Translator, fe govalidator.FieldError) string {
+				if fe.Param() == "" {
+					return "tidak valid"
+				}
 				key := tName + "_number"
 				switch fe.Kind() {
 				case reflect.String:
@@ -186,9 +189,10 @@ func Struct(s any) error {
 		return err
 	}
 
+	rootName := structTypeName(s)
 	fieldErrs := make(FieldErrors)
 	for _, fe := range validationErrs {
-		path := fieldPath(fe.Namespace(), fe.Field())
+		path := fieldPath(fe.Namespace(), fe.Field(), rootName)
 		msg := "tidak valid"
 		if _, ok := customTranslatedTags[fe.Tag()]; ok {
 			msg = fe.Translate(trans)
@@ -198,10 +202,25 @@ func Struct(s any) error {
 	return fieldErrs
 }
 
-func fieldPath(namespace, fallback string) string {
-	_, rest, ok := strings.Cut(namespace, ".")
-	if !ok || rest == "" {
+func structTypeName(s any) string {
+	t := reflect.TypeOf(s)
+	for t != nil && t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t == nil {
+		return ""
+	}
+	return t.Name()
+}
+
+func fieldPath(namespace, fallback, rootName string) string {
+	if rootName != "" {
+		if rest, ok := strings.CutPrefix(namespace, rootName+"."); ok {
+			namespace = rest
+		}
+	}
+	if namespace == "" {
 		return fallback
 	}
-	return strings.TrimPrefix(namespaceReplacer.Replace(rest), ".")
+	return strings.TrimPrefix(namespaceReplacer.Replace(namespace), ".")
 }
