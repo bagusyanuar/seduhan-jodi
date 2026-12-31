@@ -629,7 +629,7 @@ export class SessionStore {                     // session.store.svelte.ts
 export function createSessionStore(deps: { refresher: TokenRefresher; repository: AuthRepository }): SessionStore;
 ```
 
-**Siapa yang mengubah apa**: `setAccessToken` hanya mengganti `accessToken`; `status`, `profile`, dan `bootError` tidak berubah. Hanya `init`, `retryInit`, `signIn`, `signOut`, dan `end` yang mengubah `status` dan `profile`. Ini penting karena tabel refresh di bagian 7.3 memanggil `setAccessToken(null)` sebelum `onSessionEnded`, dan handler aplikasi bertindak hanya bila `status` masih `authenticated`.
+**Siapa yang mengubah apa**: `setAccessToken` hanya mengganti `accessToken`; `status`, `profile`, dan `bootError` tidak berubah. Hanya `init`, `retryInit`, `signIn`, `signOut`, dan `end` yang mengubah `status` dan `profile`. Ini penting karena tabel refresh di bagian 7.3 memanggil `setAccessToken(null)` sebelum `onSessionEnded`, dan handler aplikasi bertindak hanya bila `status` masih `authenticated`. `end`, `signIn`, dan `signOut` menaikkan penanda generasi sehingga `init()` yang masih berjalan membuang hasilnya bila generasi berubah; `signIn()` juga mengosongkan `accessToken` bila `getMe()` gagal.
 
 `init()` adalah pemuatan profil saat aplikasi dibuka (yang di skill dan acceptance #88 disebut `getProfile()`):
 
@@ -694,7 +694,7 @@ Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts`
 export interface ListParams<TSort extends string = string> { page: number; perPage: number; search?: string; sortBy?: TSort; sortOrder?: 'asc' | 'desc'; }
 export interface PaginationMeta { page: number; perPage: number; totalData: number; totalPages: number; }
 export interface PaginatedResult<T> { items: T[]; meta: PaginationMeta; }
-export function toListQuery(params: ListParams, filters?: Record<string, string | undefined>): Record<string, string | number>; // snake_case, kosong dibuang
+export function toListQuery(params: ListParams, filters?: Record<string, string | undefined>): Record<string, string | number>; // key filter sudah snake_case dari pemanggil, kosong dibuang
 export function mapPaginationMeta(dto: PaginationMetaDto): PaginationMeta;
 
 export function formatIdr(amount: number): string;     // rupiah utuh (pkg/money), Intl id-ID IDR tanpa desimal; melempar bila bukan safe integer
