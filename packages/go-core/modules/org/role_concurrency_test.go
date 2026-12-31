@@ -13,6 +13,7 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/infrastructure"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/role"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/user"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/contextutil"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/idgen"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/audit"
@@ -65,6 +66,10 @@ func TestRoleDeactivate_ConcurrentWithUserAssignment_Postgres(t *testing.T) {
 	require.NoError(t, companyRepo.Create(ctx, comp))
 
 	actorID := idgen.New()
+	ctx = contextutil.WithScope(ctx, contextutil.Scope{
+		CompanyID: comp.ID,
+		UserID:    actorID,
+	})
 	targetRole := domain.NewRole(comp.ID, nil, "Kasir", nil, &actorID, now)
 	otherRole := domain.NewRole(comp.ID, nil, "Barista", nil, &actorID, now)
 	require.NoError(t, roleRepo.Create(ctx, targetRole))
@@ -131,8 +136,10 @@ func TestRoleDeactivate_ConcurrentWithUserAssignment_Postgres(t *testing.T) {
 	deactErr := <-deactErrCh
 	assignErr := <-assignErrCh
 
-	// At least one side must fail; both succeeding violates ORG-C-02.
-	assert.True(t, deactErr != nil || assignErr != nil, "expected one transaction to fail, got deactErr=%v assignErr=%v", deactErr, assignErr)
+	// tx A acquired FOR UPDATE first and deactivated the role; tx B blocked on FOR SHARE
+	// and then observed status = inactive, so tx B must fail with ErrInvalidRoles.
+	require.NoError(t, deactErr)
+	require.ErrorIs(t, assignErr, user.ErrInvalidRoles)
 
 	finalRole, err := roleRepo.GetByID(ctx, comp.ID, targetRole.ID)
 	require.NoError(t, err)

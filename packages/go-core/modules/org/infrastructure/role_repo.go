@@ -435,18 +435,20 @@ func (r *userRoleRepository) ListByUsers(ctx context.Context, companyID string, 
 }
 
 func (r *userRoleRepository) ListUsersByRole(ctx context.Context, companyID, roleID string, params domain.ListParams) ([]domain.User, int64, error) {
-	base := dbWithContext(ctx, r.db).
-		Table("org.users u").
-		Joins("JOIN org.user_roles ur ON ur.user_id = u.id").
-		Where("ur.company_id = ? AND ur.role_id = ?", companyID, roleID)
+	baseQuery := func() *gorm.DB {
+		return dbWithContext(ctx, r.db).
+			Table("org.users AS u").
+			Joins("JOIN org.user_roles AS ur ON ur.user_id = u.id").
+			Where("ur.company_id = ? AND ur.role_id = ?", companyID, roleID)
+	}
 
 	var total int64
-	if err := base.Session(&gorm.Session{}).Distinct("u.id").Count(&total).Error; err != nil {
+	if err := baseQuery().Distinct("u.id").Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
 	var models []userModel
-	if err := base.Session(&gorm.Session{}).Distinct().Select("u.*").Order("u.name ASC").Offset(params.Offset()).Limit(params.PerPage).Find(&models).Error; err != nil {
+	if err := baseQuery().Select("DISTINCT u.*").Order("u.name ASC").Offset(params.Offset()).Limit(params.PerPage).Find(&models).Error; err != nil {
 		return nil, 0, err
 	}
 	out := make([]domain.User, 0, len(models))
