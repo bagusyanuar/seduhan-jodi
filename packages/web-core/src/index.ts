@@ -41,4 +41,35 @@ export {
 	type TokenRefresher
 } from './api/client';
 export type { SessionEndedReason } from './api/refresh';
-export { accessTokenDto, type AccessTokenDto } from './session/me.dto';
+export {
+	accessTokenDto,
+	currentUserDto,
+	meDto,
+	type AccessTokenDto,
+	type CurrentUserDto,
+	type MeDto
+} from './session/me.dto';
+export { mapMeDtoToProfile, type SessionProfile, type SessionUser } from './session/me.mapper';
+export type { AuthRepository } from './session/auth.repository';
+export {
+	createSessionStore,
+	SessionStore,
+	type SessionStatus,
+	type SessionStoreDeps
+} from './session/session.store.svelte';
+export { redirectIfAuthenticated, requireAuth, type GuardDecision } from './guard/require-auth';
+export { safeRedirectTarget } from './guard/safe-redirect';
+export { can, canAny } from './permission/can';
+export { filterNav } from './permission/filter-nav';
+export { hasActiveMock, mockDelay, resolveRepository } from './mock/mock';
+export {
+	mapPaginationMeta,
+	toListQuery,
+	type ListParams,
+	type PaginatedResult,
+	type PaginationMeta
+} from './list/list';
+export { formatIdr } from './format/idr';
+export { formatQuantity } from './format/quantity';
+export { formatDateTime } from './format/date-time';
+export { dateTimeStringSchema, decimalStringSchema, parseDateTime } from './format/schemas';
