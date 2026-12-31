@@ -505,39 +505,62 @@ func TestPasswordLogin_TimingParityLooseBound(t *testing.T) {
 	f.users.add(cost10User)
 	require.NoError(t, f.identities.Create(ctx, domain.NewPasswordIdentity(f.companyID, cost10User.ID, cost10Hash, f.now)))
 
-	// Warm up both paths once.
-	_, _, _ = f.loginUC.Login(ctx, f.companyID, "cost10", "Wrong#123", client)
-	_, _, _ = f.loginUC.Login(ctx, f.companyID, "nonexistent_user", "Wrong#123", client)
-	require.NoError(t, f.limiter.Reset(ctx, "user:"+cost10User.ID))
-	require.NoError(t, f.limiter.Reset(ctx, "identifier:nonexistent_user"))
+	// A user without a password identity takes the second dummy-compare path in verifyPassword.
+	noIdentityUser := domain.NewUser(f.companyID, "NoIdentity", "noidentity", nil, false, nil, f.now)
+	f.users.add(noIdentityUser)
+
+	paths := []struct {
+		name       string
+		identifier string
+		limiterKey string
+	}{
+		{"known", "cost10", "user:" + cost10User.ID},
+		{"unknown identifier", "nonexistent_user", "identifier:nonexistent_user"},
+		{"user without password identity", "noidentity", "user:" + noIdentityUser.ID},
+	}
+	login := func(identifier, limiterKey string) time.Duration {
+		t0 := time.Now()
+		_, _, _ = f.loginUC.Login(ctx, f.companyID, identifier, "Wrong#123", client)
+		d := time.Since(t0)
+		// Reset so lockout is not triggered by repeated failures.
+		require.NoError(t, f.limiter.Reset(ctx, limiterKey))
+		return d
+	}
+
+	// Warm up every path once.
+	for _, p := range paths {
+		login(p.identifier, p.limiterKey)
+	}
 
 	const samples = 5
-	knownDurs := make([]time.Duration, samples)
-	unknownDurs := make([]time.Duration, samples)
-	for i := range samples {
-		// Alternate order and reset limiters so lockout is not triggered.
-		t0 := time.Now()
-		_, _, _ = f.loginUC.Login(ctx, f.companyID, "cost10", "Wrong#123", client)
-		knownDurs[i] = time.Since(t0)
-		require.NoError(t, f.limiter.Reset(ctx, "user:"+cost10User.ID))
-
-		t1 := time.Now()
-		_, _, _ = f.loginUC.Login(ctx, f.companyID, "nonexistent_user", "Wrong#123", client)
-		unknownDurs[i] = time.Since(t1)
-		require.NoError(t, f.limiter.Reset(ctx, "identifier:nonexistent_user"))
+	durs := make([][]time.Duration, len(paths))
+	for i := range paths {
+		durs[i] = make([]time.Duration, samples)
+	}
+	for s := range samples {
+		// Interleave the paths so runner noise affects all of them alike.
+		for i, p := range paths {
+			durs[i][s] = login(p.identifier, p.limiterKey)
+		}
 	}
 
 	// Compare medians as a ratio, not an absolute difference: bcrypt cost 10 under -race on a
 	// shared CI runner takes hundreds of milliseconds, so scheduler noise alone can exceed any
-	// fixed bound. The regressions this guards against (dummy compare skipped, or a cheaper
-	// dummy cost) make the unknown path a small fraction of the known path.
-	slices.Sort(knownDurs)
-	slices.Sort(unknownDurs)
-	known := knownDurs[samples/2]
-	unknown := unknownDurs[samples/2]
+	// fixed bound. Baseline ratios are about 1.0 and the CI flake that prompted the ratio was
+	// about 0.87; a dummy hash one cost step cheaper (cost 9) gives about 0.5, so 0.25 keeps
+	// that regression caught while tolerating noise.
+	median := func(d []time.Duration) time.Duration {
+		sorted := slices.Clone(d)
+		slices.Sort(sorted)
+		return sorted[len(sorted)/2]
+	}
+	known := median(durs[0])
 	require.Positive(t, known)
-	ratio := float64(unknown) / float64(known)
-	assert.InDelta(t, 1.0, ratio, 0.5, "unknown/known login duration ratio %.2f (known %v, unknown %v)", ratio, known, unknown)
+	for i := 1; i < len(paths); i++ {
+		other := median(durs[i])
+		ratio := float64(other) / float64(known)
+		assert.InDelta(t, 1.0, ratio, 0.25, "%s/known login duration ratio %.2f (known %v, %s %v)", paths[i].name, ratio, known, paths[i].name, other)
+	}
 }
 
 func TestRefresh_RotationGraceReuseAndParallelRace(t *testing.T) {
