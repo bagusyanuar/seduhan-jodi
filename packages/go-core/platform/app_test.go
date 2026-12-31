@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -202,13 +203,33 @@ func TestErrorHandler_FiberError(t *testing.T) {
 
 	t.Run("body limit 413", func(t *testing.T) {
 		t.Parallel()
-		app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
-		app.API.Post("/upload", func(_ fiber.Ctx) error {
-			return fiber.ErrRequestEntityTooLarge
+		cfg := testConfig(t)
+		cfg.HTTP.BodyLimit = 16
+		app := platform.NewApp(cfg, zap.NewNop(), nil)
+		app.API.Post("/upload", func(c fiber.Ctx) error {
+			return c.SendStatus(fiber.StatusOK)
 		})
 
-		resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodPost, "/api/v1/upload", nil))
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
 		require.NoError(t, err)
+		t.Cleanup(func() { _ = app.HTTP.Shutdown() })
+
+		serveErr := make(chan error, 1)
+		go func() {
+			serveErr <- app.HTTP.Listener(ln, fiber.ListenConfig{
+				DisableStartupMessage: true,
+			})
+		}()
+
+		client := &http.Client{Timeout: 2 * time.Second}
+		resp, err := client.Post(
+			"http://"+ln.Addr().String()+"/api/v1/upload",
+			"application/json",
+			strings.NewReader(strings.Repeat("a", 32)),
+		)
+		require.NoError(t, err)
+		defer func() { _ = resp.Body.Close() }()
+
 		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
 
 		env := decodeEnvelope(t, resp)
@@ -216,6 +237,9 @@ func TestErrorHandler_FiberError(t *testing.T) {
 		require.NotNil(t, env.Error)
 		assert.Equal(t, "HTTP_413", env.Error.Code)
 		assert.Equal(t, "Ukuran data terlalu besar", env.Error.Message)
+
+		require.NoError(t, app.HTTP.Shutdown())
+		require.NoError(t, <-serveErr)
 	})
 
 	t.Run("other 4xx", func(t *testing.T) {
