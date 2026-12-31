@@ -90,6 +90,7 @@ func NewUser(companyID, name, username string, email *string, mustChangePassword
 // UserFilter filters user list queries.
 type UserFilter struct {
 	Status string
+	RoleID string
 	Search string
 }
 
