@@ -22,7 +22,22 @@ var (
 var (
 	validate *govalidator.Validate
 	trans    ut.Translator
+
+	namespaceReplacer = strings.NewReplacer("[", ".", "]", "")
 )
+
+var customTranslatedTags = map[string]struct{}{
+	"required":       {},
+	"email":          {},
+	"uuid":           {},
+	"oneof":          {},
+	"min":            {},
+	"max":            {},
+	"len":            {},
+	"gte":            {},
+	"lte":            {},
+	"strongpassword": {},
+}
 
 func init() {
 	validate = govalidator.New(govalidator.WithRequiredStructEnabled())
@@ -48,9 +63,8 @@ func init() {
 	if err := validate.RegisterValidation("strongpassword", validateStrongPassword); err != nil {
 		panic(fmt.Errorf("validator: failed to register strongpassword tag: %w", err))
 	}
-	if err := validate.RegisterTranslation("strongpassword", trans, registerStrongPasswordTranslation, translateStrongPassword); err != nil {
-		panic(fmt.Errorf("validator: failed to register strongpassword translation: %w", err))
-	}
+
+	registerCustomTranslations()
 }
 
 func validateStrongPassword(fl govalidator.FieldLevel) bool {
@@ -60,16 +74,96 @@ func validateStrongPassword(fl govalidator.FieldLevel) bool {
 		strongPasswordSpecialRe.MatchString(val)
 }
 
-func registerStrongPasswordTranslation(ut ut.Translator) error {
-	return ut.Add("strongpassword", "{0} harus mengandung minimal 1 huruf besar, 1 angka, dan 1 karakter spesial", true)
+func registerCustomTranslations() {
+	simple := map[string]string{
+		"required":       "wajib diisi",
+		"email":          "harus berupa alamat email yang valid",
+		"uuid":           "harus berupa UUID yang valid",
+		"strongpassword": "harus mengandung minimal 1 huruf besar, 1 angka, dan 1 karakter spesial",
+	}
+	for tag, msg := range simple {
+		text := msg
+		if err := validate.RegisterTranslation(
+			tag,
+			trans,
+			func(ut ut.Translator) error {
+				return ut.Add(tag, text, true)
+			},
+			func(ut ut.Translator, _ govalidator.FieldError) string {
+				t, _ := ut.T(tag)
+				return t
+			},
+		); err != nil {
+			panic(fmt.Errorf("validator: failed to register %s translation: %w", tag, err))
+		}
+	}
+
+	if err := validate.RegisterTranslation(
+		"oneof",
+		trans,
+		func(ut ut.Translator) error {
+			return ut.Add("oneof", "harus salah satu dari: {0}", true)
+		},
+		func(ut ut.Translator, fe govalidator.FieldError) string {
+			t, _ := ut.T("oneof", fe.Param())
+			return t
+		},
+	); err != nil {
+		panic(fmt.Errorf("validator: failed to register oneof translation: %w", err))
+	}
+
+	rangeTags := []string{"min", "max", "len", "gte", "lte"}
+	for _, tag := range rangeTags {
+		tName := tag
+		if err := validate.RegisterTranslation(
+			tName,
+			trans,
+			func(ut ut.Translator) error {
+				if err := ut.Add(tName+"_string", rangeTemplate(tName, "string"), true); err != nil {
+					return err
+				}
+				if err := ut.Add(tName+"_items", rangeTemplate(tName, "items"), true); err != nil {
+					return err
+				}
+				return ut.Add(tName+"_number", rangeTemplate(tName, "number"), true)
+			},
+			func(ut ut.Translator, fe govalidator.FieldError) string {
+				key := tName + "_number"
+				switch fe.Kind() {
+				case reflect.String:
+					key = tName + "_string"
+				case reflect.Slice, reflect.Array, reflect.Map:
+					key = tName + "_items"
+				}
+				t, _ := ut.T(key, fe.Param())
+				return t
+			},
+		); err != nil {
+			panic(fmt.Errorf("validator: failed to register %s translation: %w", tName, err))
+		}
+	}
 }
 
-func translateStrongPassword(ut ut.Translator, fe govalidator.FieldError) string {
-	t, _ := ut.T("strongpassword", fe.Field())
-	return t
+func rangeTemplate(tag, kind string) string {
+	prefix := "minimal"
+	switch tag {
+	case "max", "lte":
+		prefix = "maksimal"
+	case "len":
+		prefix = "harus"
+	}
+
+	switch kind {
+	case "string":
+		return prefix + " {0} karakter"
+	case "items":
+		return prefix + " {0} item"
+	default:
+		return prefix + " {0}"
+	}
 }
 
-// FieldErrors maps a JSON field name to its validation error messages.
+// FieldErrors maps a JSON field path to its validation error messages.
 type FieldErrors map[string][]string
 
 func (fe FieldErrors) Error() string {
@@ -94,7 +188,20 @@ func Struct(s any) error {
 
 	fieldErrs := make(FieldErrors)
 	for _, fe := range validationErrs {
-		fieldErrs[fe.Field()] = append(fieldErrs[fe.Field()], fe.Translate(trans))
+		path := fieldPath(fe.Namespace(), fe.Field())
+		msg := "tidak valid"
+		if _, ok := customTranslatedTags[fe.Tag()]; ok {
+			msg = fe.Translate(trans)
+		}
+		fieldErrs[path] = append(fieldErrs[path], msg)
 	}
 	return fieldErrs
+}
+
+func fieldPath(namespace, fallback string) string {
+	_, rest, ok := strings.Cut(namespace, ".")
+	if !ok || rest == "" {
+		return fallback
+	}
+	return strings.TrimPrefix(namespaceReplacer.Replace(rest), ".")
 }

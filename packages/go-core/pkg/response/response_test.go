@@ -57,5 +57,28 @@ func TestResponseJSONOutputs(t *testing.T) {
 		assert.False(t, body.Success)
 		assert.NotNil(t, body.Error)
 		assert.Equal(t, "VALIDATION_ERROR", body.Error.Code)
+		assert.Equal(t, "Data yang dikirim belum valid", body.Error.Message)
+		assert.NotNil(t, body.Error.Details)
+	})
+
+	t.Run("invalid body output", func(t *testing.T) {
+		app.Post("/invalid-body", func(c fiber.Ctx) error {
+			if ok, err := response.ValidateOrFail(c, "not-a-struct"); !ok {
+				return err
+			}
+			return response.Success(c, fiber.StatusOK, "ok", nil)
+		})
+
+		req := httptest.NewRequest("POST", "/invalid-body", nil)
+		resp, err := app.Test(req)
+		assert.NoError(t, err)
+		assert.Equal(t, fiber.StatusBadRequest, resp.StatusCode)
+
+		var body response.Envelope
+		assert.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+		assert.False(t, body.Success)
+		assert.NotNil(t, body.Error)
+		assert.Equal(t, "INVALID_BODY", body.Error.Code)
+		assert.Equal(t, "Format data tidak bisa dibaca", body.Error.Message)
 	})
 }

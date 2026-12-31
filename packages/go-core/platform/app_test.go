@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"gorm.io/gorm"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/contextutil"
@@ -148,31 +149,132 @@ func TestReadyz_503WhenDatabaseDown(t *testing.T) {
 func TestErrorHandler_FiberError(t *testing.T) {
 	t.Parallel()
 
-	app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
-	app.API.Get("/missing", func(_ fiber.Ctx) error {
-		return fiber.ErrNotFound
+	t.Run("unknown route 404", func(t *testing.T) {
+		t.Parallel()
+		app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+
+		resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodGet, "/api/v1/does-not-exist", nil))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+
+		env := decodeEnvelope(t, resp)
+		assert.False(t, env.Success)
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "HTTP_404", env.Error.Code)
+		assert.Equal(t, "Alamat tidak ditemukan", env.Error.Message)
 	})
 
-	resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodGet, "/api/v1/missing", nil))
-	require.NoError(t, err)
-	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	t.Run("wrong method 405", func(t *testing.T) {
+		t.Parallel()
+		app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+		app.API.Get("/only-get", func(c fiber.Ctx) error {
+			return c.SendStatus(fiber.StatusOK)
+		})
 
-	env := decodeEnvelope(t, resp)
-	assert.False(t, env.Success)
-	require.NotNil(t, env.Error)
-	assert.Equal(t, "HTTP_404", env.Error.Code)
-	assert.Equal(t, fiber.ErrNotFound.Message, env.Error.Message)
+		resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodPost, "/api/v1/only-get", nil))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusMethodNotAllowed, resp.StatusCode)
+
+		env := decodeEnvelope(t, resp)
+		assert.False(t, env.Success)
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "HTTP_405", env.Error.Code)
+		assert.Equal(t, "Alamat tidak ditemukan", env.Error.Message)
+	})
+
+	t.Run("timeout 408", func(t *testing.T) {
+		t.Parallel()
+		app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+		app.API.Get("/timeout", func(_ fiber.Ctx) error {
+			return fiber.ErrRequestTimeout
+		})
+
+		resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodGet, "/api/v1/timeout", nil))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusRequestTimeout, resp.StatusCode)
+
+		env := decodeEnvelope(t, resp)
+		assert.False(t, env.Success)
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "HTTP_408", env.Error.Code)
+		assert.Equal(t, "Waktu permintaan habis", env.Error.Message)
+	})
+
+	t.Run("body limit 413", func(t *testing.T) {
+		t.Parallel()
+		app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+		app.API.Post("/upload", func(_ fiber.Ctx) error {
+			return fiber.ErrRequestEntityTooLarge
+		})
+
+		resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodPost, "/api/v1/upload", nil))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
+
+		env := decodeEnvelope(t, resp)
+		assert.False(t, env.Success)
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "HTTP_413", env.Error.Code)
+		assert.Equal(t, "Ukuran data terlalu besar", env.Error.Message)
+	})
+
+	t.Run("other 4xx", func(t *testing.T) {
+		t.Parallel()
+		app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+		app.API.Get("/bad", func(_ fiber.Ctx) error {
+			return fiber.ErrBadRequest
+		})
+
+		resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodGet, "/api/v1/bad", nil))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+		env := decodeEnvelope(t, resp)
+		assert.False(t, env.Success)
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "HTTP_400", env.Error.Code)
+		assert.Equal(t, "Permintaan tidak bisa diproses", env.Error.Message)
+	})
+
+	t.Run("5xx fiber error logged with request_id", func(t *testing.T) {
+		t.Parallel()
+		core, logs := observer.New(zap.ErrorLevel)
+		app := platform.NewApp(testConfig(t), zap.New(core), nil)
+		app.API.Get("/unavailable", func(_ fiber.Ctx) error {
+			return fiber.NewError(fiber.StatusServiceUnavailable, "upstream down")
+		})
+
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/unavailable", nil)
+		req.Header.Set("X-Request-ID", "req-503-test")
+		resp, err := app.HTTP.Test(req)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
+
+		env := decodeEnvelope(t, resp)
+		assert.False(t, env.Success)
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "HTTP_503", env.Error.Code)
+		assert.Equal(t, "Terjadi kesalahan di server", env.Error.Message)
+		assert.NotContains(t, env.Error.Message, "upstream down")
+
+		entries := logs.FilterMessage("unhandled fiber error").All()
+		require.Len(t, entries, 1)
+		assert.Equal(t, "req-503-test", entries[0].ContextMap()["request_id"])
+	})
 }
 
 func TestErrorHandler_InternalError(t *testing.T) {
 	t.Parallel()
 
-	app := platform.NewApp(testConfig(t), zap.NewNop(), nil)
+	core, logs := observer.New(zap.ErrorLevel)
+	app := platform.NewApp(testConfig(t), zap.New(core), nil)
 	app.API.Get("/boom", func(_ fiber.Ctx) error {
 		return errors.New("secret postgres connection string leaked")
 	})
 
-	resp, err := app.HTTP.Test(httptest.NewRequest(http.MethodGet, "/api/v1/boom", nil))
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/boom", nil)
+	req.Header.Set("X-Request-ID", "req-500-test")
+	resp, err := app.HTTP.Test(req)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusInternalServerError, resp.StatusCode)
 
@@ -180,8 +282,12 @@ func TestErrorHandler_InternalError(t *testing.T) {
 	assert.False(t, env.Success)
 	require.NotNil(t, env.Error)
 	assert.Equal(t, "INTERNAL_SERVER_ERROR", env.Error.Code)
-	assert.Equal(t, "internal server error", env.Error.Message)
+	assert.Equal(t, "Terjadi kesalahan di server", env.Error.Message)
 	assert.NotContains(t, env.Error.Message, "secret")
+
+	entries := logs.FilterMessage("unhandled request error").All()
+	require.Len(t, entries, 1)
+	assert.Equal(t, "req-500-test", entries[0].ContextMap()["request_id"])
 }
 
 func TestRecover_PanicBecomes500(t *testing.T) {
@@ -200,7 +306,7 @@ func TestRecover_PanicBecomes500(t *testing.T) {
 	assert.False(t, env.Success)
 	require.NotNil(t, env.Error)
 	assert.Equal(t, "INTERNAL_SERVER_ERROR", env.Error.Code)
-	assert.Equal(t, "internal server error", env.Error.Message)
+	assert.Equal(t, "Terjadi kesalahan di server", env.Error.Message)
 }
 
 func TestRequestID_PropagatedOrGenerated(t *testing.T) {
