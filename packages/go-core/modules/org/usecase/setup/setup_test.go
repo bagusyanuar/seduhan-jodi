@@ -176,6 +176,9 @@ func (s *stubRoleRepo) GetPermissions(context.Context, string) ([]string, error)
 func (s *stubRoleRepo) GetPermissionsByRoleIDs(context.Context, []string) ([]string, error) {
 	return nil, nil
 }
+func (s *stubRoleRepo) CountPermissionsByRoleIDs(context.Context, []string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
 func (s *stubRoleRepo) ReplacePermissions(_ context.Context, roleID string, codes []string) error {
 	if s.rolePerms == nil {
 		s.rolePerms = make(map[string][]string)
@@ -205,6 +208,12 @@ func (s *stubUserRoleRepo) ListByUsers(context.Context, string, []string) (map[s
 }
 func (s *stubUserRoleRepo) ListUsersByRole(context.Context, string, string, domain.ListParams) ([]domain.User, int64, error) {
 	return nil, 0, nil
+}
+func (s *stubUserRoleRepo) CountUsersByRoleIDs(context.Context, string, []string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
+func (s *stubUserRoleRepo) CountActiveUsersByRole(context.Context, string, string) (int64, error) {
+	return 0, nil
 }
 func (s *stubUserRoleRepo) ReplaceUserRoles(_ context.Context, _, _ string, roleIDs []string, _ *string, _ time.Time) error {
 	s.assignedRoleIDs = roleIDs

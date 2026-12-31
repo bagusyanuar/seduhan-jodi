@@ -264,6 +264,31 @@ func (r *roleRepository) GetPermissionsByRoleIDs(ctx context.Context, roleIDs []
 	return codes, err
 }
 
+func (r *roleRepository) CountPermissionsByRoleIDs(ctx context.Context, roleIDs []string) (map[string]int, error) {
+	counts := make(map[string]int, len(roleIDs))
+	if len(roleIDs) == 0 {
+		return counts, nil
+	}
+	type row struct {
+		RoleID string `gorm:"column:role_id"`
+		Count  int    `gorm:"column:cnt"`
+	}
+	var rows []row
+	err := dbWithContext(ctx, r.db).
+		Model(&rolePermissionModel{}).
+		Select("role_id, COUNT(*) AS cnt").
+		Where("role_id IN ?", roleIDs).
+		Group("role_id").
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, rw := range rows {
+		counts[rw.RoleID] = rw.Count
+	}
+	return counts, nil
+}
+
 func (r *roleRepository) ReplacePermissions(ctx context.Context, roleID string, codes []string) error {
 	db := dbWithContext(ctx, r.db)
 	if err := db.Where("role_id = ?", roleID).Delete(&rolePermissionModel{}).Error; err != nil {
@@ -429,6 +454,42 @@ func (r *userRoleRepository) ListUsersByRole(ctx context.Context, companyID, rol
 		out = append(out, m.toDomain())
 	}
 	return out, total, nil
+}
+
+func (r *userRoleRepository) CountUsersByRoleIDs(ctx context.Context, companyID string, roleIDs []string) (map[string]int, error) {
+	counts := make(map[string]int, len(roleIDs))
+	if len(roleIDs) == 0 {
+		return counts, nil
+	}
+	type row struct {
+		RoleID string `gorm:"column:role_id"`
+		Count  int    `gorm:"column:cnt"`
+	}
+	var rows []row
+	err := dbWithContext(ctx, r.db).
+		Model(&userRoleModel{}).
+		Select("role_id, COUNT(DISTINCT user_id) AS cnt").
+		Where("company_id = ? AND role_id IN ?", companyID, roleIDs).
+		Group("role_id").
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, rw := range rows {
+		counts[rw.RoleID] = rw.Count
+	}
+	return counts, nil
+}
+
+func (r *userRoleRepository) CountActiveUsersByRole(ctx context.Context, companyID, roleID string) (int64, error) {
+	var count int64
+	err := dbWithContext(ctx, r.db).
+		Table("org.user_roles ur").
+		Joins("JOIN org.users u ON u.id = ur.user_id").
+		Where("ur.company_id = ? AND ur.role_id = ? AND u.status = ?", companyID, roleID, domain.UserStatusActive).
+		Distinct("ur.user_id").
+		Count(&count).Error
+	return count, err
 }
 
 func (r *userRoleRepository) ReplaceUserRoles(ctx context.Context, companyID, userID string, roleIDs []string, createdBy *string, now time.Time) error {

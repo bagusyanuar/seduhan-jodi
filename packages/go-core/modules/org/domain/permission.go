@@ -17,4 +17,5 @@ type Permission struct {
 type PermissionRepository interface {
 	ListAll(ctx context.Context) ([]Permission, error)
 	ListByCodes(ctx context.Context, codes []string) ([]Permission, error)
+	CountAll(ctx context.Context) (int, error)
 }
