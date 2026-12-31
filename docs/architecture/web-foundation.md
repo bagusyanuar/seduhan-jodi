@@ -863,13 +863,14 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 
 1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83).
-4. `pnpm format:check`.
-5. `pnpm turbo run lint check test build contract storybook:build`.
-6. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
-7. `pnpm turbo run e2e` (#90).
+3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83). `~/.cache/ms-playwright` di-cache dengan key versi Playwright; saat cache kena, cukup `playwright install-deps chromium` (paket sistem saja).
+4. Cache lokal Turborepo `.turbo/cache` dipulihkan (`actions/cache`, key per commit, fallback ke cache terbaru), sehingga task dengan input yang tidak berubah diambil dari cache. Entri yang lebih tua dari 7 hari dihapus di akhir job agar cache tidak terus membesar.
+5. `pnpm format:check`.
+6. `pnpm turbo run lint check test build contract storybook:build`.
+7. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
+8. `pnpm turbo run e2e` (#90).
 
-Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
+Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`; `timeout-minutes: 15` agar job yang macet berhenti cepat.
 
 ## 12. Pemetaan ke Task
 
