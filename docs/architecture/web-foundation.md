@@ -864,7 +864,7 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
 2. `pnpm install --frozen-lockfile`.
 3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83). `~/.cache/ms-playwright` di-cache dengan key versi Playwright; saat cache kena, cukup `playwright install-deps chromium` (paket sistem saja).
-4. Cache lokal Turborepo `.turbo/cache` dipulihkan (`actions/cache`, key per commit, fallback ke cache terbaru), sehingga task dengan input yang tidak berubah diambil dari cache. Entri yang lebih tua dari 7 hari dihapus di akhir job agar cache tidak terus membesar.
+4. Cache lokal Turborepo `.turbo/cache` dipulihkan (`actions/cache`, key per commit, fallback ke cache terbaru), sehingga task dengan input yang tidak berubah diambil dari cache. `turbo.json` memasukkan `.nvmrc` dan `.npmrc` ke `globalDependencies`, sehingga upgrade Node atau perubahan konfigurasi npm membatalkan seluruh cache. Entri yang lebih tua dari 7 hari dihapus di akhir job agar cache tidak terus membesar.
 5. `pnpm format:check`.
 6. `pnpm turbo run lint check test build contract storybook:build`.
 7. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
