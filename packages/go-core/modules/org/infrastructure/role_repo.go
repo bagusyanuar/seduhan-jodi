@@ -441,12 +441,12 @@ func (r *userRoleRepository) ListUsersByRole(ctx context.Context, companyID, rol
 		Where("ur.company_id = ? AND ur.role_id = ?", companyID, roleID)
 
 	var total int64
-	if err := base.Count(&total).Error; err != nil {
+	if err := base.Distinct("u.id").Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
 	var models []userModel
-	if err := base.Select("u.*").Order("u.name ASC").Offset(params.Offset()).Limit(params.PerPage).Find(&models).Error; err != nil {
+	if err := base.Select("DISTINCT u.*").Order("u.name ASC").Offset(params.Offset()).Limit(params.PerPage).Find(&models).Error; err != nil {
 		return nil, 0, err
 	}
 	out := make([]domain.User, 0, len(models))
@@ -523,6 +523,7 @@ func (r *userRoleRepository) CountActiveOwners(ctx context.Context, companyID st
 		Joins("JOIN org.roles r ON r.id = ur.role_id").
 		Joins("JOIN org.users u ON u.id = ur.user_id").
 		Where("ur.company_id = ? AND r.code = ? AND u.status = ?", companyID, domain.BuiltinRoleOwner, domain.UserStatusActive).
+		Distinct("ur.user_id").
 		Count(&count).Error
 	return count, err
 }

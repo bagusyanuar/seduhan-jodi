@@ -4,9 +4,9 @@
 |---|---|
 | **Modul** | `packages/go-core/modules/org`, `packages/go-core/platform/middleware` |
 | **Status** | Draft |
-| **Versi** | 0.5 |
+| **Versi** | 0.6 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014), direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-30 |
+| **Terakhir diperbarui** | 2026-12-31 |
 | **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org/`](../../../api-spec/modules/org/), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
 
 ## Daftar Isi
@@ -41,6 +41,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.3 | 2026-12-29 | Developer warehouse | Hilangkan catatan "sampai codegen tersedia" untuk DTO Go; handler Go memakai DTO tulisan tangan yang divalidasi terhadap spec (ADR-0015) |
 | 0.4 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
 | 0.5 | 2026-12-30 | Developer warehouse | Tambah aksi audit `org.system.reconcile_roles` di bagian 14 |
+| 0.6 | 2026-12-31 | Developer warehouse | Bagian 8.1: catat bahwa `CORS` mengekspos header `X-Request-ID` ke klien (#115) |
 
 ---
 
@@ -488,7 +489,8 @@ func Auth(tokens *jwt.Manager, resolver AccessResolver, opts ...AuthOption) fibe
 // Dipasang setelah Auth.
 func RequirePermission(codes ...string) fiber.Handler
 
-// CORS memasang header CORS untuk origins (dengan credentials, untuk cookie refresh).
+// CORS memasang header CORS untuk origins (dengan credentials untuk cookie refresh,
+// serta ExposeHeaders X-Request-ID agar klien bisa membaca ID permintaan pada error).
 func CORS(origins []string) fiber.Handler
 
 // RequireOrigin menolak request yang header Origin-nya tidak ada di origins (403 ORIGIN_NOT_ALLOWED).
@@ -766,7 +768,7 @@ Catatan:
 - Nama company untuk header aplikasi (CMP-009) ada di `GET /auth/me`; nama gudang dari `GET /locations/lookup`.
 - `PUT` memakai field `version`; versi tidak cocok: 409 `CONFLICT_STALE`.
 - Route statis didaftarkan sebelum route berparameter (`/users/lookup` sebelum `/users/{id}`, rule `rbac-lookup.md`).
-- Lookup hanya berisi field yang diizinkan (`id` dan `name` untuk user, NFR-CORE-ORG-006; `code` dan `type` untuk lokasi), hanya data aktif, dengan `search` dan pagination.
+- Lookup hanya berisi field yang diizinkan (`id` dan `name` untuk user, NFR-CORE-ORG-006; `code` dan `type` untuk lokasi), hanya data aktif, dengan `search` dan pagination. `GET /users/lookup` hanya mencocokkan `search` pada `name` (tidak pada `username` atau `email`).
 - `role_ids` dan `permission_codes` yang tidak ada atau nonaktif ditolak 422 `VALIDATION_ERROR` sebelum menulis. Pelanggaran unique constraint dipetakan lewat nama constraint ke `USERNAME_TAKEN`, `EMAIL_TAKEN`, `ROLE_NAME_TAKEN`, atau `LOCATION_CODE_TAKEN`, tidak pernah menjadi 500.
 - Daftar user memuat role semua user di satu halaman dengan satu query (`WHERE user_id = ANY(?)`), tanpa N+1.
 

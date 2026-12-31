@@ -102,7 +102,9 @@ func (r *stubRoleRepo) GetBuiltinRolePermissions(context.Context, string) ([]str
 	return nil, nil
 }
 
-type stubUserRoleRepo struct{}
+type stubUserRoleRepo struct {
+	activeUsersByRole map[string]int64
+}
 
 func (stubUserRoleRepo) ListByUser(context.Context, string, string) ([]domain.Role, error) {
 	return nil, nil
@@ -119,8 +121,8 @@ func (stubUserRoleRepo) ListUsersByRole(context.Context, string, string, domain.
 func (stubUserRoleRepo) CountUsersByRoleIDs(context.Context, string, []string) (map[string]int, error) {
 	return map[string]int{}, nil
 }
-func (stubUserRoleRepo) CountActiveUsersByRole(context.Context, string, string) (int64, error) {
-	return 0, nil
+func (s stubUserRoleRepo) CountActiveUsersByRole(_ context.Context, _ string, roleID string) (int64, error) {
+	return s.activeUsersByRole[roleID], nil
 }
 func (stubUserRoleRepo) ReplaceUserRoles(context.Context, string, string, []string, *string, time.Time) error {
 	return nil
@@ -158,6 +160,11 @@ func (r *stubResolver) Resolve(context.Context, middleware.Subject) (middleware.
 }
 
 func setupRoleTestApp(t *testing.T, acc middleware.Access) (*fiber.App, string, string, *stubRoleRepo) {
+	app, tok, existingID, rolesRepo, _ := setupRoleTestAppWithDeps(t, acc)
+	return app, tok, existingID, rolesRepo
+}
+
+func setupRoleTestAppWithDeps(t *testing.T, acc middleware.Access) (*fiber.App, string, string, *stubRoleRepo, *stubUserRoleRepo) {
 	t.Helper()
 	priv, err := jwt.GenerateRSAKeyPair(2048)
 	require.NoError(t, err)
@@ -186,6 +193,10 @@ func setupRoleTestApp(t *testing.T, acc middleware.Access) (*fiber.App, string, 
 	rolesRepo.roles[existing.ID] = existing
 	rolesRepo.rolePerms[existing.ID] = []string{"org.role.view"}
 
+	userRolesRepo := &stubUserRoleRepo{
+		activeUsersByRole: make(map[string]int64),
+	}
+
 	app := fiber.New()
 	api := app.Group("/api/v1")
 	require.NoError(t, delivery.Routes(api, &delivery.Deps{
@@ -198,11 +209,11 @@ func setupRoleTestApp(t *testing.T, acc middleware.Access) (*fiber.App, string, 
 		Invalidator:   domain.NoopAccessInvalidator{},
 		Guard:         middleware.NewGuard(jwtMgr, &stubResolver{access: acc}),
 		Roles:         rolesRepo,
-		UserRoles:     stubUserRoleRepo{},
+		UserRoles:     userRolesRepo,
 		Permissions:   &stubPermRepo{perms: []domain.Permission{{Code: "org.role.view", GroupLabel: "Office: Role", Label: "Lihat Role"}, {Code: "org.role.manage", GroupLabel: "Office: Role", Label: "Kelola Role", OwnerOnlyGrant: true}}},
 	}))
 
-	return app, tok, existing.ID, rolesRepo
+	return app, tok, existing.ID, rolesRepo, userRolesRepo
 }
 
 func TestRoleHandler_RoutesAndPermissions(t *testing.T) {
@@ -274,6 +285,7 @@ func TestRoleHandler_CreateUpdateErrors(t *testing.T) {
 	resp, err = app.Test(req)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+	assertRoleErrorCode(t, resp, "ROLE_NAME_TAKEN")
 
 	// Invalid UUID -> 404 NOT_FOUND.
 	req = httptest.NewRequest(http.MethodGet, "/api/v1/roles/not-a-uuid", nil)
@@ -281,6 +293,7 @@ func TestRoleHandler_CreateUpdateErrors(t *testing.T) {
 	resp, err = app.Test(req)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+	assertRoleErrorCode(t, resp, "NOT_FOUND")
 
 	// Valid PUT with stale version -> 409 CONFLICT_STALE.
 	body = bytes.NewBufferString(`{"name":"Existing","permission_codes":["org.role.view"],"version":99}`)
@@ -290,4 +303,75 @@ func TestRoleHandler_CreateUpdateErrors(t *testing.T) {
 	resp, err = app.Test(req)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+	assertRoleErrorCode(t, resp, "CONFLICT_STALE")
+
+	// Invalid status query -> 422 VALIDATION_ERROR.
+	req = httptest.NewRequest(http.MethodGet, "/api/v1/roles?status=foo", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err = app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+	assertRoleErrorCode(t, resp, "VALIDATION_ERROR")
+}
+
+func TestRoleHandler_LifecycleAndPermissionsEndpoints(t *testing.T) {
+	app, tok, existingID, rolesRepo, userRolesRepo := setupRoleTestAppWithDeps(t, middleware.Access{
+		Active: true,
+		Permissions: map[string]struct{}{
+			"org.role.view":   {},
+			"org.role.manage": {},
+		},
+	})
+
+	// GET /permissions -> 200.
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/permissions", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err := app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+	// POST /roles/:id/deactivate when role has active user -> 409 ROLE_IN_USE.
+	userRolesRepo.activeUsersByRole[existingID] = 2
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/roles/"+existingID+"/deactivate", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err = app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+	assertRoleErrorCode(t, resp, "ROLE_IN_USE")
+
+	// POST /roles/:id/deactivate when free -> 200 inactive.
+	userRolesRepo.activeUsersByRole[existingID] = 0
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/roles/"+existingID+"/deactivate", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err = app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+	// POST /roles/:id/activate -> 200 active.
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/roles/"+existingID+"/activate", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err = app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, resp.StatusCode)
+
+	// Built-in role deactivate -> 409 BUILTIN_ROLE_PROTECTED.
+	existing := rolesRepo.roles[existingID]
+	ownerCode := domain.BuiltinRoleOwner
+	builtin := domain.NewRole(existing.CompanyID, &ownerCode, "Owner", nil, nil, time.Now().UTC())
+	rolesRepo.roles[builtin.ID] = builtin
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/roles/"+builtin.ID+"/deactivate", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err = app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+	assertRoleErrorCode(t, resp, "BUILTIN_ROLE_PROTECTED")
+}
+
+func assertRoleErrorCode(t *testing.T, resp *http.Response, wantCode string) {
+	t.Helper()
+	var env map[string]any
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&env))
+	errObj, ok := env["error"].(map[string]any)
+	require.True(t, ok, "expected error object in envelope")
+	assert.Equal(t, wantCode, errObj["code"])
 }

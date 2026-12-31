@@ -44,6 +44,15 @@ func TestCORS(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://app.example.id", resp.Header.Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, "true", resp.Header.Get("Access-Control-Allow-Credentials"))
+	assert.Contains(t, resp.Header.Get("Access-Control-Expose-Headers"), "X-Request-ID")
+
+	reqPreflight := httptest.NewRequest(http.MethodOptions, "/ping", nil)
+	reqPreflight.Header.Set("Origin", "https://app.example.id")
+	reqPreflight.Header.Set("Access-Control-Request-Method", http.MethodPost)
+	respPreflight, err := app.Test(reqPreflight)
+	require.NoError(t, err)
+	assert.Equal(t, "https://app.example.id", respPreflight.Header.Get("Access-Control-Allow-Origin"))
+	assert.Contains(t, respPreflight.Header.Get("Access-Control-Expose-Headers"), "X-Request-ID")
 
 	reqBad := httptest.NewRequest(http.MethodGet, "/ping", nil)
 	reqBad.Header.Set("Origin", "https://evil.example.id")

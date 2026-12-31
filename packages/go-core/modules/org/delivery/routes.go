@@ -55,5 +55,8 @@ func Routes(api fiber.Router, deps *Deps) error {
 	if err := registerAuthRoutes(api, deps); err != nil {
 		return err
 	}
+	if err := registerUserRoutes(api, deps); err != nil {
+		return err
+	}
 	return registerRoleRoutes(api, deps)
 }

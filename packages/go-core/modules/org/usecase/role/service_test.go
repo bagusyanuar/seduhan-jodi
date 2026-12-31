@@ -2,6 +2,7 @@ package role_test
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -545,11 +546,99 @@ func TestBR_CORE_ORG_023_CustomRoleLifecycle(t *testing.T) {
 	deactivated, err := svc.Deactivate(ctx, companyID, actorID, false, created.ID)
 	require.NoError(t, err)
 	assert.Equal(t, domain.RoleStatusInactive, deactivated.Status)
+	require.Len(t, aud.entries, 2)
+	assert.Equal(t, "org.role.deactivate", aud.entries[1].Action)
+	assertAuditSnapshot(t, aud.entries[1].Before, "Kasir", domain.RoleStatusActive, []string{"inventory.item.view"})
+	assertAuditSnapshot(t, aud.entries[1].After, "Kasir", domain.RoleStatusInactive, []string{"inventory.item.view"})
 
 	// Activate succeeds.
 	activated, err := svc.Activate(ctx, companyID, actorID, false, created.ID)
 	require.NoError(t, err)
 	assert.Equal(t, domain.RoleStatusActive, activated.Status)
+	require.Len(t, aud.entries, 3)
+	assert.Equal(t, "org.role.activate", aud.entries[2].Action)
+	assertAuditSnapshot(t, aud.entries[2].Before, "Kasir", domain.RoleStatusInactive, []string{"inventory.item.view"})
+	assertAuditSnapshot(t, aud.entries[2].After, "Kasir", domain.RoleStatusActive, []string{"inventory.item.view"})
+
+	// Update records Before/After with permission_codes.
+	updated, err := svc.Update(ctx, companyID, actorID, false, created.ID, role.UpdateInput{
+		Name:            "Kasir Senior",
+		PermissionCodes: []string{"inventory.item.view", "org.user.view"},
+		Version:         activated.Version,
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "Kasir Senior", updated.Name)
+	require.Len(t, aud.entries, 4)
+	assert.Equal(t, "org.role.update", aud.entries[3].Action)
+	assertAuditSnapshot(t, aud.entries[3].Before, "Kasir", domain.RoleStatusActive, []string{"inventory.item.view"})
+	assertAuditSnapshot(t, aud.entries[3].After, "Kasir Senior", domain.RoleStatusActive, []string{"inventory.item.view", "org.user.view"})
+}
+
+func assertAuditSnapshot(t *testing.T, v any, wantName, wantStatus string, wantPerms []string) {
+	t.Helper()
+	raw, err := json.Marshal(v)
+	require.NoError(t, err)
+	var snap struct {
+		Name            string   `json:"name"`
+		Status          string   `json:"status"`
+		PermissionCodes []string `json:"permission_codes"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &snap))
+	assert.Equal(t, wantName, snap.Name)
+	assert.Equal(t, wantStatus, snap.Status)
+	assert.Equal(t, wantPerms, snap.PermissionCodes)
+}
+
+type spyInvalidator struct {
+	companyCalls []string
+}
+
+func (s *spyInvalidator) InvalidateUser(string, string) {}
+func (s *spyInvalidator) InvalidateCompany(companyID string) {
+	s.companyCalls = append(s.companyCalls, companyID)
+}
+
+func TestDeactivateActivate_InvalidatesCompanyOnChangeOnly(t *testing.T) {
+	now := time.Date(2026, 12, 31, 6, 0, 0, 0, time.UTC)
+	companyID := idgen.New()
+	actorID := idgen.New()
+	rolesRepo := newMemRoleRepo()
+	userRolesRepo := newMemUserRoleRepo(rolesRepo)
+	permRepo := &memPermRepo{perms: defaultTestPerms()}
+	inv := &spyInvalidator{}
+
+	custom := domain.NewRole(companyID, nil, "Barista", nil, &actorID, now)
+	rolesRepo.roles[custom.ID] = custom
+	rolesRepo.rolePerms[custom.ID] = []string{"inventory.item.view"}
+
+	svc := role.NewService(role.Deps{
+		Tx:          fakeTx{},
+		Audit:       &recordedAudit{},
+		Roles:       rolesRepo,
+		UserRoles:   userRolesRepo,
+		Permissions: permRepo,
+		Invalidator: inv,
+		Now:         func() time.Time { return now },
+	})
+
+	ctx := context.Background()
+	_, err := svc.Deactivate(ctx, companyID, actorID, false, custom.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{companyID}, inv.companyCalls)
+
+	// Idempotent deactivate (already inactive) must not invalidate again.
+	_, err = svc.Deactivate(ctx, companyID, actorID, false, custom.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{companyID}, inv.companyCalls)
+
+	_, err = svc.Activate(ctx, companyID, actorID, false, custom.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{companyID, companyID}, inv.companyCalls)
+
+	// Idempotent activate (already active) must not invalidate again.
+	_, err = svc.Activate(ctx, companyID, actorID, false, custom.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{companyID, companyID}, inv.companyCalls)
 }
 
 func TestBR_CORE_ORG_024_OwnerOnlyGrants(t *testing.T) {
@@ -592,6 +681,33 @@ func TestBR_CORE_ORG_024_OwnerOnlyGrants(t *testing.T) {
 	assert.Equal(t, "Supervisor Outlet", updated.Name)
 	assert.Contains(t, updated.PermissionCodes, "org.user.view")
 	assert.Contains(t, updated.PermissionCodes, "org.company_tax.manage")
+
+	// Admin CANNOT add any owner_only_grant code to a custom role that does not have it.
+	plainRole, err := svc.Create(ctx, companyID, actorID, false, role.CreateInput{
+		Name:            "Kasir Biasa",
+		PermissionCodes: []string{"inventory.item.view"},
+	})
+	require.NoError(t, err)
+
+	for _, code := range ownerOnlyCodes {
+		_, err = svc.Update(ctx, companyID, actorID, false, plainRole.ID, role.UpdateInput{
+			Name:            "Kasir Biasa",
+			PermissionCodes: []string{"inventory.item.view", code},
+			Version:         plainRole.Version,
+		})
+		assert.ErrorIs(t, err, domain.ErrOwnerOnly, "admin should not add %s on update", code)
+	}
+
+	// Owner CAN add all owner_only_grant codes on update.
+	elevated, err := svc.Update(ctx, companyID, actorID, true, plainRole.ID, role.UpdateInput{
+		Name:            "Kasir Biasa",
+		PermissionCodes: []string{"inventory.item.view", "org.user.manage", "org.role.manage", "org.company_tax.manage"},
+		Version:         plainRole.Version,
+	})
+	require.NoError(t, err)
+	for _, code := range ownerOnlyCodes {
+		assert.Contains(t, elevated.PermissionCodes, code)
+	}
 }
 
 func TestBR_CORE_ORG_025_PermissionChangeReachesHoldersAfterInvalidation(t *testing.T) {

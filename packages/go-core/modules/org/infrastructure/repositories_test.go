@@ -188,4 +188,81 @@ func TestOrgRepositories_AndReaders(t *testing.T) {
 	assert.Equal(t, int64(1), roleTotal)
 	require.Len(t, foundRoles, 1)
 	assert.Equal(t, role.ID, foundRoles[0].ID)
+
+	// UserRepository.List: RoleID filter, NameOnly search, all sort_by columns, sort_order=desc, and id tie-breaker
+	role2 := domain.NewRole(comp.ID, nil, "Cashier", nil, nil, now)
+	require.NoError(t, roleRepo.Create(ctx, role2))
+	require.NoError(t, userRoleRepo.ReplaceUserRoles(ctx, comp.ID, u2.ID, []string{role2.ID}, nil, now))
+
+	byRole, roleFilterTotal, err := userRepo.List(ctx, comp.ID, domain.UserFilter{RoleID: role.ID}, domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), roleFilterTotal)
+	require.Len(t, byRole, 1)
+	assert.Equal(t, u1.ID, byRole[0].ID)
+
+	// NameOnly search must not match username or email
+	nameOnlyMiss, nameOnlyMissTotal, err := userRepo.List(ctx, comp.ID, domain.UserFilter{Search: "example.id", NameOnly: true}, domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Zero(t, nameOnlyMissTotal)
+	assert.Empty(t, nameOnlyMiss)
+
+	nameOnlyHit, nameOnlyHitTotal, err := userRepo.List(ctx, comp.ID, domain.UserFilter{Search: "bob", NameOnly: true}, domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), nameOnlyHitTotal)
+	require.Len(t, nameOnlyHit, 1)
+	assert.Equal(t, u2.ID, nameOnlyHit[0].ID)
+
+	// Update timestamps/last_login_at for deterministic sort checks
+	t1 := now.Add(-2 * time.Hour)
+	t2 := now.Add(-1 * time.Hour)
+	u2.LastLoginAt = &t1
+	require.NoError(t, userRepo.Update(ctx, u2))
+	u3.LastLoginAt = &t2
+	require.NoError(t, userRepo.Update(ctx, u3))
+
+	for _, tc := range []struct {
+		sortBy    string
+		sortOrder string
+	}{
+		{"name", "asc"},
+		{"name", "desc"},
+		{"username", "asc"},
+		{"username", "desc"},
+		{"created_at", "asc"},
+		{"created_at", "desc"},
+		{"last_login_at", "asc"},
+		{"last_login_at", "desc"},
+	} {
+		sorted, sortTotal, sortErr := userRepo.List(ctx, comp.ID, domain.UserFilter{}, domain.ListParams{
+			Page:      1,
+			PerPage:   10,
+			SortBy:    tc.sortBy,
+			SortOrder: tc.sortOrder,
+		})
+		require.NoError(t, sortErr, "sort_by=%s sort_order=%s", tc.sortBy, tc.sortOrder)
+		assert.Equal(t, int64(3), sortTotal)
+		require.Len(t, sorted, 3)
+		if tc.sortBy == "name" && tc.sortOrder == "desc" {
+			assert.Equal(t, u3.ID, sorted[0].ID)
+			assert.Equal(t, u1.ID, sorted[2].ID)
+		}
+		if tc.sortBy == "username" && tc.sortOrder == "desc" {
+			assert.Equal(t, u3.ID, sorted[0].ID)
+			assert.Equal(t, u1.ID, sorted[2].ID)
+		}
+	}
+
+	// Tie-breaker: two users with identical name are ordered deterministically by id across pages
+	uTie1 := domain.NewUser(comp.ID, "SameName", "same.one", nil, false, nil, now)
+	uTie2 := domain.NewUser(comp.ID, "SameName", "same.two", nil, false, nil, now)
+	require.NoError(t, userRepo.Create(ctx, uTie1))
+	require.NoError(t, userRepo.Create(ctx, uTie2))
+	p1, _, err := userRepo.List(ctx, comp.ID, domain.UserFilter{Search: "SameName"}, domain.ListParams{Page: 1, PerPage: 1, SortBy: "name", SortOrder: "asc"})
+	require.NoError(t, err)
+	p2, _, err := userRepo.List(ctx, comp.ID, domain.UserFilter{Search: "SameName"}, domain.ListParams{Page: 2, PerPage: 1, SortBy: "name", SortOrder: "asc"})
+	require.NoError(t, err)
+	require.Len(t, p1, 1)
+	require.Len(t, p2, 1)
+	assert.NotEqual(t, p1[0].ID, p2[0].ID)
+	assert.Less(t, p1[0].ID, p2[0].ID)
 }

@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 
@@ -23,35 +24,6 @@ func NewRoleHandler(svc *role.Service) *RoleHandler {
 	return &RoleHandler{svc: svc}
 }
 
-func registerRoleRoutes(api fiber.Router, deps *Deps) error {
-	if deps.Guard == nil {
-		return nil
-	}
-	svc := role.NewService(role.Deps{
-		Tx:          deps.Tx,
-		Audit:       deps.Audit,
-		Roles:       deps.Roles,
-		UserRoles:   deps.UserRoles,
-		Permissions: deps.Permissions,
-		Invalidator: deps.Invalidator,
-		Log:         deps.Log,
-	})
-	h := NewRoleHandler(svc)
-
-	roles := api.Group("/roles", deps.Guard.Auth())
-	roles.Get("", deps.Guard.RequirePermission("org.role.view"), h.List)
-	roles.Get("/lookup", h.Lookup)
-	roles.Get("/:id", deps.Guard.RequirePermission("org.role.view"), h.Get)
-	roles.Get("/:id/users", deps.Guard.RequirePermission("org.role.view"), h.ListUsers)
-	roles.Post("", deps.Guard.RequirePermission("org.role.manage"), h.Create)
-	roles.Put("/:id", deps.Guard.RequirePermission("org.role.manage"), h.Update)
-	roles.Post("/:id/deactivate", deps.Guard.RequirePermission("org.role.manage"), h.Deactivate)
-	roles.Post("/:id/activate", deps.Guard.RequirePermission("org.role.manage"), h.Activate)
-
-	api.Get("/permissions", deps.Guard.Auth(), deps.Guard.RequirePermission("org.role.view"), h.ListPermissions)
-	return nil
-}
-
 // List returns paginated roles with user and permission counts.
 func (h *RoleHandler) List(c fiber.Ctx) error {
 	sub, ok := middleware.SubjectFrom(c)
@@ -60,9 +32,15 @@ func (h *RoleHandler) List(c fiber.Ctx) error {
 	}
 
 	p := response.ParsePagination(c)
+	status := strings.TrimSpace(c.Query("status"))
+	if status != "" && status != domain.RoleStatusActive && status != domain.RoleStatusInactive {
+		return response.FailWithDetails(c, fiber.StatusUnprocessableEntity, "VALIDATION_ERROR", "Data yang dikirim belum valid", map[string][]string{
+			"status": {"harus salah satu dari: active inactive"},
+		})
+	}
 	filter := domain.RoleFilter{
-		Status: c.Query("status"),
-		Search: c.Query("search"),
+		Status: status,
+		Search: strings.TrimSpace(c.Query("search")),
 	}
 
 	items, total, err := h.svc.List(c.Context(), sub.CompanyID, filter, domain.ListParams{

@@ -155,3 +155,119 @@ func TestUserRoleRepository_ListActiveBySubject_And_GetPermissionsByRoleIDs_Post
 	require.NoError(t, err)
 	assert.Equal(t, []string{"org.role.view", "org.user.manage", "org.user.view"}, perms)
 }
+
+func TestRoleAndPermissionCountQueries_Postgres(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("TEST_DATABASE_URL is not set")
+	}
+
+	adminSQL, err := sql.Open("pgx", dsn)
+	require.NoError(t, err)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	require.NoError(t, adminSQL.PingContext(ctx))
+
+	dbName := "test_org_role_counts_" + strings.ReplaceAll(idgen.New(), "-", "")
+	_, err = adminSQL.ExecContext(ctx, fmt.Sprintf("CREATE DATABASE %s", dbName))
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		cleanCtx, cleanCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cleanCancel()
+		_, _ = adminSQL.ExecContext(cleanCtx, fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", dbName))
+		_ = adminSQL.Close()
+	})
+
+	u, err := url.Parse(dsn)
+	require.NoError(t, err)
+	u.Path = "/" + dbName
+
+	db, err := database.Open(ctx, config.DB{
+		URL:             u.String(),
+		MaxOpenConns:    10,
+		MaxIdleConns:    5,
+		ConnMaxLifetime: 5 * time.Minute,
+	}, zap.NewNop())
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+
+	runner, err := migrate.New(sqlDB, []migrate.Module{
+		migrations.Module("platform"),
+		migrations.Module("org"),
+	}, zap.NewNop())
+	require.NoError(t, err)
+	require.NoError(t, runner.Up(ctx))
+
+	now := time.Now().UTC()
+	companyRepo := NewCompanyRepository(db)
+	locationRepo := NewLocationRepository(db)
+	userRepo := NewUserRepository(db)
+	roleRepo := NewRoleRepository(db)
+	userRoleRepo := NewUserRoleRepository(db)
+	permRepo := NewPermissionRepository(db)
+
+	comp1 := domain.NewCompany("Seduhan Jodi", now)
+	comp2 := domain.NewCompany("Yuli", now)
+	require.NoError(t, companyRepo.Create(ctx, comp1))
+	require.NoError(t, companyRepo.Create(ctx, comp2))
+
+	outlet1 := domain.NewLocation(comp1.ID, domain.LocationTypeOutlet, "OUT1", "Outlet 1", now)
+	outlet2 := domain.NewLocation(comp1.ID, domain.LocationTypeOutlet, "OUT2", "Outlet 2", now)
+	require.NoError(t, locationRepo.Create(ctx, outlet1))
+	require.NoError(t, locationRepo.Create(ctx, outlet2))
+
+	activeUser := domain.NewUser(comp1.ID, "Aktif", "aktif", nil, false, nil, now)
+	inactiveUser := domain.NewUser(comp1.ID, "Nonaktif", "nonaktif", nil, false, nil, now)
+	inactiveUser.Status = domain.UserStatusInactive
+	otherUser := domain.NewUser(comp2.ID, "Other", "other", nil, false, nil, now)
+	for _, usr := range []domain.User{activeUser, inactiveUser, otherUser} {
+		require.NoError(t, userRepo.Create(ctx, usr))
+	}
+
+	roleWithPerms := domain.NewRole(comp1.ID, nil, "Kasir", nil, nil, now)
+	roleNoPerms := domain.NewRole(comp1.ID, nil, "Kosong", nil, nil, now)
+	otherRole := domain.NewRole(comp2.ID, nil, "Other", nil, nil, now)
+	for _, rl := range []domain.Role{roleWithPerms, roleNoPerms, otherRole} {
+		require.NoError(t, roleRepo.Create(ctx, rl))
+	}
+	require.NoError(t, roleRepo.ReplacePermissions(ctx, roleWithPerms.ID, []string{"org.user.view", "org.role.view"}))
+
+	// activeUser holds roleWithPerms across two outlets (two user_roles rows); inactiveUser holds it once.
+	assignments := []userRoleModel{
+		{ID: idgen.New(), CompanyID: comp1.ID, UserID: activeUser.ID, RoleID: roleWithPerms.ID, OutletID: &outlet1.ID, CreatedAt: now},
+		{ID: idgen.New(), CompanyID: comp1.ID, UserID: activeUser.ID, RoleID: roleWithPerms.ID, OutletID: &outlet2.ID, CreatedAt: now},
+		{ID: idgen.New(), CompanyID: comp1.ID, UserID: inactiveUser.ID, RoleID: roleWithPerms.ID, OutletID: nil, CreatedAt: now},
+		{ID: idgen.New(), CompanyID: comp2.ID, UserID: otherUser.ID, RoleID: otherRole.ID, OutletID: nil, CreatedAt: now},
+	}
+	require.NoError(t, db.WithContext(ctx).Create(&assignments).Error)
+
+	permCounts, err := roleRepo.CountPermissionsByRoleIDs(ctx, []string{roleWithPerms.ID, roleNoPerms.ID})
+	require.NoError(t, err)
+	assert.Equal(t, 2, permCounts[roleWithPerms.ID])
+	assert.Equal(t, 0, permCounts[roleNoPerms.ID])
+
+	userCounts, err := userRoleRepo.CountUsersByRoleIDs(ctx, comp1.ID, []string{roleWithPerms.ID, roleNoPerms.ID, otherRole.ID})
+	require.NoError(t, err)
+	assert.Equal(t, 2, userCounts[roleWithPerms.ID])
+	assert.Equal(t, 0, userCounts[roleNoPerms.ID])
+	assert.Equal(t, 0, userCounts[otherRole.ID])
+
+	activeCount, err := userRoleRepo.CountActiveUsersByRole(ctx, comp1.ID, roleWithPerms.ID)
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), activeCount)
+
+	listedUsers, total, err := userRoleRepo.ListUsersByRole(ctx, comp1.ID, roleWithPerms.ID, domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), total)
+	assert.Len(t, listedUsers, 2)
+
+	allPerms, err := permRepo.ListAll(ctx)
+	require.NoError(t, err)
+	totalPerms, err := permRepo.CountAll(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, len(allPerms), totalPerms)
+	assert.Greater(t, totalPerms, 0)
+}
