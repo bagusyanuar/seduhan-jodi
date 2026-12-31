@@ -47,12 +47,6 @@ paths:
           $ref: ../../common.yaml#/components/responses/BadRequest
         '422':
           $ref: ../../common.yaml#/components/responses/ValidationError
-        '409':
-          description: CONFLICT_STALE
-          content:
-            application/json:
-              schema:
-                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
         '401':
           description: 'INVALID_CREDENTIALS: the same message for unknown identifier, wrong password, and inactive user (BR-CORE-ORG-007).'
           content:
