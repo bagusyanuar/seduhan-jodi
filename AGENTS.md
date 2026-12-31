@@ -47,7 +47,7 @@ Details: [`.agents/team-workflow.md`](.agents/team-workflow.md) (read it when st
 
 ## Rules (`.agents/rules/`)
 
-Always on: `tooling`, `multi-outlet`, `money-precision`. `graphify` loads only once `graphify-out/` exists.
+Always on: `tooling`, `multi-outlet`, `money-precision`. `graphify` is path-scoped to `graphify-out/**`, so it is off in practice until a graph is generated and read.
 Scoped by path: `docs` (`docs/**`), `api-contract` (`api-spec/**`), `offline-sync`; Go `go-*` and `rbac-lookup` (`**/*.go`, migrations); Web `svelte-*`, `design-system`, `backoffice-layout` (`apps/warehouse|cafe/**`, `packages/ui|web-core|domain/**`); Flutter `flutter-*` (`apps/pos|kds|ess/**`, `packages/dart/**`). App notes: `apps/<app>/AGENTS.md`.
 
 ## Skills (`.agents/skills/`)

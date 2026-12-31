@@ -712,7 +712,7 @@ func RegisterConsumers(w *platform.Worker) error
 - NPWP atau `pkp_since` kosong saat mengaktifkan PKP: 422 `VALIDATION_ERROR` dengan detail field.
 - Saat PKP aktif, mengubah NPWP lewat `PUT /company` ditolak 403 `FORBIDDEN`; NPWP hanya diubah lewat `PUT /company/tax` (`org.company_tax.manage`).
 - `PUT /company` mengganti seluruh profil (bukan patch): field opsional yang tidak dikirim atau `null` menjadi kosong. Klien mengirim ulang semua field dari `GET /company`.
-- `PUT /company/tax` dengan `is_pkp = false` menonaktifkan PKP: `pkp_since` diisi nilai yang dikirim, atau dikosongkan bila tidak dikirim; NPWP tetap.
+- `PUT /company/tax` dengan `is_pkp = false` menonaktifkan PKP: `pkp_since` diisi nilai yang dikirim, atau dikosongkan bila tidak dikirim. NPWP tetap bila tidak dikirim atau kosong; NPWP yang dikirim menggantinya (berlaku untuk `is_pkp` apa pun).
 - Modul lain memanggil `CompanyReader.TaxStatus` saat membuat dokumen dan menyimpan salinannya (BR-CORE-ORG-028); tidak ada event perubahan status pajak.
 
 ## 12. Event
