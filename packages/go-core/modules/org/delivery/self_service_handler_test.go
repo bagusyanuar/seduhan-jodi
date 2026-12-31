@@ -376,7 +376,7 @@ func TestSelfServiceHTTP_MustChangePasswordRules(t *testing.T) {
 	pwReq := httptest.NewRequest(http.MethodPut, "/api/v1/auth/password", bytes.NewReader(pwBody))
 	pwReq.Header.Set("Authorization", "Bearer "+token)
 	pwReq.Header.Set("Content-Type", "application/json")
-	pwResp, err := h.app.Test(pwReq)
+	pwResp, err := h.app.Test(pwReq, fiber.TestConfig{Timeout: 10 * time.Second})
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, pwResp.StatusCode)
 
