@@ -4,7 +4,7 @@
 |---|---|
 | **Modul** | `packages/go-core/modules/org`, `packages/go-core/platform/middleware` |
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik** | Bersama (ADR-0011): inti dibangun developer sistem warehouse (ADR-0014), direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-31 |
 | **Dokumen terkait** | [Spek modul `org`](./org.md) (perilaku bisnis), [kontrak platform](../platform.md), [`api-spec/modules/org/`](../../../api-spec/modules/org/), [`api-spec/common.yaml`](../../../api-spec/common.yaml), ADR-0008, ADR-0010, ADR-0012, ADR-0014, rule `go-authentication.md`, `rbac-lookup.md`, `multi-outlet.md`, epic #64 |
@@ -42,6 +42,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.4 | 2026-12-30 | Developer warehouse | Daftar isi di awal dokumen dan petunjuk membaca per bagian (hemat konteks agent); isi kontrak tidak berubah |
 | 0.5 | 2026-12-30 | Developer warehouse | Tambah aksi audit `org.system.reconcile_roles` di bagian 14 |
 | 0.6 | 2026-12-31 | Developer warehouse | Bagian 8.1: catat bahwa `CORS` mengekspos header `X-Request-ID` ke klien (#115) |
+| 0.7 | 2026-12-31 | Developer warehouse | Bagian 8.5 langkah 4: `domain.AccessInvalidator` juga di-`Provide` ke registry (sesuai kode sejak #70); bagian 11: `PUT /company` mengganti seluruh profil, `PUT /company/tax` dengan `is_pkp = false` mengosongkan `pkp_since` bila tidak dikirim (#143) |
 
 ---
 
@@ -572,7 +573,7 @@ Modul lain cukup meng-import `platform` dan `platform/middleware`; tidak ada imp
 | 1 | Bangun repository dan reader dari `app.DB`, muat `*jwt.Manager` dengan `authkeys.Load` | #67 |
 | 2 | Isi `deps.Invalidator = domain.NoopAccessInvalidator{}` | #67 |
 | 3 | Bangun cache dan resolver `usecase/access`, ganti `deps.Invalidator` dengan cache itu, bangun `*middleware.Guard`, isi `deps.Guard` | #70 (menyisipkan langkah ini di antara 2 dan 4) |
-| 4 | `platform.Provide` untuk `*jwt.Manager`, reader, dan (setelah #70) `*middleware.Guard` | #67, #70 |
+| 4 | `platform.Provide` untuk `*jwt.Manager`, reader, dan (setelah #70) `*middleware.Guard` serta `domain.AccessInvalidator` (cache yang sama dengan langkah 3, untuk modul lain yang perlu menghapus cache akses) | #67, #70 |
 | 5 | Pasang `middleware.CORS` di `app.HTTP` | #67 |
 | 6 | `delivery.Routes(app.API, deps)`: setiap file route membangun usecase fiturnya dari `deps` dan memasang route | #67 (kosong), #69 sampai #75 (satu baris per fitur) |
 
@@ -710,6 +711,8 @@ func RegisterConsumers(w *platform.Worker) error
 - `PUT /company/tax` dengan `is_pkp = true` memeriksa `Options.TaxReady`; `nil` atau `false`: 409 `TAX_NOT_CONFIGURED`.
 - NPWP atau `pkp_since` kosong saat mengaktifkan PKP: 422 `VALIDATION_ERROR` dengan detail field.
 - Saat PKP aktif, mengubah NPWP lewat `PUT /company` ditolak 403 `FORBIDDEN`; NPWP hanya diubah lewat `PUT /company/tax` (`org.company_tax.manage`).
+- `PUT /company` mengganti seluruh profil (bukan patch): field opsional yang tidak dikirim atau `null` menjadi kosong. Klien mengirim ulang semua field dari `GET /company`.
+- `PUT /company/tax` dengan `is_pkp = false` menonaktifkan PKP: `pkp_since` diisi nilai yang dikirim, atau dikosongkan bila tidak dikirim; NPWP tetap.
 - Modul lain memanggil `CompanyReader.TaxStatus` saat membuat dokumen dan menyimpan salinannya (BR-CORE-ORG-028); tidak ada event perubahan status pajak.
 
 ## 12. Event
