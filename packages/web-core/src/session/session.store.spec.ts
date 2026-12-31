@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NetworkError, ServerError, UnauthorizedError } from '../errors/app-error';
+import { ConflictError, NetworkError, ServerError, UnauthorizedError } from '../errors/app-error';
 import { err, ok } from '../result';
 import { createFakeAuthRepository } from '../testing/fake-auth-repository';
 import { createFakeRefresher } from '../testing/fake-refresher';
@@ -59,6 +59,22 @@ describe('SessionStore', () => {
 		const status = await store.init();
 		expect(status).toBe('anonymous');
 		expect(store.status).toBe('anonymous');
+		expect(store.profile).toBeNull();
+		expect(store.bootError).toBeNull();
+		expect(repository.getMeCalls).toBe(0);
+	});
+
+	it('becomes anonymous without calling getMe() when refresh fails with REFRESH_SUPERSEDED', async () => {
+		const refresher = createFakeRefresher([
+			err(new ConflictError({ code: 'REFRESH_SUPERSEDED', message: 'Superseded', status: 409 }))
+		]);
+		const repository = createFakeAuthRepository();
+		const store = createSessionStore({ refresher, repository });
+
+		const status = await store.init();
+		expect(status).toBe('anonymous');
+		expect(store.status).toBe('anonymous');
+		expect(store.accessToken).toBeNull();
 		expect(store.profile).toBeNull();
 		expect(store.bootError).toBeNull();
 		expect(repository.getMeCalls).toBe(0);
@@ -204,5 +220,48 @@ describe('SessionStore', () => {
 		expect(store.accessToken).toBeNull();
 		expect(store.profile).toBeNull();
 		expect(repository.logoutCalls).toBe(1);
+	});
+
+	it('discards in-flight init() result if end() is called before refresh settles', async () => {
+		let resolveRefresh!: (
+			value: ReturnType<
+				typeof ok<{ access_token: string; token_type: 'Bearer'; expires_in: number }>
+			>
+		) => void;
+		const refresher = createFakeRefresher([
+			() =>
+				new Promise((resolve) => {
+					resolveRefresh = resolve;
+				})
+		]);
+		const repository = createFakeAuthRepository({ meResults: [ok(PROFILE)] });
+		const store = createSessionStore({ refresher, repository });
+
+		const initPromise = store.init();
+		store.end();
+		resolveRefresh(ok({ access_token: 'stale-tok', token_type: 'Bearer', expires_in: 900 }));
+
+		const status = await initPromise;
+		expect(status).toBe('anonymous');
+		expect(store.status).toBe('anonymous');
+		expect(store.accessToken).toBeNull();
+		expect(store.profile).toBeNull();
+		expect(repository.getMeCalls).toBe(0);
+	});
+
+	it('clears accessToken when getMe() fails during signIn()', async () => {
+		const refresher = createFakeRefresher();
+		const repository = createFakeAuthRepository({
+			meResults: [
+				err(new UnauthorizedError({ code: 'UNAUTHENTICATED', message: '401', status: 401 }))
+			]
+		});
+		const store = createSessionStore({ refresher, repository });
+
+		const result = await store.signIn('bad-tok');
+		expect(result.success).toBe(false);
+		expect(store.accessToken).toBeNull();
+		expect(store.status).toBe('unknown');
+		expect(store.profile).toBeNull();
 	});
 });

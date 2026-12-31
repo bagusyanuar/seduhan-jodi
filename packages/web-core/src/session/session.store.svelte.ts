@@ -21,6 +21,7 @@ export class SessionStore {
 	#bootError = $state<AppError | null>(null);
 	#accessToken = $state<string | null>(null);
 	#initPromise: Promise<SessionStatus> | null = null;
+	#generation = 0;
 
 	constructor(deps: SessionStoreDeps) {
 		this.#refresher = deps.refresher;
@@ -62,17 +63,21 @@ export class SessionStore {
 	}
 
 	async signIn(accessToken: string): Promise<Result<SessionProfile>> {
+		this.#generation += 1;
 		this.setAccessToken(accessToken);
 		const result = await this.#repository.getMe();
 		if (result.success) {
 			this.#profile = result.data;
 			this.#status = 'authenticated';
 			this.#bootError = null;
+		} else {
+			this.#accessToken = null;
 		}
 		return result;
 	}
 
 	async signOut(): Promise<void> {
+		this.#generation += 1;
 		try {
 			await this.#repository.logout();
 		} finally {
@@ -84,6 +89,7 @@ export class SessionStore {
 	}
 
 	end(): void {
+		this.#generation += 1;
 		this.#accessToken = null;
 		this.#profile = null;
 		this.#bootError = null;
@@ -95,7 +101,11 @@ export class SessionStore {
 	}
 
 	async #runInit(): Promise<SessionStatus> {
+		const gen = this.#generation;
 		const refreshResult = await this.#refresher.refresh();
+		if (this.#generation !== gen) {
+			return this.#status;
+		}
 		if (!refreshResult.success) {
 			if (isErrorCode(refreshResult.error, 'SESSION_INVALID', 'REFRESH_SUPERSEDED')) {
 				this.#accessToken = null;
@@ -110,6 +120,9 @@ export class SessionStore {
 
 		this.setAccessToken(refreshResult.data.access_token);
 		const meResult = await this.#repository.getMe();
+		if (this.#generation !== gen) {
+			return this.#status;
+		}
 		if (!meResult.success) {
 			if (meResult.error.status === 401) {
 				this.#accessToken = null;
