@@ -98,19 +98,19 @@ const columnHelper = createDataTableColumnHelper<Project>();
 
 export const projectColumns = columnHelper.columns([
 	columnHelper.accessor('title', {
-		header: ({ header }) => renderComponent(DataTableColumnHeader, { header, label: 'Project' })
+		header: ({ column }) => renderComponent(DataTableColumnHeader, { column, title: 'Project' })
 	}),
 	columnHelper.accessor('isActive', {
-		meta: { align: 'center' },
 		header: 'Status',
 		cell: ({ getValue }) => (getValue() ? 'Active' : 'Inactive')
 	})
 ]);
 ```
 
-`meta` accepts `align`, `headClass`, `cellClass`, `width`, and `truncate`. Prefer it
-over restyling the table from the page — the column definition should carry its own
-layout.
+`meta` (`DataTableColumnMeta`) accepts `align?: 'left' | 'right'` and `numeric?: boolean`
+(`text-right tabular-nums`); `DataTable` applies them to the column's head and cells.
+Prefer it over restyling the table from the page — the column definition should carry
+its own layout. Anything else needs a change in `packages/ui` and contract 6.4 first.
 
 For a Svelte component in a cell use `renderComponent(Component, props)`; for a
 snippet declared in the calling component use `renderSnippet(theSnippet, params)`.
@@ -161,7 +161,7 @@ table stops updating.
 	});
 </script>
 
-<DataTable {table} density="default" stickyHeader />
+<DataTable {table} />
 <DataTablePagination {table} />
 ```
 
@@ -170,17 +170,23 @@ atom keys are optional — use `?.`) or `table.store.get()` for the whole state.
 
 ## 6. `DataTable` Props Worth Knowing
 
-`loading` + `skeletonRows` swap the body for placeholders without unmounting the
-header. `emptyMessage` or the `empty` snippet covers the zero-row case — do not
-hand-roll either. `onRowClick` also switches the rows to their interactive hover
-state. `cell` and `rowDetail` snippets override rendering when a column definition
-is the wrong place for it.
+The props are fixed by `web-foundation.md` section 6.4; read it before adding one.
 
-`DataTablePagination` already renders numbered pages with ellipses at both ends,
-tuned by `siblingCount` / `boundaryCount` and disabled with `showPageNumbers`. The
-slot layout comes from the pure `buildPageRange` helper in
-`data-table.pagination.ts` — reuse it for any other paginated list rather than
-writing a second truncation rule.
+- `DataTable`: `table`, `isFetching?` (sets `aria-busy` and dims the body, not the
+  header, while a refetch runs), `labels?: { empty }` (default "Tidak ada data",
+  one cell spanning all columns), `stickyHeader?` (default `true`). First load uses
+  `Skeleton` from the page per the `interaction-states` skill; there is no
+  `loading`, `skeletonRows`, `emptyMessage`, `onRowClick`, `density`, or cell/row
+  snippet prop.
+- `DataTableColumnHeader`: `column`, `title`. Sortable columns get a sort button with a
+  direction icon; others render plain text.
+- `DataTablePagination`: `table`, `labels?` (Indonesian defaults, "Halaman x dari y",
+  or "Halaman x" while the total is unknown). The truncation comes from the pure
+  `buildPageRange` helper in `data-table.pagination.ts` — reuse it for any other
+  paginated list rather than writing a second truncation rule.
+- `DataTablePageSize`: `table`, `options?` (default `[10, 20, 50, 100]`, matching the
+  `per_page` cap of 100), `labels?`; it changes the size through the caller's updater
+  and returns to page 1.
 
 ## 7. Styling
 
