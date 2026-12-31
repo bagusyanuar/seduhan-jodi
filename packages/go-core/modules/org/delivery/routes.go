@@ -52,5 +52,9 @@ type Deps struct {
 // Routes mounts all org feature routes under api (/api/v1) and root HTTP routes (JWKS).
 // Individual feature routes are added in tasks #69 through #75.
 func Routes(api fiber.Router, deps *Deps) error {
-	return registerAuthRoutes(api, deps)
+	if err := registerAuthRoutes(api, deps); err != nil {
+		return err
+	}
+	registerCompanyRoutes(api, deps)
+	return nil
 }
