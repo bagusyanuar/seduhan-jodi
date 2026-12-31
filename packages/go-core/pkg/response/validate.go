@@ -24,7 +24,7 @@ func ValidateOrFail(c fiber.Ctx, req any) (ok bool, err error) {
 
 	var fieldErrs validator.FieldErrors
 	if errors.As(verr, &fieldErrs) {
-		return false, FailWithDetails(c, fiber.StatusUnprocessableEntity, "VALIDATION_ERROR", "validation failed", fieldErrs)
+		return false, FailWithDetails(c, fiber.StatusUnprocessableEntity, "VALIDATION_ERROR", "Data yang dikirim belum valid", fieldErrs)
 	}
-	return false, Fail(c, fiber.StatusBadRequest, "INVALID_BODY", "invalid request body")
+	return false, Fail(c, fiber.StatusBadRequest, "INVALID_BODY", "Format data tidak bisa dibaca")
 }

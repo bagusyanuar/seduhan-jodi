@@ -6,9 +6,9 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.8 |
+| **Versi** | 0.9 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-30 |
+| **Terakhir diperbarui** | 2026-12-31 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
 
 ## Riwayat Perubahan
@@ -23,6 +23,7 @@
 | 0.6 | 2026-12-27 | Developer warehouse | Bagian 3: `.env.example` per aplikasi sistem untuk development lokal; aplikasi tetap hanya membaca environment proses |
 | 0.7 | 2026-12-27 | Developer warehouse | Bagian 3: `DATABASE_URL` divalidasi saat start, DSN key-value ditolak, password kuat lewat percent-encoding, `@` setelah host wajib `%40` (PR #61) |
 | 0.8 | 2026-12-30 | Developer warehouse | Bagian 2, 3, 9.1, 9.2: tambah `platform/services.go`, `platform/authkeys/`, `platform/middleware/`, `migrations/org/`, `Config.Auth`, `HTTP.AllowedOrigins`, `HTTP.TrustedProxies` (perilaku proxy tepercaya di `NewApp`), dan field `Services` di `App` dan `Worker` (#67) |
+| 0.9 | 2026-12-31 | Developer warehouse | Bagian 9.1: error handler `platform.App` memakai pesan bahasa Indonesia dan mencatat 5xx beserta `request_id` (#115) |
 
 ---
 
@@ -508,7 +509,8 @@ type App struct {
 // Recovery, request ID (contextutil.SetRequestID, header X-Request-ID), dan request logger.
 // Bila HTTP_TRUSTED_PROXIES terisi, NewApp mengaktifkan TrustProxy + EnableIPValidation
 // (header X-Forwarded-For hanya dipercaya dari proxy tersebut).
-// Error handler Fiber memetakan error ke envelope pkg/response.
+// Error handler Fiber memetakan error ke envelope pkg/response dengan pesan berbahasa Indonesia
+// (404/405, 408, 413, 4xx generik, dan 5xx yang dicatat ke log bersama request_id).
 func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App
 
 // Listen menjalankan HTTP server sampai ctx dibatalkan, lalu graceful shutdown
