@@ -2,6 +2,7 @@ package delivery
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -11,6 +12,7 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/auth"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/jwt"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/limiter"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/password"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/response"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/middleware"
 )
@@ -25,6 +27,11 @@ type AuthHandler struct {
 	login        auth.PasswordLogin
 	refresh      *auth.RefreshUsecase
 	logout       *auth.LogoutUsecase
+	me           *auth.MeUsecase
+	password     *auth.ChangePasswordUsecase
+	logoutAll    *auth.LogoutAllUsecase
+	sessions     *auth.SessionsUsecase
+	profile      *auth.ProfileUsecase
 	companies    domain.CompanyReader
 	tokens       *jwt.Manager
 	log          *zap.Logger
@@ -32,28 +39,41 @@ type AuthHandler struct {
 	now          func() time.Time
 }
 
+// AuthHandlerDeps groups the dependencies for NewAuthHandler.
+type AuthHandlerDeps struct {
+	Login        auth.PasswordLogin
+	Refresh      *auth.RefreshUsecase
+	Logout       *auth.LogoutUsecase
+	Me           *auth.MeUsecase
+	Password     *auth.ChangePasswordUsecase
+	LogoutAll    *auth.LogoutAllUsecase
+	Sessions     *auth.SessionsUsecase
+	Profile      *auth.ProfileUsecase
+	Companies    domain.CompanyReader
+	Tokens       *jwt.Manager
+	CookieSecure bool
+	Log          *zap.Logger
+}
+
 // NewAuthHandler constructs an AuthHandler.
-func NewAuthHandler(
-	login auth.PasswordLogin,
-	refresh *auth.RefreshUsecase,
-	logout *auth.LogoutUsecase,
-	companies domain.CompanyReader,
-	tokens *jwt.Manager,
-	cookieSecure bool,
-	log ...*zap.Logger,
-) *AuthHandler {
-	l := zap.NewNop()
-	if len(log) > 0 && log[0] != nil {
-		l = log[0]
+func NewAuthHandler(deps AuthHandlerDeps) *AuthHandler {
+	l := deps.Log
+	if l == nil {
+		l = zap.NewNop()
 	}
 	return &AuthHandler{
-		login:        login,
-		refresh:      refresh,
-		logout:       logout,
-		companies:    companies,
-		tokens:       tokens,
+		login:        deps.Login,
+		refresh:      deps.Refresh,
+		logout:       deps.Logout,
+		me:           deps.Me,
+		password:     deps.Password,
+		logoutAll:    deps.LogoutAll,
+		sessions:     deps.Sessions,
+		profile:      deps.Profile,
+		companies:    deps.Companies,
+		tokens:       deps.Tokens,
 		log:          l,
-		cookieSecure: cookieSecure,
+		cookieSecure: deps.CookieSecure,
 		now:          func() time.Time { return time.Now().UTC() },
 	}
 }
@@ -112,15 +132,60 @@ func registerAuthRoutes(api fiber.Router, deps *Deps) error {
 		SessionIdleTTL: deps.Config.Auth.SessionIdleTTL,
 	})
 
-	h := NewAuthHandler(
-		loginUC,
-		refreshUC,
-		logoutUC,
-		deps.CompanyReader,
-		deps.Tokens,
-		deps.Config.Auth.CookieSecure,
-		deps.Log,
-	)
+	meUC := auth.NewMeUsecase(auth.MeDeps{
+		Users:       deps.Users,
+		Companies:   deps.CompanyReader,
+		Permissions: deps.Permissions,
+	})
+
+	passwordUC := auth.NewChangePasswordUsecase(auth.ChangePasswordDeps{
+		Tx:                 deps.Tx,
+		Audit:              deps.Audit,
+		Users:              deps.Users,
+		Identities:         deps.Identities,
+		Sessions:           deps.Sessions,
+		Limiter:            lim,
+		Invalidator:        deps.Invalidator,
+		Log:                deps.Log,
+		LockoutMaxAttempts: deps.Config.Auth.LockoutMaxAttempts,
+		LockoutDuration:    deps.Config.Auth.LockoutDuration,
+	})
+
+	logoutAllUC := auth.NewLogoutAllUsecase(auth.LogoutAllDeps{
+		Tx:          deps.Tx,
+		Audit:       deps.Audit,
+		Sessions:    deps.Sessions,
+		Invalidator: deps.Invalidator,
+	})
+
+	sessionsUC := auth.NewSessionsUsecase(auth.SessionsDeps{
+		Tx:             deps.Tx,
+		Audit:          deps.Audit,
+		Sessions:       deps.Sessions,
+		Invalidator:    deps.Invalidator,
+		SessionIdleTTL: deps.Config.Auth.SessionIdleTTL,
+	})
+
+	profileUC := auth.NewProfileUsecase(auth.ProfileDeps{
+		Tx:    deps.Tx,
+		Audit: deps.Audit,
+		Users: deps.Users,
+	})
+
+	h := NewAuthHandler(AuthHandlerDeps{
+		Login:        loginUC,
+		Refresh:      refreshUC,
+		Logout:       logoutUC,
+		Me:           meUC,
+		Password:     passwordUC,
+		LogoutAll:    logoutAllUC,
+		Sessions:     sessionsUC,
+		Profile:      profileUC,
+		Companies:    deps.CompanyReader,
+		Tokens:       deps.Tokens,
+		CookieSecure: deps.Config.Auth.CookieSecure,
+		Log:          deps.Log,
+	})
 
 	requireOrigin := middleware.RequireOrigin(deps.Config.HTTP.AllowedOrigins)
 
@@ -128,6 +193,18 @@ func registerAuthRoutes(api fiber.Router, deps *Deps) error {
 	authGroup.Post("/login", h.Login)
 	authGroup.Post("/refresh", requireOrigin, h.Refresh)
 	authGroup.Post("/logout", requireOrigin, h.Logout)
+
+	if deps.Guard != nil {
+		authPending := deps.Guard.Auth(middleware.AllowPasswordChangePending())
+		authActive := deps.Guard.Auth()
+
+		authGroup.Get("/me", authPending, h.Me)
+		authGroup.Put("/password", authPending, h.ChangePassword)
+		authGroup.Post("/logout-all", authPending, h.LogoutAll)
+		authGroup.Patch("/profile", authActive, h.UpdateProfile)
+		authGroup.Get("/sessions", authActive, h.ListSessions)
+		authGroup.Delete("/sessions/:id", authActive, h.RevokeSession)
+	}
 
 	if deps.HTTP != nil {
 		deps.HTTP.Get("/.well-known/jwks.json", h.JWKS)
@@ -229,6 +306,182 @@ func (h *AuthHandler) Logout(c fiber.Ctx) error {
 		}
 	}
 	return response.Success(c, fiber.StatusOK, "", nil)
+}
+
+// Me returns the authenticated user's profile, company, and effective permissions.
+func (h *AuthHandler) Me(c fiber.Ctx) error {
+	sub, ok := middleware.SubjectFrom(c)
+	if !ok {
+		return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+	}
+	access, _ := middleware.AccessFrom(c)
+
+	res, err := h.me.Get(c.Context(), sub.CompanyID, sub.UserID, access)
+	if err != nil {
+		return err
+	}
+
+	return response.Success(c, fiber.StatusOK, "", MeResponse{
+		User:        toCurrentUserResponse(res.User),
+		Company:     MeCompanyResponse{ID: res.Company.ID, Name: res.Company.Name},
+		IsOwner:     res.IsOwner,
+		Permissions: res.Permissions,
+	})
+}
+
+// ChangePassword updates the caller's own password and revokes all other sessions.
+func (h *AuthHandler) ChangePassword(c fiber.Ctx) error {
+	sub, ok := middleware.SubjectFrom(c)
+	if !ok {
+		return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+	}
+
+	var req ChangePasswordRequest
+	if err := c.Bind().Body(&req); err != nil {
+		return response.Fail(c, fiber.StatusBadRequest, "INVALID_BODY", "Format data tidak bisa dibaca")
+	}
+	if ok, err := response.ValidateOrFail(c, req); !ok {
+		return err
+	}
+
+	err := h.password.ChangePassword(c.Context(), sub.CompanyID, sub.UserID, sub.SessionID, req.CurrentPassword, req.NewPassword)
+	if err != nil {
+		var lockedErr *auth.LockedError
+		if errors.As(err, &lockedErr) {
+			return response.FailWithDetails(
+				c,
+				fiber.StatusLocked,
+				"ACCOUNT_LOCKED",
+				"Akun terkunci sementara karena terlalu banyak percobaan gagal",
+				map[string]any{
+					"locked_until": lockedErr.LockedUntil.UTC().Format(time.RFC3339),
+				},
+			)
+		}
+		if errors.Is(err, domain.ErrCurrentPasswordWrong) {
+			return response.Fail(c, fiber.StatusUnprocessableEntity, "CURRENT_PASSWORD_WRONG", "Password saat ini salah")
+		}
+		if errors.Is(err, auth.ErrPasswordSameAsCurrent) {
+			return response.FailWithDetails(
+				c,
+				fiber.StatusUnprocessableEntity,
+				"VALIDATION_ERROR",
+				"Data yang dikirim belum valid",
+				map[string][]string{
+					"new_password": {"tidak boleh sama dengan password saat ini"},
+				},
+			)
+		}
+		if errors.Is(err, password.ErrPasswordTooLong) {
+			return response.FailWithDetails(
+				c,
+				fiber.StatusUnprocessableEntity,
+				"VALIDATION_ERROR",
+				"Data yang dikirim belum valid",
+				map[string][]string{
+					"new_password": {"maksimal 72 byte"},
+				},
+			)
+		}
+		return err
+	}
+
+	return response.Success(c, fiber.StatusOK, "", nil)
+}
+
+// LogoutAll revokes every session belonging to the caller and clears the refresh cookie.
+func (h *AuthHandler) LogoutAll(c fiber.Ctx) error {
+	sub, ok := middleware.SubjectFrom(c)
+	if !ok {
+		return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+	}
+
+	if err := h.logoutAll.LogoutAll(c.Context(), sub.CompanyID, sub.UserID, sub.SessionID); err != nil {
+		return err
+	}
+
+	h.clearRefreshCookie(c)
+	return response.Success(c, fiber.StatusOK, "", nil)
+}
+
+// UpdateProfile updates the caller's own display name.
+func (h *AuthHandler) UpdateProfile(c fiber.Ctx) error {
+	sub, ok := middleware.SubjectFrom(c)
+	if !ok {
+		return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+	}
+
+	var req UpdateProfileRequest
+	if err := c.Bind().Body(&req); err != nil {
+		return response.Fail(c, fiber.StatusBadRequest, "INVALID_BODY", "Format data tidak bisa dibaca")
+	}
+	if ok, err := response.ValidateOrFail(c, req); !ok {
+		return err
+	}
+	if strings.TrimSpace(req.Name) == "" {
+		return response.FailWithDetails(
+			c,
+			fiber.StatusUnprocessableEntity,
+			"VALIDATION_ERROR",
+			"Data yang dikirim belum valid",
+			map[string][]string{
+				"name": {"wajib diisi"},
+			},
+		)
+	}
+
+	user, err := h.profile.UpdateName(c.Context(), sub.CompanyID, sub.UserID, req.Name)
+	if err != nil {
+		return err
+	}
+
+	return response.Success(c, fiber.StatusOK, "", toCurrentUserResponse(user))
+}
+
+// ListSessions returns the caller's active web sessions.
+func (h *AuthHandler) ListSessions(c fiber.Ctx) error {
+	sub, ok := middleware.SubjectFrom(c)
+	if !ok {
+		return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+	}
+
+	items, err := h.sessions.List(c.Context(), sub.CompanyID, sub.UserID, sub.SessionID)
+	if err != nil {
+		return err
+	}
+
+	out := make([]SessionResponse, 0, len(items))
+	for _, s := range items {
+		out = append(out, SessionResponse(s))
+	}
+	return response.Success(c, fiber.StatusOK, "", out)
+}
+
+// RevokeSession revokes one of the caller's active web sessions.
+func (h *AuthHandler) RevokeSession(c fiber.Ctx) error {
+	sub, ok := middleware.SubjectFrom(c)
+	if !ok {
+		return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+	}
+
+	if err := h.sessions.Revoke(c.Context(), sub.CompanyID, sub.UserID, c.Params("id")); err != nil {
+		if errors.Is(err, domain.ErrSessionNotFound) {
+			return response.Fail(c, fiber.StatusNotFound, "NOT_FOUND", "Sesi tidak ditemukan")
+		}
+		return err
+	}
+
+	return response.Success(c, fiber.StatusOK, "", nil)
+}
+
+func toCurrentUserResponse(u domain.User) CurrentUserResponse {
+	return CurrentUserResponse{
+		ID:                 u.ID,
+		Name:               u.Name,
+		Username:           u.Username,
+		Email:              u.Email,
+		MustChangePassword: u.MustChangePassword,
+	}
 }
 
 // JWKS serves the active and previous public signing keys.
