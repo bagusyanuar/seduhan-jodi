@@ -2,7 +2,7 @@
 
 ERP for an F&B owner with **two separate systems** in one monorepo ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md)): the **warehouse system** for Yuli, a B2B distributor (Office, Inventory, Distribution, Finance; built first), and the **cafe system** for Seduhan Jodi, a multi-outlet cafe chain (Office, POS, Inventory, Finance, HRIS). This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity; [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md)).
 
-> **Current status:** phase 0 foundation (ADR-0011) is in place: `go.work`, `packages/go-core`, `apps/warehouse-api` skeleton (no modules registered yet), JS tooling (pnpm, Turborepo, `packages/config`, web CI), `packages/design-tokens`, `packages/ui` (theme, base components, Storybook), and `packages/web-core` (envelope DTOs and the DTO contract check only). There is no `modules/` code, no `apps/cafe-api`, and no web app code yet; the other `apps/*` hold only `AGENTS.md` notes. Do not assume code exists; check before referencing it.
+> **Current status:** phase 0 foundation (ADR-0011) is in place, plus the `org` module (`packages/go-core/modules/org`: auth, sessions, users, roles, company and locations) registered in `apps/warehouse-api`. Web: `packages/design-tokens`, `packages/ui` (theme, components, Storybook) and `packages/web-core` (envelope DTOs, contract check, HTTP client, session store, guards, permissions, formatting). Not yet: other Go modules, `apps/cafe-api`, and web app code (`apps/warehouse` and `apps/cafe` hold only `AGENTS.md` notes), Flutter apps. Do not assume code exists; check before referencing it.
 
 ## Stack & Layout
 
@@ -47,7 +47,7 @@ Details: [`.agents/team-workflow.md`](.agents/team-workflow.md) (read it when st
 
 ## Rules (`.agents/rules/`)
 
-Always on: `tooling`, `multi-outlet`, `money-precision`, `graphify`.
+Always on: `tooling`, `multi-outlet`, `money-precision`. `graphify` is path-scoped to `graphify-out/**`, so it is off in practice until a graph is generated and read.
 Scoped by path: `docs` (`docs/**`), `api-contract` (`api-spec/**`), `offline-sync`; Go `go-*` and `rbac-lookup` (`**/*.go`, migrations); Web `svelte-*`, `design-system`, `backoffice-layout` (`apps/warehouse|cafe/**`, `packages/ui|web-core|domain/**`); Flutter `flutter-*` (`apps/pos|kds|ess/**`, `packages/dart/**`). App notes: `apps/<app>/AGENTS.md`.
 
 ## Skills (`.agents/skills/`)

@@ -22,3 +22,8 @@ linters:
           deny:
             - pkg: "github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules"
               desc: "platform/ must not import modules/"
+
+# gofmt is enforced: unformatted files fail lint.
+formatters:
+  enable:
+    - gofmt

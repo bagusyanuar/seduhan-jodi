@@ -573,9 +573,9 @@ func TestRefresh_RotationGraceReuseAndParallelRace(t *testing.T) {
 
 	// Two parallel refreshes with the same token: one succeeds, one gets ErrRefreshSuperseded, session stays active.
 	var (
-		wg          sync.WaitGroup
-		results     = make([]auth.Tokens, 2)
-		errs        = make([]error, 2)
+		wg      sync.WaitGroup
+		results = make([]auth.Tokens, 2)
+		errs    = make([]error, 2)
 	)
 	for i := range 2 {
 		wg.Add(1)

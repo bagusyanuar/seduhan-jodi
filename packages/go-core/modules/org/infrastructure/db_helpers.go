@@ -9,8 +9,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 
-	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/trx"
 )
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)

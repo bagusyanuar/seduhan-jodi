@@ -200,17 +200,17 @@ func setupRoleTestAppWithDeps(t *testing.T, acc middleware.Access) (*fiber.App, 
 	app := fiber.New()
 	api := app.Group("/api/v1")
 	require.NoError(t, delivery.Routes(api, &delivery.Deps{
-		HTTP:          app,
-		Config:        config.Config{Auth: config.Auth{LockoutDuration: time.Minute}},
-		Log:           zap.NewNop(),
-		Tx:            &testTx{},
-		Audit:         testAudit{},
-		Tokens:        jwtMgr,
-		Invalidator:   domain.NoopAccessInvalidator{},
-		Guard:         middleware.NewGuard(jwtMgr, &stubResolver{access: acc}),
-		Roles:         rolesRepo,
-		UserRoles:     userRolesRepo,
-		Permissions:   &stubPermRepo{perms: []domain.Permission{{Code: "org.role.view", GroupLabel: "Office: Role", Label: "Lihat Role"}, {Code: "org.role.manage", GroupLabel: "Office: Role", Label: "Kelola Role", OwnerOnlyGrant: true}}},
+		HTTP:        app,
+		Config:      config.Config{Auth: config.Auth{LockoutDuration: time.Minute}},
+		Log:         zap.NewNop(),
+		Tx:          &testTx{},
+		Audit:       testAudit{},
+		Tokens:      jwtMgr,
+		Invalidator: domain.NoopAccessInvalidator{},
+		Guard:       middleware.NewGuard(jwtMgr, &stubResolver{access: acc}),
+		Roles:       rolesRepo,
+		UserRoles:   userRolesRepo,
+		Permissions: &stubPermRepo{perms: []domain.Permission{{Code: "org.role.view", GroupLabel: "Office: Role", Label: "Lihat Role"}, {Code: "org.role.manage", GroupLabel: "Office: Role", Label: "Kelola Role", OwnerOnlyGrant: true}}},
 	}))
 
 	return app, tok, existing.ID, rolesRepo, userRolesRepo

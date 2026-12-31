@@ -38,3 +38,7 @@ Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-gen
 - Names `Test<Struct>_<Method>_<Scenario>`, table-driven, isolated cases, hand-written mocks.
 - Errors asserted with `assert.ErrorIs` against sentinels, not strings; logger `zap.NewNop()`.
 - Integration tests skip cleanly without `TEST_DATABASE_URL`; risky paths have a test that fails without the fix; `go test -race` green in CI.
+- Handler error tests assert `error.code` from the envelope, not only the HTTP status (#138, #140).
+- Every new or changed repository query has a Postgres integration test; fakes alone do not prove SQL, joins, or `COUNT(DISTINCT ...)` (#135, #139, #140).
+- Postgres-backed tests run only in CI (`TEST_DATABASE_URL` is not set locally): a PR that adds them is not a pass while its Go check is pending or red (#135, #140).
+- Concurrency tests that wait on channels `select` on the other goroutine's error channel or a timeout, so a setup error fails fast instead of hanging the package (#140). Fixtures respect `uq_org_companies_singleton`: one company per test database (tests isolate by creating their own database); check company scoping by querying with a random company ID, never by creating a second company.

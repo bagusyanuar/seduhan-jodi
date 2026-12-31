@@ -131,7 +131,8 @@ export const purchaseOrderSchema = z.object({
 
 ```svelte
 <!-- PurchaseOrderLines.svelte -->
-<HelperText id="po-items-error" tone="danger" messages={lineSummaryErrors} />
+<!-- array-level errors (e.g. "Minimal satu baris") live under _errors -->
+<HelperText id="po-items-error" tone="danger" messages={$errors.items?._errors} />
 <Table>
   <!-- header: No, Barang, Satuan, Jumlah, Harga, Nilai, (aksi) -->
   <TableBody>

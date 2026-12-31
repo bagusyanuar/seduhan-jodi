@@ -390,19 +390,19 @@ func (r *userRoleRepository) ListByUsers(ctx context.Context, companyID string, 
 	}
 
 	type row struct {
-		UserID      string     `gorm:"column:ur_user_id"`
-		ID          string     `gorm:"column:id"`
-		CompanyID   string     `gorm:"column:company_id"`
-		Code        *string    `gorm:"column:code"`
-		Name        string     `gorm:"column:name"`
-		Description *string    `gorm:"column:description"`
-		IsSystem    bool       `gorm:"column:is_system"`
-		Status      string     `gorm:"column:status"`
-		Version     int        `gorm:"column:version"`
-		CreatedAt   time.Time  `gorm:"column:created_at"`
-		UpdatedAt   time.Time  `gorm:"column:updated_at"`
-		CreatedBy   *string    `gorm:"column:created_by"`
-		UpdatedBy   *string    `gorm:"column:updated_by"`
+		UserID      string    `gorm:"column:ur_user_id"`
+		ID          string    `gorm:"column:id"`
+		CompanyID   string    `gorm:"column:company_id"`
+		Code        *string   `gorm:"column:code"`
+		Name        string    `gorm:"column:name"`
+		Description *string   `gorm:"column:description"`
+		IsSystem    bool      `gorm:"column:is_system"`
+		Status      string    `gorm:"column:status"`
+		Version     int       `gorm:"column:version"`
+		CreatedAt   time.Time `gorm:"column:created_at"`
+		UpdatedAt   time.Time `gorm:"column:updated_at"`
+		CreatedBy   *string   `gorm:"column:created_by"`
+		UpdatedBy   *string   `gorm:"column:updated_by"`
 	}
 	var rows []row
 	err := dbWithContext(ctx, r.db).

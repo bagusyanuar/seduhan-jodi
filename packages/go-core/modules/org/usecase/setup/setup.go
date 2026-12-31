@@ -37,11 +37,11 @@ var (
 const (
 	maxDisplayNameLength = 150
 	tempPasswordLength   = 12
-	pwUpper            = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-	pwLower            = "abcdefghijkmnopqrstuvwxyz"
-	pwDigits           = "23456789"
-	pwSpecial          = "!@#$%^&*-_+=?"
-	pwAll              = pwUpper + pwLower + pwDigits + pwSpecial
+	pwUpper              = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+	pwLower              = "abcdefghijkmnopqrstuvwxyz"
+	pwDigits             = "23456789"
+	pwSpecial            = "!@#$%^&*-_+=?"
+	pwAll                = pwUpper + pwLower + pwDigits + pwSpecial
 )
 
 // SystemStore provides setup-level locking and emptiness checks.

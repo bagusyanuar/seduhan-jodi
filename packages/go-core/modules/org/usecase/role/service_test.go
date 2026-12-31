@@ -186,9 +186,9 @@ func (r *memRoleRepo) GetBuiltinRolePermissions(context.Context, string) ([]stri
 }
 
 type memUserRoleRepo struct {
-	users      map[string]domain.User
-	userRoles  map[string][]string // userID -> []roleID
-	roles      *memRoleRepo
+	users     map[string]domain.User
+	userRoles map[string][]string // userID -> []roleID
+	roles     *memRoleRepo
 }
 
 func newMemUserRoleRepo(roles *memRoleRepo) *memUserRoleRepo {
@@ -305,8 +305,8 @@ func (s *memSessionRepo) GetByIDForUpdate(context.Context, string) (domain.Sessi
 func (s *memSessionRepo) ListActiveByUser(context.Context, string, string, time.Time, time.Duration) ([]domain.Session, error) {
 	return nil, nil
 }
-func (s *memSessionRepo) Create(context.Context, domain.Session) error  { return nil }
-func (s *memSessionRepo) Update(context.Context, domain.Session) error  { return nil }
+func (s *memSessionRepo) Create(context.Context, domain.Session) error { return nil }
+func (s *memSessionRepo) Update(context.Context, domain.Session) error { return nil }
 func (s *memSessionRepo) RevokeByUser(context.Context, string, string, string, time.Time, string) error {
 	return nil
 }
