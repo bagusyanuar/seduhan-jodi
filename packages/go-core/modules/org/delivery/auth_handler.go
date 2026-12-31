@@ -194,17 +194,19 @@ func registerAuthRoutes(api fiber.Router, deps *Deps) error {
 	authGroup.Post("/refresh", requireOrigin, h.Refresh)
 	authGroup.Post("/logout", requireOrigin, h.Logout)
 
-	if deps.Guard != nil {
-		authPending := deps.Guard.Auth(middleware.AllowPasswordChangePending())
-		authActive := deps.Guard.Auth()
-
-		authGroup.Get("/me", authPending, h.Me)
-		authGroup.Put("/password", authPending, h.ChangePassword)
-		authGroup.Post("/logout-all", authPending, h.LogoutAll)
-		authGroup.Patch("/profile", authActive, h.UpdateProfile)
-		authGroup.Get("/sessions", authActive, h.ListSessions)
-		authGroup.Delete("/sessions/:id", authActive, h.RevokeSession)
+	if deps.Guard == nil {
+		return errors.New("org delivery: Guard is required")
 	}
+
+	authPending := deps.Guard.Auth(middleware.AllowPasswordChangePending())
+	authActive := deps.Guard.Auth()
+
+	authGroup.Get("/me", authPending, h.Me)
+	authGroup.Put("/password", authPending, h.ChangePassword)
+	authGroup.Post("/logout-all", authPending, h.LogoutAll)
+	authGroup.Patch("/profile", authActive, h.UpdateProfile)
+	authGroup.Get("/sessions", authActive, h.ListSessions)
+	authGroup.Delete("/sessions/:id", authActive, h.RevokeSession)
 
 	if deps.HTTP != nil {
 		deps.HTTP.Get("/.well-known/jwks.json", h.JWKS)
@@ -432,6 +434,9 @@ func (h *AuthHandler) UpdateProfile(c fiber.Ctx) error {
 
 	user, err := h.profile.UpdateName(c.Context(), sub.CompanyID, sub.UserID, req.Name)
 	if err != nil {
+		if errors.Is(err, domain.ErrConflictStale) {
+			return response.Fail(c, fiber.StatusConflict, "CONFLICT_STALE", "Data sudah diubah oleh pengguna lain")
+		}
 		return err
 	}
 

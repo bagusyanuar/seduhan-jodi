@@ -27,13 +27,21 @@ import (
 
 type fullTestUserRepo struct {
 	testUserRepo
+	forceStale bool
 }
 
 func (r *fullTestUserRepo) Update(_ context.Context, u domain.User) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if _, ok := r.users[u.ID]; !ok {
+	if r.forceStale {
+		return domain.ErrConflictStale
+	}
+	existing, ok := r.users[u.ID]
+	if !ok {
 		return domain.ErrUserNotFound
+	}
+	if existing.Version != u.Version {
+		return domain.ErrConflictStale
 	}
 	u.Version++
 	r.users[u.ID] = u
@@ -460,6 +468,16 @@ func TestSelfServiceHTTP_SessionsAndPasswordErrors(t *testing.T) {
 		resp, reqErr := h.app.Test(req)
 		require.NoError(t, reqErr)
 		assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+
+		var errEnv struct {
+			Success bool `json:"success"`
+			Error   struct {
+				Code string `json:"code"`
+			} `json:"error"`
+		}
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&errEnv))
+		assert.False(t, errEnv.Success)
+		assert.Equal(t, "CURRENT_PASSWORD_WRONG", errEnv.Error.Code)
 	}
 
 	lockedReq := httptest.NewRequest(http.MethodPut, "/api/v1/auth/password", bytes.NewReader(wrongBody))
@@ -468,4 +486,48 @@ func TestSelfServiceHTTP_SessionsAndPasswordErrors(t *testing.T) {
 	lockedResp, err := h.app.Test(lockedReq)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusLocked, lockedResp.StatusCode)
+
+	var lockedEnv struct {
+		Success bool `json:"success"`
+		Error   struct {
+			Code    string         `json:"code"`
+			Details map[string]any `json:"details"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.NewDecoder(lockedResp.Body).Decode(&lockedEnv))
+	assert.False(t, lockedEnv.Success)
+	assert.Equal(t, "ACCOUNT_LOCKED", lockedEnv.Error.Code)
+	lockedUntil, ok := lockedEnv.Error.Details["locked_until"].(string)
+	require.True(t, ok)
+	_, parseErr := time.Parse(time.RFC3339, lockedUntil)
+	assert.NoError(t, parseErr)
+}
+
+func TestSelfServiceHTTP_UpdateProfileStaleConflict(t *testing.T) {
+	t.Parallel()
+	h := newSelfServiceHarness(t)
+	h.addUser(t, "staff1", "Strong#123", false, false)
+	token, _ := h.login(t, "staff1", "Strong#123")
+
+	h.users.mu.Lock()
+	h.users.forceStale = true
+	h.users.mu.Unlock()
+
+	body, _ := json.Marshal(map[string]string{"name": "New Name"})
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/auth/profile", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := h.app.Test(req)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusConflict, resp.StatusCode)
+
+	var errEnv struct {
+		Success bool `json:"success"`
+		Error   struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&errEnv))
+	assert.False(t, errEnv.Success)
+	assert.Equal(t, "CONFLICT_STALE", errEnv.Error.Code)
 }
