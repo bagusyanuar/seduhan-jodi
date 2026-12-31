@@ -7,3 +7,9 @@ export {
 	type FakeRouteHandler,
 	type RecordedRequest
 } from './fake-adapter';
+export {
+	createFakeAuthRepository,
+	type FakeAuthRepository,
+	type FakeAuthRepositoryOptions
+} from './fake-auth-repository';
+export { createFakeRefresher, type FakeRefresher, type RefreshStep } from './fake-refresher';

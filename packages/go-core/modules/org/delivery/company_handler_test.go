@@ -352,4 +352,43 @@ func TestCompanyHandlers_PermissionsAndFlow(t *testing.T) {
 		defer func() { _ = respPut.Body.Close() }()
 		assert.Equal(t, http.StatusOK, respPut.StatusCode)
 	})
+
+	t.Run("PUT /company/tax rejects missing is_pkp with 422 and leaves company unchanged", func(t *testing.T) {
+		respBefore := doJSONReq(t, app, http.MethodGet, "/api/v1/company", adminTok, nil)
+		defer func() { _ = respBefore.Body.Close() }()
+		require.Equal(t, http.StatusOK, respBefore.StatusCode)
+		var envBefore response.Envelope
+		require.NoError(t, json.NewDecoder(respBefore.Body).Decode(&envBefore))
+
+		resp := doJSONReq(t, app, http.MethodPut, "/api/v1/company/tax", ownerTok, map[string]any{
+			"version": 2,
+		})
+		defer func() { _ = resp.Body.Close() }()
+		assert.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+
+		var env response.Envelope
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&env))
+		require.NotNil(t, env.Error)
+		assert.Equal(t, "VALIDATION_ERROR", env.Error.Code)
+
+		respAfter := doJSONReq(t, app, http.MethodGet, "/api/v1/company", adminTok, nil)
+		defer func() { _ = respAfter.Body.Close() }()
+		require.Equal(t, http.StatusOK, respAfter.StatusCode)
+		var envAfter response.Envelope
+		require.NoError(t, json.NewDecoder(respAfter.Body).Decode(&envAfter))
+		assert.Equal(t, envBefore.Data, envAfter.Data)
+	})
+
+	t.Run("BR-WRH-OFC-CMP-001 POST and DELETE /locations are not registered", func(t *testing.T) {
+		respPost := doJSONReq(t, app, http.MethodPost, "/api/v1/locations", adminTok, map[string]any{
+			"code": "GDG02",
+			"name": "Gudang Baru",
+		})
+		defer func() { _ = respPost.Body.Close() }()
+		assert.Contains(t, []int{http.StatusNotFound, http.StatusMethodNotAllowed}, respPost.StatusCode)
+
+		respDel := doJSONReq(t, app, http.MethodDelete, "/api/v1/locations/"+locID, adminTok, nil)
+		defer func() { _ = respDel.Body.Close() }()
+		assert.Contains(t, []int{http.StatusNotFound, http.StatusMethodNotAllowed}, respDel.StatusCode)
+	})
 }

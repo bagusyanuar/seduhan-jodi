@@ -46,7 +46,7 @@ type UpdateCompanyRequest struct {
 
 // UpdateTaxRequest mirrors api-spec/modules/org/company.yaml#/components/schemas/UpdateTaxRequest.
 type UpdateTaxRequest struct {
-	IsPKP    bool    `json:"is_pkp"`
+	IsPKP    *bool   `json:"is_pkp" validate:"required"`
 	PKPSince *string `json:"pkp_since"`
 	NPWP     *string `json:"npwp"`
 	Version  int     `json:"version" validate:"required,min=1"`

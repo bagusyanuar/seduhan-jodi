@@ -67,3 +67,11 @@ func (r *permissionRepository) ListByCodes(ctx context.Context, codes []string) 
 	}
 	return out, nil
 }
+
+func (r *permissionRepository) CountAll(ctx context.Context) (int, error) {
+	var count int64
+	if err := dbWithContext(ctx, r.db).Model(&permissionModel{}).Count(&count).Error; err != nil {
+		return 0, err
+	}
+	return int(count), nil
+}

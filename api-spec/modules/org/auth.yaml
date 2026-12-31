@@ -241,6 +241,12 @@ paths:
             application/json:
               schema:
                 $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
+        '423':
+          description: ACCOUNT_LOCKED; details.locked_until (date-time). Password is not checked while locked (BR-CORE-ORG-004).
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
         '401':
           $ref: ../../common.yaml#/components/responses/Unauthorized
         '403':
@@ -274,6 +280,12 @@ paths:
                       $ref: '#/components/schemas/CurrentUser'
         '422':
           $ref: ../../common.yaml#/components/responses/ValidationError
+        '409':
+          description: CONFLICT_STALE
+          content:
+            application/json:
+              schema:
+                $ref: ../../common.yaml#/components/schemas/ErrorEnvelope
         '401':
           $ref: ../../common.yaml#/components/responses/Unauthorized
         '403':

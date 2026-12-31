@@ -1,14 +1,16 @@
 package delivery
 
 import (
+	"errors"
+
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/company"
 )
 
-func registerCompanyRoutes(api fiber.Router, deps *Deps) {
+func registerCompanyRoutes(api fiber.Router, deps *Deps) error {
 	if deps.Guard == nil {
-		return
+		return errors.New("org delivery: Guard is required")
 	}
 	svc := company.NewService(company.Deps{
 		Tx:             deps.Tx,
@@ -35,4 +37,5 @@ func registerCompanyRoutes(api fiber.Router, deps *Deps) {
 	locGroup.Get("/lookup", h.LookupLocations)
 	locGroup.Get("/:id", manageCompany, h.GetLocation)
 	locGroup.Put("/:id", manageCompany, h.UpdateLocation)
+	return nil
 }

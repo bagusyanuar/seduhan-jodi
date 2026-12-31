@@ -89,8 +89,10 @@ func NewUser(companyID, name, username string, email *string, mustChangePassword
 
 // UserFilter filters user list queries.
 type UserFilter struct {
-	Status string
-	Search string
+	Status   string
+	RoleID   string
+	Search   string
+	NameOnly bool // restricts Search to name only (used by lookup)
 }
 
 // UserRepository manages company-scoped persistence for org.users.

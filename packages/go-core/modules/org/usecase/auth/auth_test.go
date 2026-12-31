@@ -282,7 +282,18 @@ type authFixture struct {
 	logoutUC    *auth.LogoutUsecase
 }
 
+// fixtureHashCost is the bcrypt cost of the fixture's password hashes and of the login
+// dummy hash. Cost 4 keeps tests that send many failed logins fast under -race.
+const fixtureHashCost = 4
+
 func newAuthFixture(t *testing.T, tx auth.RefreshDeps) *authFixture {
+	t.Helper()
+	return newAuthFixtureWithDummyCost(t, tx, fixtureHashCost)
+}
+
+// newAuthFixtureWithDummyCost builds the fixture with the given login dummy hash cost
+// (0 = production default, password.DefaultCost).
+func newAuthFixtureWithDummyCost(t *testing.T, tx auth.RefreshDeps, dummyCost int) *authFixture {
 	t.Helper()
 	_ = tx
 
@@ -304,7 +315,7 @@ func newAuthFixture(t *testing.T, tx auth.RefreshDeps) *authFixture {
 	inactive.Status = domain.UserStatusInactive
 
 	pw := "Secret#123"
-	hash, err := password.HashWithCost(pw, 4)
+	hash, err := password.HashWithCost(pw, fixtureHashCost)
 	require.NoError(t, err)
 
 	users := newMemUserRepo()
@@ -365,6 +376,7 @@ func newAuthFixture(t *testing.T, tx auth.RefreshDeps) *authFixture {
 		LockoutDuration:    15 * time.Minute,
 		IPMaxFailures:      50,
 		Now:                func() time.Time { return f.now },
+		DummyHashCost:      dummyCost,
 	})
 	require.NoError(t, err)
 
@@ -481,7 +493,8 @@ func TestPasswordLogin_IPLimit(t *testing.T) {
 }
 
 func TestPasswordLogin_TimingParityLooseBound(t *testing.T) {
-	f := newAuthFixture(t, auth.RefreshDeps{})
+	// Production dummy cost: this test checks that the dummy hash costs as much as a real one.
+	f := newAuthFixtureWithDummyCost(t, auth.RefreshDeps{}, 0)
 	ctx := context.Background()
 	client := auth.ClientInfo{IP: "10.0.0.3"}
 

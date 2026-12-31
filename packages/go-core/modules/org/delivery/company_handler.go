@@ -76,7 +76,7 @@ func (h *CompanyHandler) UpdateTax(c fiber.Ctx) error {
 	}
 
 	view, err := h.svc.UpdateTax(c.Context(), company.UpdateTaxInput{
-		IsPKP:    req.IsPKP,
+		IsPKP:    *req.IsPKP,
 		PKPSince: req.PKPSince,
 		NPWP:     req.NPWP,
 		Version:  req.Version,
