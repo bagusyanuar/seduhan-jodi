@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/domain"
 )
@@ -128,14 +129,28 @@ func (r *userRepository) GetByEmail(ctx context.Context, companyID, email string
 	return m.toDomain(), nil
 }
 
+var userSortColumns = map[string]string{
+	"name":          "name",
+	"username":      "username",
+	"created_at":    "created_at",
+	"last_login_at": "last_login_at",
+}
+
 func (r *userRepository) List(ctx context.Context, companyID string, filter domain.UserFilter, params domain.ListParams) ([]domain.User, int64, error) {
 	q := dbWithContext(ctx, r.db).Model(&userModel{}).Where("company_id = ?", companyID)
 	if filter.Status != "" {
 		q = q.Where("status = ?", filter.Status)
 	}
+	if filter.RoleID != "" {
+		q = q.Where("EXISTS (SELECT 1 FROM org.user_roles ur WHERE ur.company_id = ? AND ur.user_id = org.users.id AND ur.role_id = ?)", companyID, filter.RoleID)
+	}
 	if filter.Search != "" {
 		like := "%" + escapeLike(domain.NormalizeIdentifier(filter.Search)) + "%"
-		q = q.Where(`(lower(name) LIKE ? ESCAPE '\' OR username LIKE ? ESCAPE '\' OR COALESCE(email, '') LIKE ? ESCAPE '\')`, like, like, like)
+		if filter.NameOnly {
+			q = q.Where(`lower(name) LIKE ? ESCAPE '\'`, like)
+		} else {
+			q = q.Where(`(lower(name) LIKE ? ESCAPE '\' OR username LIKE ? ESCAPE '\' OR COALESCE(email, '') LIKE ? ESCAPE '\')`, like, like, like)
+		}
 	}
 
 	var total int64
@@ -143,8 +158,18 @@ func (r *userRepository) List(ctx context.Context, companyID string, filter doma
 		return nil, 0, err
 	}
 
+	col, ok := userSortColumns[params.SortBy]
+	if !ok {
+		col = "name"
+	}
+	desc := params.SortOrder == "desc" || params.SortOrder == "DESC"
+
 	var models []userModel
-	if err := q.Order("name ASC").Offset(params.Offset()).Limit(params.PerPage).Find(&models).Error; err != nil {
+	if err := q.Order(clause.OrderByColumn{Column: clause.Column{Name: col}, Desc: desc}).
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "id"}, Desc: desc}).
+		Offset(params.Offset()).
+		Limit(params.PerPage).
+		Find(&models).Error; err != nil {
 		return nil, 0, err
 	}
 

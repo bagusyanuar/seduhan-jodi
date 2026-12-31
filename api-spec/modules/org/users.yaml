@@ -290,6 +290,8 @@ paths:
                       $ref: '#/components/schemas/TemporaryPassword'
         '404':
           $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
         '401':
           $ref: ../../common.yaml#/components/responses/Unauthorized
         '403':

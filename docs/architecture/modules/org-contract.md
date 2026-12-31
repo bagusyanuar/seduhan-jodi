@@ -768,7 +768,7 @@ Catatan:
 - Nama company untuk header aplikasi (CMP-009) ada di `GET /auth/me`; nama gudang dari `GET /locations/lookup`.
 - `PUT` memakai field `version`; versi tidak cocok: 409 `CONFLICT_STALE`.
 - Route statis didaftarkan sebelum route berparameter (`/users/lookup` sebelum `/users/{id}`, rule `rbac-lookup.md`).
-- Lookup hanya berisi field yang diizinkan (`id` dan `name` untuk user, NFR-CORE-ORG-006; `code` dan `type` untuk lokasi), hanya data aktif, dengan `search` dan pagination.
+- Lookup hanya berisi field yang diizinkan (`id` dan `name` untuk user, NFR-CORE-ORG-006; `code` dan `type` untuk lokasi), hanya data aktif, dengan `search` dan pagination. `GET /users/lookup` hanya mencocokkan `search` pada `name` (tidak pada `username` atau `email`).
 - `role_ids` dan `permission_codes` yang tidak ada atau nonaktif ditolak 422 `VALIDATION_ERROR` sebelum menulis. Pelanggaran unique constraint dipetakan lewat nama constraint ke `USERNAME_TAKEN`, `EMAIL_TAKEN`, `ROLE_NAME_TAKEN`, atau `LOCATION_CODE_TAKEN`, tidak pernah menjadi 500.
 - Daftar user memuat role semua user di satu halaman dengan satu query (`WHERE user_id = ANY(?)`), tanpa N+1.
 
