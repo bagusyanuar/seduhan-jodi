@@ -82,6 +82,9 @@ func (r testPermRepo) ListAll(context.Context) ([]domain.Permission, error) {
 func (r testPermRepo) ListByCodes(context.Context, []string) ([]domain.Permission, error) {
 	return r.perms, nil
 }
+func (r testPermRepo) CountAll(context.Context) (int, error) {
+	return len(r.perms), nil
+}
 
 type testRoleRepo struct {
 	permsByRole map[string][]string
@@ -118,6 +121,13 @@ func (r testRoleRepo) GetPermissionsByRoleIDs(_ context.Context, roleIDs []strin
 	return out, nil
 }
 func (r testRoleRepo) ReplacePermissions(context.Context, string, []string) error { return nil }
+func (r testRoleRepo) CountPermissionsByRoleIDs(_ context.Context, roleIDs []string) (map[string]int, error) {
+	out := make(map[string]int, len(roleIDs))
+	for _, id := range roleIDs {
+		out[id] = len(r.permsByRole[id])
+	}
+	return out, nil
+}
 func (r testRoleRepo) ListBuiltinRoles(context.Context) ([]domain.BuiltinRole, error) {
 	return nil, nil
 }
@@ -145,6 +155,12 @@ func (r testUserRoleRepo) ReplaceUserRoles(context.Context, string, string, []st
 	return nil
 }
 func (r testUserRoleRepo) CountActiveOwners(context.Context, string) (int64, error) {
+	return 0, nil
+}
+func (r testUserRoleRepo) CountUsersByRoleIDs(context.Context, string, []string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
+func (r testUserRoleRepo) CountActiveUsersByRole(context.Context, string, string) (int64, error) {
 	return 0, nil
 }
 

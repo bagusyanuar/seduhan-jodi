@@ -164,6 +164,13 @@ func (r userTestRoleRepo) GetPermissionsByRoleIDs(_ context.Context, roleIDs []s
 	return out, nil
 }
 func (r userTestRoleRepo) ReplacePermissions(context.Context, string, []string) error { return nil }
+func (r userTestRoleRepo) CountPermissionsByRoleIDs(_ context.Context, roleIDs []string) (map[string]int, error) {
+	out := make(map[string]int, len(roleIDs))
+	for _, id := range roleIDs {
+		out[id] = len(r.perms[id])
+	}
+	return out, nil
+}
 func (r userTestRoleRepo) ListBuiltinRoles(context.Context) ([]domain.BuiltinRole, error) {
 	return nil, nil
 }
@@ -206,6 +213,12 @@ func (r *userTestUserRoleRepo) ListUsersByRole(context.Context, string, string, 
 func (r *userTestUserRoleRepo) ReplaceUserRoles(_ context.Context, _, userID string, roleIDs []string, _ *string, _ time.Time) error {
 	r.byUser[userID] = append([]string(nil), roleIDs...)
 	return nil
+}
+func (r *userTestUserRoleRepo) CountUsersByRoleIDs(context.Context, string, []string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
+func (r *userTestUserRoleRepo) CountActiveUsersByRole(context.Context, string, string) (int64, error) {
+	return 0, nil
 }
 func (r *userTestUserRoleRepo) CountActiveOwners(_ context.Context, companyID string) (int64, error) {
 	var count int64

@@ -49,6 +49,10 @@ func (r stubPermissionRepo) ListByCodes(context.Context, []string) ([]domain.Per
 	return r.perms, nil
 }
 
+func (r stubPermissionRepo) CountAll(context.Context) (int, error) {
+	return len(r.perms), nil
+}
+
 type spyInvalidator struct {
 	users []string
 }

@@ -100,6 +100,7 @@ type RoleRepository interface {
 	Update(ctx context.Context, r Role) error
 	GetPermissions(ctx context.Context, roleID string) ([]string, error)
 	GetPermissionsByRoleIDs(ctx context.Context, roleIDs []string) ([]string, error)
+	CountPermissionsByRoleIDs(ctx context.Context, roleIDs []string) (map[string]int, error)
 	ReplacePermissions(ctx context.Context, roleID string, codes []string) error
 	ListBuiltinRoles(ctx context.Context) ([]BuiltinRole, error)
 	GetBuiltinRolePermissions(ctx context.Context, roleCode string) ([]string, error)
@@ -111,6 +112,8 @@ type UserRoleRepository interface {
 	ListActiveBySubject(ctx context.Context, companyID, userID, outletID string) ([]Role, error)
 	ListByUsers(ctx context.Context, companyID string, userIDs []string) (map[string][]Role, error)
 	ListUsersByRole(ctx context.Context, companyID, roleID string, params ListParams) ([]User, int64, error)
+	CountUsersByRoleIDs(ctx context.Context, companyID string, roleIDs []string) (map[string]int, error)
+	CountActiveUsersByRole(ctx context.Context, companyID, roleID string) (int64, error)
 	ReplaceUserRoles(ctx context.Context, companyID, userID string, roleIDs []string, createdBy *string, now time.Time) error
 	CountActiveOwners(ctx context.Context, companyID string) (int64, error)
 }

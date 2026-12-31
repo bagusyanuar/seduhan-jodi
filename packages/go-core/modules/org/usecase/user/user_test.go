@@ -244,6 +244,9 @@ func (r *memRoleRepo) GetPermissionsByRoleIDs(context.Context, []string) ([]stri
 	return nil, nil
 }
 func (r *memRoleRepo) ReplacePermissions(context.Context, string, []string) error { return nil }
+func (r *memRoleRepo) CountPermissionsByRoleIDs(context.Context, []string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
 func (r *memRoleRepo) ListBuiltinRoles(context.Context) ([]domain.BuiltinRole, error) {
 	return nil, nil
 }
@@ -292,6 +295,14 @@ func (r *memUserRoleRepo) ListUsersByRole(context.Context, string, string, domai
 func (r *memUserRoleRepo) ReplaceUserRoles(_ context.Context, _, userID string, roleIDs []string, _ *string, _ time.Time) error {
 	r.byUser[userID] = append([]string(nil), roleIDs...)
 	return nil
+}
+
+func (r *memUserRoleRepo) CountUsersByRoleIDs(context.Context, string, []string) (map[string]int, error) {
+	return map[string]int{}, nil
+}
+
+func (r *memUserRoleRepo) CountActiveUsersByRole(context.Context, string, string) (int64, error) {
+	return 0, nil
 }
 
 func (r *memUserRoleRepo) CountActiveOwners(_ context.Context, companyID string) (int64, error) {
