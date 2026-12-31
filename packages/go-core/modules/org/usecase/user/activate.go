@@ -46,10 +46,8 @@ func (u *ActivateUsecase) Activate(ctx context.Context, companyID, actorID strin
 	var detail UserDetail
 
 	err := u.deps.Tx.Execute(ctx, func(txCtx context.Context) error {
-		if u.deps.Roles != nil {
-			if err := lockOwnerRole(txCtx, u.deps.Roles, companyID); err != nil {
-				return err
-			}
+		if err := lockOwnerRole(txCtx, u.deps.Roles, companyID); err != nil {
+			return err
 		}
 
 		usr, err := u.deps.Users.GetByID(txCtx, companyID, id)

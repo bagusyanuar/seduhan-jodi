@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -25,6 +26,39 @@ type failingAuditRecorder struct {
 
 func (f failingAuditRecorder) Record(context.Context, audit.Entry) error {
 	return f.err
+}
+
+// barrierUserRoleRepo wraps domain.UserRoleRepository and pauses in CountActiveOwners
+// until a second caller arrives (or timeout elapses). With ORG-C-01 FOR UPDATE in place,
+// the second tx blocks on the row lock so the first times out and commits before the second
+// reads CountActiveOwners; without the lock, both meet at the barrier and read 2 owners.
+type barrierUserRoleRepo struct {
+	domain.UserRoleRepository
+	arrivals atomic.Int32
+	bothIn   chan struct{}
+	once     sync.Once
+	timeout  time.Duration
+}
+
+func newBarrierUserRoleRepo(inner domain.UserRoleRepository, timeout time.Duration) *barrierUserRoleRepo {
+	return &barrierUserRoleRepo{
+		UserRoleRepository: inner,
+		bothIn:             make(chan struct{}),
+		timeout:            timeout,
+	}
+}
+
+func (b *barrierUserRoleRepo) CountActiveOwners(ctx context.Context, companyID string) (int64, error) {
+	if b.arrivals.Add(1) >= 2 {
+		b.once.Do(func() { close(b.bothIn) })
+	}
+	select {
+	case <-b.bothIn:
+	case <-time.After(b.timeout):
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
+	return b.UserRoleRepository.CountActiveOwners(ctx, companyID)
 }
 
 func TestDeactivate_ConcurrentTwoOwnersLeavesOneOwner_Postgres(t *testing.T) {
@@ -60,7 +94,7 @@ func TestDeactivate_ConcurrentTwoOwnersLeavesOneOwner_Postgres(t *testing.T) {
 		Outbox:    outbox.NewPublisher(db),
 		Users:     userRepo,
 		Roles:     roleRepo,
-		UserRoles: userRoleRepo,
+		UserRoles: newBarrierUserRoleRepo(userRoleRepo, 500*time.Millisecond),
 		Sessions:  sessionRepo,
 	})
 
