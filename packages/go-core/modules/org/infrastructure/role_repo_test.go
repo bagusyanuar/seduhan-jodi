@@ -210,9 +210,7 @@ func TestRoleAndPermissionCountQueries_Postgres(t *testing.T) {
 	permRepo := NewPermissionRepository(db)
 
 	comp1 := domain.NewCompany("Seduhan Jodi", now)
-	comp2 := domain.NewCompany("Yuli", now)
 	require.NoError(t, companyRepo.Create(ctx, comp1))
-	require.NoError(t, companyRepo.Create(ctx, comp2))
 
 	outlet1 := domain.NewLocation(comp1.ID, domain.LocationTypeOutlet, "OUT1", "Outlet 1", now)
 	outlet2 := domain.NewLocation(comp1.ID, domain.LocationTypeOutlet, "OUT2", "Outlet 2", now)
@@ -222,15 +220,13 @@ func TestRoleAndPermissionCountQueries_Postgres(t *testing.T) {
 	activeUser := domain.NewUser(comp1.ID, "Aktif", "aktif", nil, false, nil, now)
 	inactiveUser := domain.NewUser(comp1.ID, "Nonaktif", "nonaktif", nil, false, nil, now)
 	inactiveUser.Status = domain.UserStatusInactive
-	otherUser := domain.NewUser(comp2.ID, "Other", "other", nil, false, nil, now)
-	for _, usr := range []domain.User{activeUser, inactiveUser, otherUser} {
+	for _, usr := range []domain.User{activeUser, inactiveUser} {
 		require.NoError(t, userRepo.Create(ctx, usr))
 	}
 
 	roleWithPerms := domain.NewRole(comp1.ID, nil, "Kasir", nil, nil, now)
 	roleNoPerms := domain.NewRole(comp1.ID, nil, "Kosong", nil, nil, now)
-	otherRole := domain.NewRole(comp2.ID, nil, "Other", nil, nil, now)
-	for _, rl := range []domain.Role{roleWithPerms, roleNoPerms, otherRole} {
+	for _, rl := range []domain.Role{roleWithPerms, roleNoPerms} {
 		require.NoError(t, roleRepo.Create(ctx, rl))
 	}
 	require.NoError(t, roleRepo.ReplacePermissions(ctx, roleWithPerms.ID, []string{"org.user.view", "org.role.view"}))
@@ -240,7 +236,6 @@ func TestRoleAndPermissionCountQueries_Postgres(t *testing.T) {
 		{ID: idgen.New(), CompanyID: comp1.ID, UserID: activeUser.ID, RoleID: roleWithPerms.ID, OutletID: &outlet1.ID, CreatedAt: now},
 		{ID: idgen.New(), CompanyID: comp1.ID, UserID: activeUser.ID, RoleID: roleWithPerms.ID, OutletID: &outlet2.ID, CreatedAt: now},
 		{ID: idgen.New(), CompanyID: comp1.ID, UserID: inactiveUser.ID, RoleID: roleWithPerms.ID, OutletID: nil, CreatedAt: now},
-		{ID: idgen.New(), CompanyID: comp2.ID, UserID: otherUser.ID, RoleID: otherRole.ID, OutletID: nil, CreatedAt: now},
 	}
 	require.NoError(t, db.WithContext(ctx).Create(&assignments).Error)
 
@@ -249,15 +244,22 @@ func TestRoleAndPermissionCountQueries_Postgres(t *testing.T) {
 	assert.Equal(t, 2, permCounts[roleWithPerms.ID])
 	assert.Equal(t, 0, permCounts[roleNoPerms.ID])
 
-	userCounts, err := userRoleRepo.CountUsersByRoleIDs(ctx, comp1.ID, []string{roleWithPerms.ID, roleNoPerms.ID, otherRole.ID})
+	userCounts, err := userRoleRepo.CountUsersByRoleIDs(ctx, comp1.ID, []string{roleWithPerms.ID, roleNoPerms.ID})
 	require.NoError(t, err)
 	assert.Equal(t, 2, userCounts[roleWithPerms.ID])
 	assert.Equal(t, 0, userCounts[roleNoPerms.ID])
-	assert.Equal(t, 0, userCounts[otherRole.ID])
+
+	otherCompanyCounts, err := userRoleRepo.CountUsersByRoleIDs(ctx, idgen.New(), []string{roleWithPerms.ID})
+	require.NoError(t, err)
+	assert.Equal(t, 0, otherCompanyCounts[roleWithPerms.ID])
 
 	activeCount, err := userRoleRepo.CountActiveUsersByRole(ctx, comp1.ID, roleWithPerms.ID)
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), activeCount)
+
+	otherActiveCount, err := userRoleRepo.CountActiveUsersByRole(ctx, idgen.New(), roleWithPerms.ID)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), otherActiveCount)
 
 	listedUsers, total, err := userRoleRepo.ListUsersByRole(ctx, comp1.ID, roleWithPerms.ID, domain.ListParams{Page: 1, PerPage: 10})
 	require.NoError(t, err)

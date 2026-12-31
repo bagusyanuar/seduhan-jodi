@@ -110,17 +110,23 @@ func TestRoleDeactivate_ConcurrentWithUserAssignment_Postgres(t *testing.T) {
 	assignErrCh := make(chan error, 1)
 	go func() {
 		_, err := updateUserUC.Update(ctx, comp.ID, actorID, true, activeUser.ID, user.UpdateInput{
-			Name:    activeUser.Name,
-			RoleIDs: []string{targetRole.ID},
-			Version: activeUser.Version,
+			Name:     activeUser.Name,
+			Username: activeUser.Username,
+			RoleIDs:  []string{targetRole.ID},
+			Version:  activeUser.Version,
 		})
 		assignErrCh <- err
 	}()
 
 	// Wait until tx B is about to acquire FOR SHARE on targetRole, then give it a moment to block on the row lock.
-	<-beforeShare
-	time.Sleep(100 * time.Millisecond)
-	close(proceed)
+	select {
+	case <-beforeShare:
+		time.Sleep(100 * time.Millisecond)
+		close(proceed)
+	case err := <-assignErrCh:
+		close(proceed)
+		t.Fatalf("assign returned early before GetByIDsForShare: %v", err)
+	}
 
 	deactErr := <-deactErrCh
 	assignErr := <-assignErrCh
