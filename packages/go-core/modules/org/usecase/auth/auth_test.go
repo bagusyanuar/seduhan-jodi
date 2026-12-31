@@ -527,13 +527,17 @@ func TestPasswordLogin_TimingParityLooseBound(t *testing.T) {
 		require.NoError(t, f.limiter.Reset(ctx, "identifier:nonexistent_user"))
 	}
 
+	// Compare medians as a ratio, not an absolute difference: bcrypt cost 10 under -race on a
+	// shared CI runner takes hundreds of milliseconds, so scheduler noise alone can exceed any
+	// fixed bound. The regressions this guards against (dummy compare skipped, or a cheaper
+	// dummy cost) make the unknown path a small fraction of the known path.
 	slices.Sort(knownDurs)
 	slices.Sort(unknownDurs)
-	diff := knownDurs[samples/2] - unknownDurs[samples/2]
-	if diff < 0 {
-		diff = -diff
-	}
-	assert.Less(t, diff, 100*time.Millisecond)
+	known := knownDurs[samples/2]
+	unknown := unknownDurs[samples/2]
+	require.Positive(t, known)
+	ratio := float64(unknown) / float64(known)
+	assert.InDelta(t, 1.0, ratio, 0.5, "unknown/known login duration ratio %.2f (known %v, unknown %v)", ratio, known, unknown)
 }
 
 func TestRefresh_RotationGraceReuseAndParallelRace(t *testing.T) {
