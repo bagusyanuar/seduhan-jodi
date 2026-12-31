@@ -50,6 +50,7 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       TURBO_TELEMETRY_DISABLED: 1
     steps:
@@ -61,11 +62,34 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium for browser tests
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm exec playwright install --with-deps chromium
+      - name: Install Chromium system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
+      - name: Restore Turborepo cache
+        uses: actions/cache@v6
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-
       - name: Format check
         run: pnpm format:check
       - name: Lint, check, test, build, contract, storybook
         run: pnpm turbo run lint check test build contract storybook:build
       - name: Generated theme is up to date
         run: pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css
+      - name: Prune Turborepo cache entries older than 7 days
+        if: always()
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true

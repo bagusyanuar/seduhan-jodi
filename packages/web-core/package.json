@@ -17,10 +17,15 @@
 		"axios": "1.23.0",
 		"zod": "4.6.7"
 	},
+	"peerDependencies": {
+		"svelte": "^5.63.0"
+	},
 	"devDependencies": {
 		"@seduhan/config": "workspace:*",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
 		"@types/node": "22.20.8",
 		"eslint": "10.17.0",
+		"svelte": "5.63.0",
 		"typescript": "6.0.3",
 		"vite": "8.4.6",
 		"vitest": "5.1.2"

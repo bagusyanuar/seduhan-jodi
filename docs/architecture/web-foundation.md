@@ -629,7 +629,7 @@ export class SessionStore {                     // session.store.svelte.ts
 export function createSessionStore(deps: { refresher: TokenRefresher; repository: AuthRepository }): SessionStore;
 ```
 
-**Siapa yang mengubah apa**: `setAccessToken` hanya mengganti `accessToken`; `status`, `profile`, dan `bootError` tidak berubah. Hanya `init`, `retryInit`, `signIn`, `signOut`, dan `end` yang mengubah `status` dan `profile`. Ini penting karena tabel refresh di bagian 7.3 memanggil `setAccessToken(null)` sebelum `onSessionEnded`, dan handler aplikasi bertindak hanya bila `status` masih `authenticated`.
+**Siapa yang mengubah apa**: `setAccessToken` hanya mengganti `accessToken`; `status`, `profile`, dan `bootError` tidak berubah. Hanya `init`, `retryInit`, `signIn`, `signOut`, dan `end` yang mengubah `status` dan `profile`. Ini penting karena tabel refresh di bagian 7.3 memanggil `setAccessToken(null)` sebelum `onSessionEnded`, dan handler aplikasi bertindak hanya bila `status` masih `authenticated`. `end`, `signIn`, dan `signOut` menaikkan penanda generasi sehingga `init()` yang masih berjalan membuang hasilnya bila generasi berubah; `signIn()` juga mengosongkan `accessToken` bila `getMe()` gagal.
 
 `init()` adalah pemuatan profil saat aplikasi dibuka (yang di skill dan acceptance #88 disebut `getProfile()`):
 
@@ -694,7 +694,7 @@ Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts`
 export interface ListParams<TSort extends string = string> { page: number; perPage: number; search?: string; sortBy?: TSort; sortOrder?: 'asc' | 'desc'; }
 export interface PaginationMeta { page: number; perPage: number; totalData: number; totalPages: number; }
 export interface PaginatedResult<T> { items: T[]; meta: PaginationMeta; }
-export function toListQuery(params: ListParams, filters?: Record<string, string | undefined>): Record<string, string | number>; // snake_case, kosong dibuang
+export function toListQuery(params: ListParams, filters?: Record<string, string | undefined>): Record<string, string | number>; // key filter sudah snake_case dari pemanggil, kosong dibuang
 export function mapPaginationMeta(dto: PaginationMetaDto): PaginationMeta;
 
 export function formatIdr(amount: number): string;     // rupiah utuh (pkg/money), Intl id-ID IDR tanpa desimal; melempar bila bukan safe integer
@@ -863,13 +863,14 @@ Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `
 
 1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83).
-4. `pnpm format:check`.
-5. `pnpm turbo run lint check test build contract storybook:build`.
-6. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
-7. `pnpm turbo run e2e` (#90).
+3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83). `~/.cache/ms-playwright` di-cache dengan key versi Playwright; saat cache kena, cukup `playwright install-deps chromium` (paket sistem saja).
+4. Cache lokal Turborepo `.turbo/cache` dipulihkan (`actions/cache`, key per commit, fallback ke cache terbaru), sehingga task dengan input yang tidak berubah diambil dari cache. Entri yang lebih tua dari 7 hari dihapus di akhir job agar cache tidak terus membesar.
+5. `pnpm format:check`.
+6. `pnpm turbo run lint check test build contract storybook:build`.
+7. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
+8. `pnpm turbo run e2e` (#90).
 
-Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`.
+Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`; `timeout-minutes: 15` agar job yang macet berhenti cepat.
 
 ## 12. Pemetaan ke Task
 
