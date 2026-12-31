@@ -33,6 +33,10 @@ type LoginDeps struct {
 	LockoutDuration    time.Duration
 	IPMaxFailures      int
 	Now                func() time.Time
+	// DummyHashCost is the bcrypt cost of the dummy hash used for unknown identifiers.
+	// Zero means password.DefaultCost, the cost real hashes use; set it only in tests,
+	// where it must match the cost of the fixture's password hashes.
+	DummyHashCost int
 }
 
 const lockStripes = 256
@@ -80,7 +84,10 @@ func NewPasswordLogin(deps LoginDeps) (PasswordLogin, error) {
 	if deps.Log == nil {
 		deps.Log = zap.NewNop()
 	}
-	dummy, err := password.Hash("dummy-password-timing-parity")
+	if deps.DummyHashCost == 0 {
+		deps.DummyHashCost = password.DefaultCost
+	}
+	dummy, err := password.HashWithCost("dummy-password-timing-parity", deps.DummyHashCost)
 	if err != nil {
 		return nil, fmt.Errorf("auth: build dummy hash: %w", err)
 	}
