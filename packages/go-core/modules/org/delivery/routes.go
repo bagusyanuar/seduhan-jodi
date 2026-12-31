@@ -19,16 +19,16 @@ import (
 
 // Deps holds all dependencies constructed by org.Register for feature route registration.
 type Deps struct {
-	HTTP           fiber.Router
-	Config         config.Config
-	Log            *zap.Logger
-	Tx             trx.Manager
-	Audit          audit.Recorder
-	Outbox         outbox.Publisher
-	Tokens         *jwt.Manager
-	Invalidator    domain.AccessInvalidator
-	Limiter        limiter.RateLimiter
-	Guard          *middleware.Guard
+	HTTP        fiber.Router
+	Config      config.Config
+	Log         *zap.Logger
+	Tx          trx.Manager
+	Audit       audit.Recorder
+	Outbox      outbox.Publisher
+	Tokens      *jwt.Manager
+	Invalidator domain.AccessInvalidator
+	Limiter     limiter.RateLimiter
+	Guard       *middleware.Guard
 
 	Companies     domain.CompanyRepository
 	Locations     domain.LocationRepository

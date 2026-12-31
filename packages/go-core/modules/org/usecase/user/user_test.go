@@ -369,30 +369,30 @@ func (r *memSessionRepo) RevokeByUser(_ context.Context, companyID, userID, reas
 }
 
 type userTestEnv struct {
-	companyID  string
-	now        time.Time
-	ownerRole  domain.Role
-	adminRole  domain.Role
-	staffRole  domain.Role
-	inactRole  domain.Role
-	ownerUser  domain.User
-	adminUser  domain.User
-	users      *memUserRepo
-	idns       *memIdentityRepo
-	roles      *memRoleRepo
-	userRoles  *memUserRoleRepo
-	sessions   *memSessionRepo
-	audit      *memAudit
-	outbox     *memOutbox
-	inv        *spyInvalidator
-	tx         *memTx
-	listUC     *user.ListUsecase
-	getUC      *user.GetUsecase
-	createUC   *user.CreateUsecase
-	updateUC   *user.UpdateUsecase
-	deactUC    *user.DeactivateUsecase
-	actUC      *user.ActivateUsecase
-	resetUC    *user.ResetPasswordUsecase
+	companyID string
+	now       time.Time
+	ownerRole domain.Role
+	adminRole domain.Role
+	staffRole domain.Role
+	inactRole domain.Role
+	ownerUser domain.User
+	adminUser domain.User
+	users     *memUserRepo
+	idns      *memIdentityRepo
+	roles     *memRoleRepo
+	userRoles *memUserRoleRepo
+	sessions  *memSessionRepo
+	audit     *memAudit
+	outbox    *memOutbox
+	inv       *spyInvalidator
+	tx        *memTx
+	listUC    *user.ListUsecase
+	getUC     *user.GetUsecase
+	createUC  *user.CreateUsecase
+	updateUC  *user.UpdateUsecase
+	deactUC   *user.DeactivateUsecase
+	actUC     *user.ActivateUsecase
+	resetUC   *user.ResetPasswordUsecase
 }
 
 func newUserTestEnv() *userTestEnv {

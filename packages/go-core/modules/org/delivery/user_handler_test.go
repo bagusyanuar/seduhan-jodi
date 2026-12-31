@@ -151,8 +151,8 @@ func (r userTestRoleRepo) GetByCodeForUpdate(ctx context.Context, companyID, cod
 func (r userTestRoleRepo) List(context.Context, string, domain.RoleFilter, domain.ListParams) ([]domain.Role, int64, error) {
 	return nil, 0, nil
 }
-func (r userTestRoleRepo) Create(context.Context, domain.Role) error                { return nil }
-func (r userTestRoleRepo) Update(context.Context, domain.Role) error                { return nil }
+func (r userTestRoleRepo) Create(context.Context, domain.Role) error { return nil }
+func (r userTestRoleRepo) Update(context.Context, domain.Role) error { return nil }
 func (r userTestRoleRepo) GetPermissions(_ context.Context, roleID string) ([]string, error) {
 	return r.perms[roleID], nil
 }

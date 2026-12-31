@@ -250,8 +250,10 @@ func TestRunSetup_ValidationBeforeAnyWrite(t *testing.T) {
 		want  error
 	}{
 		{
-			name:  "owner missing from BuiltinRoles",
-			opts:  func() Options { return Options{BuiltinRoles: []string{domain.BuiltinRoleAdmin}, LocationType: "warehouse"} },
+			name: "owner missing from BuiltinRoles",
+			opts: func() Options {
+				return Options{BuiltinRoles: []string{domain.BuiltinRoleAdmin}, LocationType: "warehouse"}
+			},
 			input: validInput,
 			want:  ErrOwnerRoleRequired,
 		},
