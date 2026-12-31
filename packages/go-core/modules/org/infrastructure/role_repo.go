@@ -462,6 +462,7 @@ func (r *userRoleRepository) CountActiveOwners(ctx context.Context, companyID st
 		Joins("JOIN org.roles r ON r.id = ur.role_id").
 		Joins("JOIN org.users u ON u.id = ur.user_id").
 		Where("ur.company_id = ? AND r.code = ? AND u.status = ?", companyID, domain.BuiltinRoleOwner, domain.UserStatusActive).
+		Distinct("ur.user_id").
 		Count(&count).Error
 	return count, err
 }

@@ -63,7 +63,7 @@ func (u *ListUsecase) Lookup(ctx context.Context, companyID, search string, para
 	users, total, err := u.deps.Users.List(
 		ctx,
 		companyID,
-		domain.UserFilter{Status: domain.UserStatusActive, Search: search},
+		domain.UserFilter{Status: domain.UserStatusActive, Search: search, NameOnly: true},
 		domain.ListParams{Page: params.Page, PerPage: params.PerPage, SortBy: "name", SortOrder: "asc"},
 	)
 	if err != nil {

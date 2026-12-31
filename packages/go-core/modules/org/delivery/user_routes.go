@@ -1,14 +1,16 @@
 package delivery
 
 import (
+	"errors"
+
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/modules/org/usecase/user"
 )
 
-func registerUserRoutes(api fiber.Router, deps *Deps) {
+func registerUserRoutes(api fiber.Router, deps *Deps) error {
 	if deps.Guard == nil {
-		return
+		return errors.New("org delivery: Guard is required")
 	}
 
 	h := NewUserHandler(UserHandlerDeps{
@@ -54,6 +56,7 @@ func registerUserRoutes(api fiber.Router, deps *Deps) {
 			Tx:             deps.Tx,
 			Audit:          deps.Audit,
 			Users:          deps.Users,
+			Roles:          deps.Roles,
 			UserRoles:      deps.UserRoles,
 			Sessions:       deps.Sessions,
 			Invalidator:    deps.Invalidator,
@@ -64,6 +67,7 @@ func registerUserRoutes(api fiber.Router, deps *Deps) {
 			Audit:       deps.Audit,
 			Users:       deps.Users,
 			Identities:  deps.Identities,
+			Roles:       deps.Roles,
 			UserRoles:   deps.UserRoles,
 			Sessions:    deps.Sessions,
 			Invalidator: deps.Invalidator,
@@ -80,4 +84,5 @@ func registerUserRoutes(api fiber.Router, deps *Deps) {
 	usersGroup.Post("/:id/deactivate", deps.Guard.RequirePermission("org.user.manage"), h.Deactivate)
 	usersGroup.Post("/:id/activate", deps.Guard.RequirePermission("org.user.manage"), h.Activate)
 	usersGroup.Post("/:id/reset-password", deps.Guard.RequirePermission("org.user.reset_password"), h.ResetPassword)
+	return nil
 }

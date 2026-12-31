@@ -77,6 +77,10 @@ func (u *CreateUsecase) Create(ctx context.Context, companyID, actorID string, a
 
 	var assignedRoles []domain.Role
 	err = u.deps.Tx.Execute(ctx, func(txCtx context.Context) error {
+		if err := lockOwnerRole(txCtx, u.deps.Roles, companyID); err != nil {
+			return err
+		}
+
 		roles, err := validateAndLockRoles(txCtx, u.deps.Roles, companyID, roleIDs)
 		if err != nil {
 			return err

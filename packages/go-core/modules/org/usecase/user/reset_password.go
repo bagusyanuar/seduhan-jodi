@@ -19,6 +19,7 @@ type ResetPasswordDeps struct {
 	Audit       audit.Recorder
 	Users       domain.UserRepository
 	Identities  domain.UserIdentityRepository
+	Roles       domain.RoleRepository
 	UserRoles   domain.UserRoleRepository
 	Sessions    domain.SessionRepository
 	Invalidator domain.AccessInvalidator
@@ -56,6 +57,12 @@ func (u *ResetPasswordUsecase) ResetPassword(ctx context.Context, companyID, act
 	now := u.deps.Now()
 
 	err = u.deps.Tx.Execute(ctx, func(txCtx context.Context) error {
+		if u.deps.Roles != nil {
+			if err := lockOwnerRole(txCtx, u.deps.Roles, companyID); err != nil {
+				return err
+			}
+		}
+
 		usr, err := u.deps.Users.GetByID(txCtx, companyID, id)
 		if err != nil {
 			return err

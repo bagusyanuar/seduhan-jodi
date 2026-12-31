@@ -146,7 +146,11 @@ func (r *userRepository) List(ctx context.Context, companyID string, filter doma
 	}
 	if filter.Search != "" {
 		like := "%" + escapeLike(domain.NormalizeIdentifier(filter.Search)) + "%"
-		q = q.Where(`(lower(name) LIKE ? ESCAPE '\' OR username LIKE ? ESCAPE '\' OR COALESCE(email, '') LIKE ? ESCAPE '\')`, like, like, like)
+		if filter.NameOnly {
+			q = q.Where(`lower(name) LIKE ? ESCAPE '\'`, like)
+		} else {
+			q = q.Where(`(lower(name) LIKE ? ESCAPE '\' OR username LIKE ? ESCAPE '\' OR COALESCE(email, '') LIKE ? ESCAPE '\')`, like, like, like)
+		}
 	}
 
 	var total int64
@@ -162,6 +166,7 @@ func (r *userRepository) List(ctx context.Context, companyID string, filter doma
 
 	var models []userModel
 	if err := q.Order(clause.OrderByColumn{Column: clause.Column{Name: col}, Desc: desc}).
+		Order(clause.OrderByColumn{Column: clause.Column{Name: "id"}, Desc: desc}).
 		Offset(params.Offset()).
 		Limit(params.PerPage).
 		Find(&models).Error; err != nil {

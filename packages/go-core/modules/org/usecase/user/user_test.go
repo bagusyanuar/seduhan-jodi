@@ -3,7 +3,6 @@ package user_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -105,9 +104,16 @@ func (r *memUserRepo) List(_ context.Context, companyID string, filter domain.Us
 		}
 		if filter.Search != "" {
 			q := domain.NormalizeIdentifier(filter.Search)
-			emailMatch := u.Email != nil && strings.Contains(*u.Email, q)
-			if !strings.Contains(strings.ToLower(u.Name), q) && !strings.Contains(u.Username, q) && !emailMatch {
-				continue
+			nameMatch := strings.Contains(strings.ToLower(u.Name), q)
+			if filter.NameOnly {
+				if !nameMatch {
+					continue
+				}
+			} else {
+				emailMatch := u.Email != nil && strings.Contains(*u.Email, q)
+				if !nameMatch && !strings.Contains(u.Username, q) && !emailMatch {
+					continue
+				}
 			}
 		}
 		all = append(all, u)
@@ -436,12 +442,48 @@ func newUserTestEnv() *userTestEnv {
 		createUC:  user.NewCreateUsecase(user.CreateDeps{Tx: tx, Audit: aud, Users: users, Identities: idns, Roles: roles, UserRoles: userRoles, Now: func() time.Time { return now }}),
 		updateUC:  user.NewUpdateUsecase(user.UpdateDeps{Tx: tx, Audit: aud, Users: users, Roles: roles, UserRoles: userRoles, Sessions: sessions, Invalidator: inv, SessionIdleTTL: 24 * time.Hour, Now: func() time.Time { return now }}),
 		deactUC:   user.NewDeactivateUsecase(user.DeactivateDeps{Tx: tx, Audit: aud, Outbox: obx, Users: users, Roles: roles, UserRoles: userRoles, Sessions: sessions, Invalidator: inv, Now: func() time.Time { return now }}),
-		actUC:     user.NewActivateUsecase(user.ActivateDeps{Tx: tx, Audit: aud, Users: users, UserRoles: userRoles, Sessions: sessions, Invalidator: inv, SessionIdleTTL: 24 * time.Hour, Now: func() time.Time { return now }}),
-		resetUC:   user.NewResetPasswordUsecase(user.ResetPasswordDeps{Tx: tx, Audit: aud, Users: users, Identities: idns, UserRoles: userRoles, Sessions: sessions, Invalidator: inv, Now: func() time.Time { return now }}),
+		actUC:     user.NewActivateUsecase(user.ActivateDeps{Tx: tx, Audit: aud, Users: users, Roles: roles, UserRoles: userRoles, Sessions: sessions, Invalidator: inv, SessionIdleTTL: 24 * time.Hour, Now: func() time.Time { return now }}),
+		resetUC:   user.NewResetPasswordUsecase(user.ResetPasswordDeps{Tx: tx, Audit: aud, Users: users, Identities: idns, Roles: roles, UserRoles: userRoles, Sessions: sessions, Invalidator: inv, Now: func() time.Time { return now }}),
 	}
 }
 
-func TestBR_CORE_ORG_010_011_012_013_CreateAndResetPassword(t *testing.T) {
+func TestBR_CORE_ORG_010_CompanyScopedQueries(t *testing.T) {
+	t.Parallel()
+	env := newUserTestEnv()
+	otherCompanyID := idgen.New()
+
+	items, total, err := env.listUC.List(context.Background(), otherCompanyID, domain.UserFilter{}, domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Zero(t, total)
+	assert.Empty(t, items)
+
+	lookup, lTotal, err := env.listUC.Lookup(context.Background(), otherCompanyID, "", domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Zero(t, lTotal)
+	assert.Empty(t, lookup)
+
+	_, err = env.getUC.Get(context.Background(), otherCompanyID, env.ownerUser.ID)
+	assert.ErrorIs(t, err, domain.ErrUserNotFound)
+
+	_, err = env.updateUC.Update(context.Background(), otherCompanyID, env.adminUser.ID, true, env.ownerUser.ID, user.UpdateInput{
+		Name:     "Cross Company",
+		Username: "owner1",
+		RoleIDs:  []string{env.ownerRole.ID},
+		Version:  1,
+	})
+	assert.ErrorIs(t, err, domain.ErrUserNotFound)
+
+	_, err = env.deactUC.Deactivate(context.Background(), otherCompanyID, env.adminUser.ID, true, env.ownerUser.ID)
+	assert.ErrorIs(t, err, domain.ErrUserNotFound)
+
+	_, err = env.actUC.Activate(context.Background(), otherCompanyID, env.adminUser.ID, true, env.ownerUser.ID)
+	assert.ErrorIs(t, err, domain.ErrUserNotFound)
+
+	_, err = env.resetUC.ResetPassword(context.Background(), otherCompanyID, env.adminUser.ID, true, env.ownerUser.ID)
+	assert.ErrorIs(t, err, domain.ErrUserNotFound)
+}
+
+func TestBR_CORE_ORG_011_013_CreateAndResetPassword(t *testing.T) {
 	t.Parallel()
 	env := newUserTestEnv()
 	email := "  Budi@Example.ID "
@@ -483,7 +525,7 @@ func TestBR_CORE_ORG_010_011_012_013_CreateAndResetPassword(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, domain.ErrEmailTaken)
 
-	// BR-CORE-ORG-012: inactive or unknown role rejected
+	// Inactive or unknown role is rejected
 	_, err = env.createUC.Create(context.Background(), env.companyID, env.adminUser.ID, false, user.CreateInput{
 		Name:     "Bad Role",
 		Username: "bad.role",
@@ -501,7 +543,7 @@ func TestBR_CORE_ORG_010_011_012_013_CreateAndResetPassword(t *testing.T) {
 	assert.Equal(t, domain.RevokeReasonPasswordReset, *env.sessions.sessions[s.ID].RevokedReason)
 }
 
-func TestBR_CORE_ORG_014_UpdateRevokesSessionsOnIdentifierChange(t *testing.T) {
+func TestBR_CORE_ORG_006_UpdateRevokesSessionsOnIdentifierChange(t *testing.T) {
 	t.Parallel()
 	env := newUserTestEnv()
 
@@ -634,6 +676,9 @@ func TestListAndLookup_BatchRolesAndMinimalFields(t *testing.T) {
 	assert.Equal(t, int64(0), lTotal)
 	assert.Empty(t, lookup)
 
-	// Unused error check helper
-	_ = errors.New
+	// Lookup searches name only, never username
+	lookupByUser, uTotal, err := env.listUC.Lookup(context.Background(), env.companyID, "staffa", domain.ListParams{Page: 1, PerPage: 10})
+	require.NoError(t, err)
+	assert.Zero(t, uTotal)
+	assert.Empty(t, lookupByUser)
 }

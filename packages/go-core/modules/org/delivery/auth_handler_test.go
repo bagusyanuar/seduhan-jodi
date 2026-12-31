@@ -26,6 +26,7 @@ import (
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/pkg/password"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/audit"
 	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/config"
+	"github.com/bagusyanuar/seduhan-jodi/packages/go-core/platform/middleware"
 )
 
 type testTx struct{ mu sync.Mutex }
@@ -222,6 +223,7 @@ func setupAuthTestApp(t *testing.T) (*fiber.App, string, string) {
 		Audit:         testAudit{},
 		Tokens:        jwtMgr,
 		Invalidator:   domain.NoopAccessInvalidator{},
+		Guard:         middleware.NewGuard(jwtMgr, nil),
 		Limiter:       limiter.NewMemoryRateLimiter(),
 		Users:         &testUserRepo{users: map[string]domain.User{user.ID: user}},
 		Identities:    testIdentityRepo{idn: domain.NewPasswordIdentity(companyID, user.ID, hash, now)},
@@ -418,6 +420,7 @@ func TestAuthHTTP_LogoutClearsCookieOnStoreError(t *testing.T) {
 		Audit:       testAudit{},
 		Tokens:      jwtMgr,
 		Invalidator: domain.NoopAccessInvalidator{},
+		Guard:       middleware.NewGuard(jwtMgr, nil),
 		Sessions:    &failingSessionRepo{},
 	}))
 

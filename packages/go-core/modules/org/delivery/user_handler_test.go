@@ -349,11 +349,13 @@ func TestUserHTTP_CRUDLifecycleAndPermissions(t *testing.T) {
 		UserRoles:     userRoles,
 	}))
 
+	testCfg := fiber.TestConfig{Timeout: 10 * time.Second}
+
 	loginAs := func(username string) string {
 		b, _ := json.Marshal(map[string]string{"identifier": username, "password": "Strong#123"})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(b))
 		req.Header.Set("Content-Type", "application/json")
-		resp, reqErr := app.Test(req)
+		resp, reqErr := app.Test(req, testCfg)
 		require.NoError(t, reqErr)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 		var env struct {
@@ -369,13 +371,13 @@ func TestUserHTTP_CRUDLifecycleAndPermissions(t *testing.T) {
 	// Staff without org.user.view gets 403 on GET /users, but 200 on GET /users/lookup
 	reqDenied := httptest.NewRequest(http.MethodGet, "/api/v1/users", nil)
 	reqDenied.Header.Set("Authorization", "Bearer "+staffToken)
-	respDenied, err := app.Test(reqDenied)
+	respDenied, err := app.Test(reqDenied, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, respDenied.StatusCode)
 
 	reqLookup := httptest.NewRequest(http.MethodGet, "/api/v1/users/lookup", nil)
 	reqLookup.Header.Set("Authorization", "Bearer "+staffToken)
-	respLookup, err := app.Test(reqLookup)
+	respLookup, err := app.Test(reqLookup, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, respLookup.StatusCode)
 	var rawLookup struct {
@@ -394,7 +396,7 @@ func TestUserHTTP_CRUDLifecycleAndPermissions(t *testing.T) {
 	reqCreate := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewReader(createBody))
 	reqCreate.Header.Set("Authorization", "Bearer "+adminToken)
 	reqCreate.Header.Set("Content-Type", "application/json")
-	respCreate, err := app.Test(reqCreate)
+	respCreate, err := app.Test(reqCreate, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusCreated, respCreate.StatusCode)
 
@@ -408,14 +410,14 @@ func TestUserHTTP_CRUDLifecycleAndPermissions(t *testing.T) {
 	// Admin cannot deactivate Owner -> 403 OWNER_ONLY
 	reqOwnerDeact := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+ownerUser.ID+"/deactivate", nil)
 	reqOwnerDeact.Header.Set("Authorization", "Bearer "+adminToken)
-	respOwnerDeact, err := app.Test(reqOwnerDeact)
+	respOwnerDeact, err := app.Test(reqOwnerDeact, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, respOwnerDeact.StatusCode)
 
 	// Admin deactivates Budi -> 200 and outbox event emitted
 	reqDeact := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+newUserID+"/deactivate", nil)
 	reqDeact.Header.Set("Authorization", "Bearer "+adminToken)
-	respDeact, err := app.Test(reqDeact)
+	respDeact, err := app.Test(reqDeact, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, respDeact.StatusCode)
 	require.Len(t, obx.events, 1)
@@ -424,21 +426,62 @@ func TestUserHTTP_CRUDLifecycleAndPermissions(t *testing.T) {
 	// Admin reactivates Budi -> 200
 	reqAct := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+newUserID+"/activate", nil)
 	reqAct.Header.Set("Authorization", "Bearer "+adminToken)
-	respAct, err := app.Test(reqAct)
+	respAct, err := app.Test(reqAct, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, respAct.StatusCode)
 
 	// Admin resets Budi's password -> 200 with temporary_password
 	reqReset := httptest.NewRequest(http.MethodPost, "/api/v1/users/"+newUserID+"/reset-password", nil)
 	reqReset.Header.Set("Authorization", "Bearer "+adminToken)
-	respReset, err := app.Test(reqReset)
+	respReset, err := app.Test(reqReset, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusOK, respReset.StatusCode)
 
 	// Invalid UUID on GET /users/not-a-uuid -> 404
 	reqBadID := httptest.NewRequest(http.MethodGet, "/api/v1/users/not-a-uuid", nil)
 	reqBadID.Header.Set("Authorization", "Bearer "+adminToken)
-	respBadID, err := app.Test(reqBadID)
+	respBadID, err := app.Test(reqBadID, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusNotFound, respBadID.StatusCode)
+
+	// BR-CORE-ORG-012: users are never deleted (no DELETE /users/:id route)
+	reqDelete := httptest.NewRequest(http.MethodDelete, "/api/v1/users/"+newUserID, nil)
+	reqDelete.Header.Set("Authorization", "Bearer "+adminToken)
+	respDelete, err := app.Test(reqDelete, testCfg)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusMethodNotAllowed, respDelete.StatusCode)
+
+	// BR-CORE-ORG-014: user with must_change_password=true is blocked with PASSWORD_CHANGE_REQUIRED on /users and /users/lookup
+	var resetEnv struct {
+		Data struct {
+			TemporaryPassword string `json:"temporary_password"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(respReset.Body).Decode(&resetEnv))
+	budiLoginBody, _ := json.Marshal(map[string]string{
+		"identifier": "budi.new",
+		"password":   resetEnv.Data.TemporaryPassword,
+	})
+	reqBudiLogin := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewReader(budiLoginBody))
+	reqBudiLogin.Header.Set("Content-Type", "application/json")
+	respBudiLogin, err := app.Test(reqBudiLogin, testCfg)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, respBudiLogin.StatusCode)
+	var budiLoginEnv struct {
+		Data delivery.LoginResultResponse `json:"data"`
+	}
+	require.NoError(t, json.NewDecoder(respBudiLogin.Body).Decode(&budiLoginEnv))
+
+	reqPending := httptest.NewRequest(http.MethodGet, "/api/v1/users/lookup", nil)
+	reqPending.Header.Set("Authorization", "Bearer "+budiLoginEnv.Data.AccessToken)
+	respPending, err := app.Test(reqPending, testCfg)
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusForbidden, respPending.StatusCode)
+	var pendingErr struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.NewDecoder(respPending.Body).Decode(&pendingErr))
+	assert.Equal(t, "PASSWORD_CHANGE_REQUIRED", pendingErr.Error.Code)
 }
