@@ -17,6 +17,8 @@ go run ./cmd/api              # HTTP API on HTTP_ADDR (default :8080)
 go run ./cmd/worker           # outbox relay + eventbus consumers
 ```
 
+From the repo root, `pnpm dev:warehouse-api` loads `apps/warehouse-api/.env` and runs `go run ./cmd/api` (needs `.env` and a running PostgreSQL; migrations stay a separate step).
+
 `scripts/worktree.sh add` copies `.env` into new worktrees. Quote values that contain `&`, `;`, `#`, or spaces, or `source` misreads them.
 
 Other migration subcommands:
