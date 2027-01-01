@@ -60,45 +60,35 @@ err := r.db.WithContext(ctx).
 ```
 
 ### 1.4 Database Indexing Conventions
-* Add explicit GORM index tags for all frequently filtered, sorted, or joined columns:
-```go
-type Order struct {
-    ID          string         `gorm:"type:uuid;primaryKey"`
-    OutletID    string         `gorm:"type:uuid;index:idx_outlet_status,priority:1;not null"`
-    Status      string         `gorm:"type:varchar(50);index:idx_outlet_status,priority:2;not null"`
-    CreatedAt   time.Time      `gorm:"index:idx_orders_created_at;not null"`
-    DeletedAt   gorm.DeletedAt `gorm:"index"`
-}
-```
-* **Composite Indexes**: Align column order (`priority:1`, `priority:2`) with query predicates (`WHERE outlet_id = ? AND status = ?`).
-* **Soft Delete Index**: Always ensure `deleted_at` is indexed if querying large historical tables.
+* Indexes are created in SQL migrations (`db-migration` skill), never through GORM index tags: there is no AutoMigrate, and `domain` entities carry no GORM tags.
+* Index every frequently filtered, sorted, or joined column.
+* **Composite indexes** lead with the scope column and follow the query predicates (`WHERE outlet_id = ? AND status = ?` needs `(outlet_id, status)`).
+* **Soft delete:** partial indexes (`WHERE deleted_at IS NULL`).
 
 ### 1.5 Safe Atomic Transactions
-* Always use `db.Transaction(...)` which handles automatic rollback on error or panic:
+* Usecases open transactions through `trx.Manager` (`pkg/trx`), which rolls back on error or panic and joins an already open transaction. Do not call `db.Transaction` from a module.
+* Pass `txCtx` to every call inside. Repositories pick the transaction up with `trx.GetDB(ctx, r.db)`.
 ```go
-err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-    if err := tx.Create(&order).Error; err != nil {
-        return err // Rollback
+err := deps.Tx.Execute(ctx, func(txCtx context.Context) error {
+    if err := deps.Roles.Create(txCtx, role); err != nil {
+        return err // rollback
     }
-    if err := tx.Model(&Inventory{}).Where("id = ?", itemID).Update("stock", gorm.Expr("stock - ?", qty)).Error; err != nil {
-        return err // Rollback
-    }
-    return nil // Commit
+    return deps.Roles.ReplacePermissions(txCtx, role.ID, codes)
 })
 ```
 
 ### 1.6 Mandatory Context & Cancellation
-* Every GORM call **must** chain `.WithContext(ctx)`.
+* Every GORM call **must** carry `ctx`: repositories start from `trx.GetDB(ctx, r.db)`, which applies it.
 * When an HTTP client drops connection or hits Fiber's timeout, the database query will immediately be cancelled in PostgreSQL instead of wasting server CPU/IO:
 ```go
-result := r.db.WithContext(ctx).Where("id = ?", id).First(&entity)
+result := trx.GetDB(ctx, r.db).Where("id = ?", id).First(&entity)
 ```
 
 ### 1.7 Batch Upsert (`clause.OnConflict`) Instead of Loop `UPDATE`s
 * Never execute `db.Model(...).Updates(...)` inside a `for` loop for multiple records (e.g., opname line items or order items).
 * Use `clause.OnConflict` to update all rows in **one** SQL round-trip:
 ```go
-if err := r.getDB(ctx).Clauses(clause.OnConflict{
+if err := trx.GetDB(ctx, r.db).Clauses(clause.OnConflict{
     Columns:   []clause.Column{{Name: "id"}},
     DoUpdates: clause.AssignmentColumns([]string{"physical_qty", "diff_qty", "notes", "updated_at"}),
 }).Create(&models).Error; err != nil {
@@ -229,7 +219,7 @@ if errors.Is(err, gorm.ErrRecordNotFound) {
     return nil, domain.ErrUserNotFound
 }
 if err != nil {
-    return nil, fmt.Errorf("%w: %w", domain.ErrInternal, err)
+    return nil, fmt.Errorf("user: get by id: %w", err)
 }
 ```
 
@@ -239,15 +229,15 @@ if err != nil {
 
 ### 4.3 Financial Precision (Never Float for Money)
 * **Never** use `float32` or `float64` for money, prices, discounts, taxes, or financial totals.
-* Always use `money.Money` from `<go-core>/pkg/money`. It guarantees integer subunit arithmetic (e.g. cents / Rupiah) and prevents rounding drift.
-* Store prices in database columns as `BIGINT NOT NULL DEFAULT 0` with a companion `VARCHAR(3) NOT NULL DEFAULT 'IDR'`.
+* Always use `money.Money` from `<go-core>/pkg/money`. It guarantees integer rupiah arithmetic and prevents rounding drift.
+* Store money in `BIGINT NOT NULL DEFAULT 0` columns. The currency is always IDR, so there is no currency column (`money-precision.md`).
 
 ---
 
 ## 5. Review Checklist (Quick Audit)
 
 Before finishing code or submitting a PR, verify:
-- [ ] Are all GORM calls chained with `.WithContext(ctx)`?
+- [ ] Do all repository queries start from `trx.GetDB(ctx, r.db)`, and do transactions go through `trx.Manager`?
 - [ ] Are all loops free from database queries (no N+1)?
 - [ ] Are slices and maps initialized with `make(..., 0, capacity)`?
 - [ ] Are all database foreign keys or filtered columns indexed properly?

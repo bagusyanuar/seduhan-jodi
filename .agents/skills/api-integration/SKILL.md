@@ -91,4 +91,4 @@ $effect(() => {
 - [ ] Table wired for server-side sort/pagination; search debounced
 - [ ] Other consumers checked after signature changes; mock updated
 - [ ] No `$effect` reads the state it writes outside `untrack`
-- [ ] `check`, `lint`, and server-project tests pass for `@seduhan/cafe`
+- [ ] `check`, `lint`, and server-project tests pass for the app you changed (`@seduhan/<app>`)

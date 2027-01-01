@@ -114,7 +114,7 @@ export function mapMenuItemInputToDto(input: MenuItemInput): MenuItemRequestDto 
 ```
 
 ### 5. Repository impl (`infrastructure/<feature>.repository.impl.ts`)
-Call → validate with the generated schema → map, inside `safeApiCall`. Details in `api-integration`.
+Call → validate with the feature's Zod response schema → map, inside `safeApiCall`. Details in `api-integration`.
 
 ### 6. Mock (`infrastructure/<feature>.repository.mock.ts`)
 Same behavioral contract as the real one (fails where it fails, filters/sorts/paginates the same way), with `delay()` so loading states show.
@@ -189,11 +189,13 @@ export function useMenuItemMutations() {
 
 ## Verify
 ```sh
-pnpm --filter @seduhan/cafe run check
-pnpm --filter @seduhan/cafe exec vitest run --project server
+# <app> is warehouse or cafe; apps/cafe has no source code yet
+pnpm --filter @seduhan/<app> run check
+pnpm --filter @seduhan/<app> exec vitest run --project server
+pnpm turbo run contract
 ```
 
-- [ ] Repository methods return `Result`; responses pass through `parseApiResponse*` with generated schemas
+- [ ] Repository methods return `Result`; responses pass through `parseApiResponse*` with the feature's Zod schemas
 - [ ] Mapper covers both directions, has a spec, keeps money/quantities precise
 - [ ] Use-case spec against a fake repository (success and error)
 - [ ] Mock fails where the real one fails; `MOCK_FLAGS` entry added
