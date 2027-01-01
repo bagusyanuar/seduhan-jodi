@@ -109,7 +109,7 @@ Pemanggil memasang `aria-describedby` di kontrol (atau di `fieldset`) dengan `jo
 
 | Props | Catatan |
 |---|---|
-| `value` (bindable, `string`), `rows?: number` (default 3), `maxlength?: number`, `showCount?: boolean`, `invalid?`, `id`, `name`, `placeholder`, `disabled`, `readonly`, `required` | Tampilan border, radius, padding, hover, invalid, dan disabled sama dengan `TextField`; focus ring `FOCUS_RING` di `<textarea>` sendiri (tidak ada wrapper). `resize-y`, tinggi minimum dari `rows`. Membaca id, `aria-describedby`, `aria-invalid`, `aria-required` dari `FormField` seperti `TextField`. `showCount` bersama `maxlength` menampilkan "12/200" rata kanan di bawah field (`text-ink-muted text-sm tabular-nums`, `aria-hidden="true"`); batasnya ditegakkan `maxlength` native, jadi penghitung tidak diumumkan setiap ketikan |
+| `value` (bindable, `string`), `rows?: number` (default 3), `maxlength?: number`, `showCount?: boolean`, `invalid?`, `id`, `name`, `placeholder`, `disabled`, `readonly`, `required` | Tampilan border, radius, padding, hover, invalid, dan disabled sama dengan `TextField`; focus ring `CONTROL_FIELD_FOCUS_RING` dan invalid `CONTROL_FIELD_INVALID` di `<textarea>` sendiri (tidak ada wrapper). `resize-y`, tinggi minimum dari `rows`. Membaca id, `aria-describedby`, `aria-invalid`, `aria-required` dari `FormField` seperti `TextField`. `showCount` bersama `maxlength` menampilkan "12/200" rata kanan di bawah field (`text-ink-muted text-sm tabular-nums`, `aria-hidden="true"`); batasnya ditegakkan `maxlength` native, jadi penghitung tidak diumumkan setiap ketikan |
 
 ### 4.5 `Switch`
 

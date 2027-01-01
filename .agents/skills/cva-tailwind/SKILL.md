@@ -26,7 +26,7 @@ Add `export * from './components/<name>'` to `src/index.ts`.
 
 ## Rules
 - Merge classes with `cn()` from `src/utils`, the caller's `class` last: `cn(buttonVariants({ variant, size }), className)`. A new spacing token is also added to `SPACING_TOKENS` in `cn.ts`, or overrides silently lose.
-- Focus and disabled looks come from `FOCUS_RING`, `INSET_FOCUS_RING`, `FIELD_FOCUS_RING`, and `DISABLED_STATE` in `src/utils/interactive.ts`. Never write a ring by hand.
+- Focus, invalid, and disabled looks come from `FOCUS_RING`, `INSET_FOCUS_RING`, `FIELD_FOCUS_RING`, `FIELD_INVALID`, `CONTROL_FIELD_FOCUS_RING`, `CONTROL_FIELD_INVALID`, and `DISABLED_STATE` in `src/utils/interactive.ts`. Never write a ring by hand.
 - Color roles only (`bg-brand-solid`, `text-ink`), never a palette class (`bg-slate-900`) or a hex value. Text on a fill uses its `-fg` role.
 - Density tokens for padding and gaps (`px-control-x`, `p-compact`, `gap-tight`).
 - Set `defaultVariants` to the quiet look when a default makes sense: `Button` defaults to `secondary`, so `primary` is a choice. When the caller must decide, make the prop required instead (`Typography` `variant`).

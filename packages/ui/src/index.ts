@@ -1,4 +1,13 @@
-export { cn, DISABLED_STATE, FIELD_FOCUS_RING, FOCUS_RING, INSET_FOCUS_RING } from './utils';
+export {
+	cn,
+	CONTROL_FIELD_FOCUS_RING,
+	CONTROL_FIELD_INVALID,
+	DISABLED_STATE,
+	FIELD_FOCUS_RING,
+	FIELD_INVALID,
+	FOCUS_RING,
+	INSET_FOCUS_RING
+} from './utils';
 export { caretAfterDigits, countDigitsBefore } from './utils/number-input';
 export {
 	THEME_STORAGE_KEY,
