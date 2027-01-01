@@ -266,7 +266,7 @@ Radius dan shadow memakai skala bawaan Tailwind v4 (`rounded-md` kontrol, `round
 
 - `<html data-theme="light|dark">`. Preferensi user (`light`, `dark`, `system`) disimpan di `localStorage` kunci `seduhan.theme`; `system` mengikuti `prefers-color-scheme`.
 - `data-brand` bukan preferensi user: setiap aplikasi menulisnya statis di `<html>` pada `app.html` (`apps/warehouse`: `data-brand="warehouse"`, walau sudah brand default).
-- Script kecil inline di `app.html` menetapkan atribut `data-theme` sebelum render pertama (tanpa kedip). `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
+- Script kecil inline di `app.html` menetapkan atribut `data-theme` sebelum render pertama (tanpa kedip), sekaligus mewarnai splash screen awal `#splash` dengan token canvas terang/gelap sebelum CSS aplikasi termuat. `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
 
 ### 5.6 Seed brand dan ramp
 
@@ -802,20 +802,24 @@ apps/warehouse/
   vitest.config.ts        # project server, client, contract
   playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
   .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1
+  static/
+    logo.svg              # logo sementara kotak "W" #155e75 (WF-Q1)
   src/
-    app.html              # script tema inline (bagian 5.5)
+    app.html              # script tema inline (bagian 5.5), splash screen awal (#splash), dan favicon
     app.css               # @import '@seduhan/ui/theme.css'; @source '../../../packages/ui/src'
-    lib/shared/infrastructure/
-      di/mock-config.ts   # MOCK_FLAGS
-      api.ts              # apiClient + session (bagian 7.4)
-      session-handlers.ts # onSessionEnded, onPasswordChangeRequired, retrySession, signOutAndRedirect (bagian 7.4)
-      nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
-      query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
-      brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
-    lib/shared/presentation/
-      AppBrand.svelte     # logo sementara "W" dan nama aplikasi (sidebar, halaman login)
-    lib/shared/forms/
-      apply-server-errors.ts # applyServerErrors (bagian 7.1)
+    lib/shared/
+      splash.ts           # setSplashStatus, removeSplash
+      infrastructure/
+        di/mock-config.ts   # MOCK_FLAGS
+        api.ts              # apiClient + session (bagian 7.4)
+        session-handlers.ts # onSessionEnded, onPasswordChangeRequired, retrySession, signOutAndRedirect (bagian 7.4)
+        nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
+        query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
+        brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
+      presentation/
+        AppBrand.svelte     # logo (static/logo.svg) dan nama aplikasi (sidebar, halaman login)
+      forms/
+        apply-server-errors.ts # applyServerErrors (bagian 7.1)
     features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
     features/user/        # #91: fitur contoh
     routes/

@@ -1,11 +1,28 @@
 import { expect, test } from '@playwright/test';
 
-test('the splash screen is removed after the first page is ready and stays gone on navigation', async ({
+test('the splash screen shows session check status then disappears and stays gone on navigation', async ({
 	page
 }) => {
+	await page.addInitScript(() => {
+		const seen: string[] = [];
+		(window as unknown as { __splashStatuses: string[] }).__splashStatuses = seen;
+		const observer = new MutationObserver(() => {
+			const status = document.querySelector('#splash [data-status]')?.textContent?.trim();
+			if (status && seen[seen.length - 1] !== status) {
+				seen.push(status);
+			}
+		});
+		observer.observe(document, { childList: true, subtree: true, characterData: true });
+	});
+
 	await page.goto('/');
 	await expect(page).toHaveURL('/login?redirectTo=%2F');
 	await expect(page.locator('#splash')).toHaveCount(0);
+
+	const statuses = await page.evaluate(
+		() => (window as unknown as { __splashStatuses: string[] }).__splashStatuses
+	);
+	expect(statuses).toContain('Memeriksa akun...');
 
 	await page.getByRole('button', { name: 'Masuk (mock)' }).click();
 	await expect(page).toHaveURL('/');
@@ -33,20 +50,32 @@ test('the splash screen shows slow-connection hint and reload button when app sc
 	await expect(splash.getByRole('button', { name: 'Muat ulang' })).toBeVisible();
 });
 
+test('the splash screen shows slow-connection hint and reload button after 15 seconds', async ({
+	page
+}) => {
+	await page.clock.install();
+	await page.route('**/_app/**/*.js', () => {
+		// Keep app scripts pending so the app never finishes loading.
+	});
+	await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+	const splash = page.locator('#splash');
+	await expect(splash).toBeVisible();
+	await expect(splash.getByText('Koneksi lambat')).toBeHidden();
+
+	await page.clock.runFor(15_000);
+	await expect(splash.getByText('Koneksi lambat')).toBeVisible();
+	await expect(splash.getByRole('button', { name: 'Muat ulang' })).toBeVisible();
+});
+
 test('the splash screen adapts to dark theme', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
 	await page.route('**/_app/**', (route) => route.abort());
-
-	await page.addInitScript(() => localStorage.setItem('seduhan.theme', 'light'));
 	await page.goto('/');
-	const lightBg = await page
-		.locator('#splash')
-		.evaluate((el) => getComputedStyle(el).backgroundColor);
 
-	await page.addInitScript(() => localStorage.setItem('seduhan.theme', 'dark'));
-	await page.goto('/');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	const darkBg = await page
 		.locator('#splash')
 		.evaluate((el) => getComputedStyle(el).backgroundColor);
-
-	expect(darkBg).not.toBe(lightBg);
+	expect(darkBg).toBe('oklch(0.145 0.008 286)');
 });
