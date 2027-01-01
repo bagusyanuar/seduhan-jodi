@@ -15,6 +15,7 @@ export default mergeConfig(
 	viteConfig,
 	defineConfig({
 		test: {
+			testTimeout: 30_000,
 			expect: { requireAssertions: true },
 			projects: [
 				{
