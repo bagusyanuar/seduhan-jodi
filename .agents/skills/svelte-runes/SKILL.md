@@ -1,15 +1,12 @@
 ---
 name: svelte-runes
-description: Svelte 5 patterns for this repo — runes for reactivity, `$props()` for props, event props instead of `on:`, snippets instead of slots, and the two traps that cost the most time: `$effect` must be created at init (`effect_orphan`) and Svelte libraries must be excluded from Vite pre-bundling. Use when writing or editing any .svelte or .svelte.ts file, a component, a state class, a store, or a hook.
+description: >-
+  Svelte 5 patterns for this repo — runes for reactivity, `$props()` for props, event props instead of `on:`, snippets instead of slots, and the two traps that cost the most time: `$effect` must be created at init (`effect_orphan`) and Svelte libraries must be excluded from Vite pre-bundling. Use when writing or editing any .svelte or .svelte.ts file, a component, a state class, a store, or a hook.
 ---
-
-> Ported from the previous flex-fe project. Examples that name its files (`AreaPage`, `LoginForm`, `master-area`, the login page) illustrate the principle; those files do not exist in this repo. UI primitives come from `packages/ui` (`@seduhan/ui`).
 
 # Svelte 5 Runes
 
-This project is Svelte 5 with runes **forced on** — `vite.config.ts` sets `compilerOptions.runes: true` for everything outside `node_modules`. Svelte 4 syntax does not merely lint badly here; it does not compile.
-
-The repo is currently clean: zero `export let`, zero `on:click`, zero `<slot>`, zero `$:`, zero `svelte/store`. Keep it there.
+The bans are in `svelte-best-practices.md`; this skill holds the patterns and the reasons. Svelte 4 syntax may still compile in a component that uses no rune, so a passing build does not prove a file is clean.
 
 ## The Swap Table
 
@@ -28,18 +25,19 @@ The repo is currently clean: zero `export let`, zero `on:click`, zero `<slot>`, 
 Type the props object, destructure it, and keep the type exported when other files need it.
 
 ```svelte
-<script lang="ts">
+<script module lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	export type CardProps = HTMLAttributes<HTMLElement> & {
-		variant?: CardVariant;
-		/** Spacing rhythm inherited by every section below. */
-		padding?: CardPadding;
+	export type CardProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
+		header?: Snippet;
+		interactive?: boolean;
 		children?: Snippet;
 	};
+</script>
 
-	let { class: className, variant, padding = 'default', children, ...rest }: CardProps = $props();
+<script lang="ts">
+	let { header, interactive = false, class: className, children, ...rest }: CardProps = $props();
 </script>
 
 <div class={classes} {...rest}>
@@ -59,8 +57,8 @@ Points that matter:
 Reach for `$derived` first. `$effect` is for side effects that leave the component — DOM measurement, a third-party library, `localStorage`.
 
 ```ts
-const isInteractive = $derived(interactive ?? Boolean(href));
-const classes = $derived(cn(cardVariants({ variant, padding }), className));
+const classes = $derived(cn(buttonVariants({ variant, size }), className));
+const inactive = $derived(Boolean(disabled) || isLoading);
 ```
 
 Computing a value inside `$effect` and assigning it to `$state` is the common mistake: it runs a frame late, and it re-runs on its own writes.
@@ -71,38 +69,24 @@ Use `$derived.by(() => { … })` when the computation needs statements rather th
 
 An effect that reads a `$state` value and also writes to it (directly, or through a value that feeds back into its own dependencies) re-runs every time that write changes something it tracks. If the write keeps producing a different value forever, that's an infinite loop — the classic case is two effects each syncing into the other's dependency.
 
-Three patterns keep this safe, all in real components here:
+Three patterns keep this safe:
 
 **1. Guard the write so the condition goes false once applied.** The write moves state to exactly the place the `if` no longer holds, so the effect fires once more, sees nothing to do, and stops:
 
 ```ts
-// data-table.features.svelte.ts — clamp pageIndex after the row count shrinks
+// create-data-table.svelte.ts: clamp the page after the row count shrinks
 $effect(() => {
-	const pageCount = table.getPageCount();
-	const pageIndex = table.atoms.pagination?.get()?.pageIndex ?? 0;
-
-	if (pageCount > 0 && pageIndex > pageCount - 1) {
-		table.setPageIndex(pageCount - 1);
-	}
+	const pageIndex = table.atoms.pagination.get().pageIndex;
+	const total = getKnownPageCount(table);
+	if (total !== undefined && pageIndex > total - 1) table.setPageIndex(total - 1);
 });
 ```
 
-After `setPageIndex` runs, `pageIndex > pageCount - 1` is false, so the next pass is a no-op. An unconditional write here — clamping every run regardless of whether it's already in range — would still terminate in this case, but write the same pattern without the `if` for a value that never stabilizes and it won't.
-
-Same shape in `Popover.svelte`:
-
-```ts
-$effect(() => {
-	if (disabled && open) popover.set(false);
-});
-```
-
-`popover.set(false)` makes `open` false, so `disabled && open` cannot be true on the next run.
+After `setPageIndex` runs the condition is false, so the next pass does nothing.
 
 **2. Write to something that isn't reactive state.** A DOM property, a ref, an imperative call to a non-Svelte library — none of these are tracked dependencies, so writing them cannot re-trigger the effect that wrote them:
 
 ```ts
-// Checkbox.svelte
 $effect(() => {
 	if (inputRef) inputRef.indeterminate = indeterminate;
 });
@@ -110,7 +94,7 @@ $effect(() => {
 
 **3. Don't sync two `$state` values both ways with a pair of effects.** If you're reaching for a second effect to write back into the first effect's dependency, model it as one `$derived` instead — one value is the source of truth, the other is computed from it, not kept "in sync" by mutual watching.
 
-When an effect must write a value using something it also needs to _read_ but should not depend on, pull that read out with `untrack` so it isn't a tracked dependency at all — see `LoginForm.svelte`'s `untrack` use in [superforms](../superforms/SKILL.md) for the shape. That's a different reason (avoiding an unrelated re-fire) but the same tool applies whenever a read inside an effect must not count toward its own re-run.
+When an effect must write a value using something it also needs to _read_ but should not depend on, pull that read out with `untrack` so it isn't a tracked dependency at all (see the `api-integration` skill, section 7).
 
 ## `$effect` Is Init-Time Only
 
@@ -127,7 +111,7 @@ That makes any helper that creates an effect an _init-time helper_. It must be c
 ```svelte
 <script lang="ts">
 	// correct: constructed at init, in the component that owns the table
-	const table = createDataTable<MasterArea>({
+	const table = createDataTable<Supplier>({
 		columns,
 		get data() {
 			return query.data ?? [];
@@ -136,73 +120,60 @@ That makes any helper that creates an effect an _init-time helper_. It must be c
 </script>
 ```
 
-Note the getter in the options object. Passing `data: query.data` would snapshot the value once; `get data()` keeps it reactive across the boundary. The same pattern applies to context:
-
-```ts
-setCardContext({
-	get padding() {
-		return padding;
-	}
-});
-```
+Note the getter in the options object. `data: query.data` would snapshot the value once; `get data()` keeps it reactive. The same applies to values passed through context.
 
 ## Runes Outside Components
 
 Runes compile only in `.svelte` files and `.ts` files whose name ends in `.svelte.ts`. In a plain `.ts` file the rune is left as an undefined identifier — no error at build, a crash at runtime.
 
-- The moment a shared module needs a rune, rename it to `<name>.svelte.ts` and update its imports. The import specifier drops the `.ts`: `./auth.store.svelte.ts` is imported as `./auth.store.svelte`.
+- The moment a shared module needs a rune, rename it to `<name>.svelte.ts` and update its imports. The import specifier drops the `.ts`: `./session.store.svelte.ts` is imported as `./session.store.svelte`.
 - Keep pure logic in a plain `.ts` so it stays testable in the fast node project. Only the rune-bearing part needs the suffix.
 
-Real examples: `auth.store.svelte.ts`, `popover.state.svelte.ts`, `data-table.features.svelte.ts`. Counter-example: `master-area.query-keys.ts` is plain `.ts` — a key factory has no reactivity.
+Real examples: `session.store.svelte.ts` in `packages/web-core`, `create-data-table.svelte.ts` in `packages/ui`. Counter-example: `data-table.pagination.ts` is plain `.ts`, because page-range math has no reactivity.
 
 ## State Classes
 
-Shared state is a class with `$state` fields, exported alongside a singleton so tests can construct it with fakes.
+Shared state is a class with `$state` fields and a factory that takes its dependencies, so tests can construct it with fakes. The one shared instance is created where the app wires its dependencies (`createSessionStore` in `packages/web-core`, called in `apps/warehouse/src/lib/shared/infrastructure/api.ts`).
 
 ```ts
-export class AuthStore {
-	#user = $state<AuthUser | null>(null);
+// Shape of SessionStore in packages/web-core/src/session
+export class SessionStore {
 	#status = $state<SessionStatus>('unknown');
+	#profile = $state<SessionProfile | null>(null);
 
-	get user(): AuthUser | null {
-		return this.#user;
+	get status(): SessionStatus {
+		return this.#status;
 	}
-	get isAuthenticated(): boolean {
-		return this.#status === 'authenticated';
+	get profile(): SessionProfile | null {
+		return this.#profile;
 	}
 }
 ```
 
 Private fields plus getters, not public mutable state — a consumer that can assign into the store makes every write site a candidate when the value goes wrong.
 
-**Exception: a `use-<name>.svelte.ts` hook instance, not a shared singleton.** `AuthStore`/`ThemeStore` are app-wide singletons — anything could write to them from anywhere, so a setter is a real liability. A page-scoped hook (`use-area-page.svelte.ts`, see the `feature-architecture` skill) is different: it lives for exactly one component instance, and its only possible write sites are the two or three `bind:` expressions right next to where it's constructed. When the template needs `bind:value={page.search}` or `bind:open={page.isModalOpen}`, expose that one field as a `get`/`set` accessor pair — it's the only way a plain function-returned object satisfies Svelte's two-way binding. Every other field the hook returns (`areaToEdit`, `isDeleting`, …) stays a read-only getter; only fields the template actually binds to get a setter.
+**Exception: a `use-<name>.svelte.ts` hook instance, not a shared singleton.** The app's `SessionStore` instance is shared app-wide — anything could write to it from anywhere, so a setter is a real liability. A page-scoped hook (`use-supplier-page.svelte.ts`, see the `feature-architecture` skill) is different: it lives for exactly one component instance, and its only possible write sites are the two or three `bind:` expressions right next to where it's constructed. When the template needs `bind:value={page.search}` or `bind:open={page.isModalOpen}`, expose that one field as a `get`/`set` accessor pair — it's the only way a plain function-returned object satisfies Svelte's two-way binding. Every other field the hook returns (`itemToEdit`, `isDeleting`, …) stays a read-only getter; only fields the template actually binds to get a setter.
 
 Session-shaped state needs a tri-state (`'unknown' | 'authenticated' | 'anonymous'`), never a boolean. A boolean cannot distinguish "not logged in" from "not checked yet", and guards fire on the wrong one.
 
-Anything resolved once per app load should be single-flight:
-
-```ts
-ensureSession(): Promise<void> {
-  this.#hydration ??= this.#hydrate();
-  return this.#hydration;
-}
-```
+Anything resolved once per app load is single-flight: keep the running promise in a field and return it to every caller (`SessionStore` in `packages/web-core`).
 
 ## Lifecycle
 
 Prefer `$effect` over `onMount` / `onDestroy`. Reach for them only when a third-party library genuinely requires a mount hook. An `$effect` returns its own cleanup:
 
 ```ts
-// AlertDialog.svelte — focus the right button once the dialog opens
+// AppShell.svelte: close the mobile sheet when the viewport becomes wide
 $effect(() => {
-	if (!open) return;
-	const wanted = initialFocus === 'confirm' ? confirmRef : cancelRef;
-	const frame = requestAnimationFrame(() => (wanted ?? confirmRef)?.focus());
-	return () => cancelAnimationFrame(frame);
+	const mediaQuery = window.matchMedia('(min-width: 64rem)');
+	const sync = () => {
+		if (mediaQuery.matches) sheetOpen = false;
+	};
+	sync();
+	mediaQuery.addEventListener('change', sync);
+	return () => mediaQuery.removeEventListener('change', sync);
 });
 ```
-
-The early `return` when `open` is false is deliberate: an effect that bails before scheduling anything has nothing to clean up.
 
 ## Svelte Libraries And Vite Pre-Bundling
 
@@ -210,9 +181,11 @@ Every dependency that ships Svelte components or calls runes **must** be listed 
 
 ```ts
 optimizeDeps: {
-	exclude: ['@tanstack/svelte-table', '@tanstack/svelte-query'];
+	exclude: ['@seduhan/ui', 'bits-ui', '@tanstack/svelte-table' /* ... */]
 }
 ```
+
+The full list is in `apps/warehouse/vite.config.ts`. Include the Svelte dependencies of a listed library too (`@tanstack/svelte-store` for `@tanstack/svelte-table`).
 
 A pre-bundled dependency resolves its own copy of the Svelte runtime. Effects it creates then register against a different `active_effect` than the app's component tree. Where that throws, you get `effect_orphan` from inside the library. Where it does not throw, reactivity silently never propagates — the far worse failure, because it looks like a logic bug in your own code.
 

@@ -35,7 +35,7 @@ Distilled from the skills `svelte-runes`, `feature-architecture`, `api-integrati
 - Apps import table pieces only from `@seduhan/ui`, never `@tanstack/svelte-table` or `@tanstack/table-core`; no v8 API.
 - No hand-built table: `DataTable` and its parts, or the static table primitives; no raw `<table>` with ad-hoc classes.
 - Parent owns all table state; `data` and state slices passed as getters; `autoResetAll` stays `false`; one app-wide feature set.
-- Columns via `createDataTableColumnHelper` and `columnHelper.columns([...])`, layout in `meta`; loading and empty through `loading`/`skeletonRows` and `emptyMessage`/`empty`.
+- Columns via `createDataTableColumnHelper` and `columnHelper.columns([...])`, layout in `meta`; refetch cue through `isFetching`, empty text through `labels.empty`, first load through the page's `Skeleton`.
 
 ## Forms (`superforms`)
 - Form built in `use-<name>-form.svelte.ts`, `SPA: true`, `defaults` and `validators` from the same schema (`domain/<feature>.schema.ts`, `satisfies`).

@@ -175,7 +175,7 @@ export function useMenuItemMutations() {
 - Call the hook during component or hook init (it uses context), never inside an event handler.
 - Never set `retry` on a mutation (TanStack's default is 0): a retried POST can create twice. Safe repeats need an idempotency key designed in the spec.
 - Invalidate the `lists()` prefix (and the `detail` key when the feature has one); do not hand-edit cached lists unless a design calls for optimistic updates.
-- Forms call `mutateAsync` from `onUpdate` (`superforms` skill). Buttons outside a form (delete, toggle status) call `mutate` and read `isPending` and `error` from the mutation (`interaction-states` skill).
+- Forms call `mutateAsync` from `onUpdate` (`superforms` skill). Buttons outside a form (toggle status) call `mutate` and read `isPending` and `error` from the mutation. Inside `ConfirmDialog` (delete), return `mutateAsync` from `onConfirm` so the dialog can wait for it (`interaction-states` skill).
 
 ### 11. Route
 `src/routes/(app)/<path>/+page.svelte` only renders the feature page via the `$features` alias. The `(app)` group's `+layout.ts` already guards authentication. Add the nav entry with its required permission.
@@ -183,7 +183,7 @@ export function useMenuItemMutations() {
 ## Never Create
 - Server-only SvelteKit files (`+page.server.ts`, `hooks.server.ts`, form actions).
 - Fetching in `+page.ts` / `+layout.ts`.
-- Hand-written DTOs or response schemas for endpoints in the spec.
+- Generated TypeScript DTOs or API clients; DTOs and response schemas are hand-written and checked against the spec (ADR-0015).
 - `useMock` flags outside `MOCK_FLAGS`.
 - Secrets in `VITE_*`.
 

@@ -52,7 +52,7 @@ Scoped by path: `docs` (`docs/**`), `api-contract` (`api-spec/**`), `offline-syn
 
 ## Skills (`.agents/skills/`)
 
-Docs: `new-adr`, `new-prd`, `new-user-story`. Cross-stack: `feature-breakdown`, `publish-issues`, `add-endpoint`, `conventional-commit`, `pull-request`, `pr-review`, `parallel-worktree`. Go: `go-module-generator`, `db-migration`, `rbac-lookup`, `go-test-generator`, `go-best-practices`, `go-security-audit`, `observability-health`. Web: `feature-architecture`, `api-integration`, `superforms`, `tanstack-svelte`, `svelte-runes`, `cva-tailwind`. UI/UX: `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`. Flutter: `flutter-scaffold-feature`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-feature-testing`, `flutter-build-check`, `bento-grid-ui`.
+Docs: `new-adr`, `new-prd`, `new-user-story`. Cross-stack: `feature-breakdown`, `publish-issues`, `add-endpoint`, `conventional-commit`, `pull-request`, `pr-review`, `parallel-worktree`. Go: `go-module-generator`, `db-migration`, `rbac-lookup`, `go-test-generator`, `go-best-practices`, `go-security-audit`, `observability-health`. Web: `feature-architecture`, `api-integration`, `superforms`, `tanstack-svelte`, `svelte-runes`, `cva-tailwind`. UI/UX: `interaction-states`, `ui-slicing`, `ux-audit`. Flutter: `flutter-scaffold-feature`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-feature-testing`, `flutter-build-check`, `bento-grid-ui`.
 
 Planned: `go-pkg-utils`, hardware printing, `fnb-pricing`, F&B vocabulary rule, brand style.
 
