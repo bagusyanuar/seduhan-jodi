@@ -4,7 +4,21 @@ Thin backend app for the Yuli warehouse system ([ADR-0010](../../docs/architectu
 
 ## Running Locally
 
-Start PostgreSQL yourself (never run Docker via an agent). Configuration comes only from environment variables; `.env.example` lists all of them with their defaults. From `apps/warehouse-api`:
+Start PostgreSQL yourself (never run Docker via an agent). Configuration comes only from environment variables; `.env.example` lists all of them with their defaults.
+
+The root `Makefile` is the short way, run from the repo root (`APP` defaults to `warehouse`):
+
+```bash
+make tools     # once, installs air (needs $(go env GOPATH)/bin on PATH)
+make init      # once, creates .env and the JWT key if missing; then edit DATABASE_URL
+make migrate
+make setup     # initial company, location, and owner
+make dev       # API with hot reload (.air.toml); also rebuilds on go-core edits
+```
+
+`make` alone lists the other targets. `make dev` loads `.env` itself; restart it after editing `.env`.
+
+Without `make`, from `apps/warehouse-api`:
 
 ```bash
 cp .env.example .env          # once; .env is gitignored, edit DATABASE_URL if needed

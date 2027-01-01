@@ -1,0 +1,17 @@
+# Hot reload for cmd/api. Start it with `make dev` from the repo root.
+root = "."
+tmp_dir = "tmp"
+env_files = [".env"]
+
+[build]
+cmd = "go build -o ./tmp/api ./cmd/api"
+entrypoint = ["./tmp/api"]
+include_ext = ["go"]
+# Most of the code lives in go-core, outside this app folder.
+include_dir = [".", "../../packages/go-core"]
+exclude_dir = ["tmp"]
+exclude_regex = ["_test\\.go"]
+# Let the server shut down cleanly; kill_delay stays above SHUTDOWN_TIMEOUT (15s).
+send_interrupt = true
+kill_delay = "20s"
+stop_on_error = true

@@ -39,6 +39,7 @@ api-spec/.bundled/
 # Go
 bin/
 coverage.out
+apps/*-api/tmp/
 
 # Flutter / Dart
 .dart_tool/
