@@ -66,5 +66,10 @@
 		"options": { "allowNegative": false, "maxFractionDigits": 4 },
 		"expected": { "ok": true, "value": "" },
 		"display": ""
+	},
+	{
+		"input": "1000\t2000",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": false, "reason": "invalid" }
 	}
 ]

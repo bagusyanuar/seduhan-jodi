@@ -74,5 +74,10 @@
 		"options": { "allowNegative": true },
 		"expected": { "ok": true, "value": null },
 		"display": ""
+	},
+	{
+		"input": "1000\t2000",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "invalid" }
 	}
 ]

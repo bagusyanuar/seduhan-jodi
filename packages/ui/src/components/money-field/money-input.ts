@@ -1,8 +1,7 @@
 export type MoneyRejectReason = 'fraction' | 'invalid' | 'tooLarge' | 'negative';
 
 export type MoneyParseResult =
-	| { ok: true; value: number | null }
-	| { ok: false; reason: MoneyRejectReason };
+	{ ok: true; value: number | null } | { ok: false; reason: MoneyRejectReason };
 
 export const MONEY_MAX_DIGITS = 15;
 
@@ -26,7 +25,7 @@ export function parseMoneyInput(
 	text: string,
 	options: { allowNegative: boolean }
 ): MoneyParseResult {
-	let cleaned = text.replace(/[\s\u00A0]+/g, '');
+	let cleaned = text.trim().replace(/[ \u00A0]+/g, '');
 	cleaned = cleaned.replace(/^(?:rp|idr)/i, '').replace(/^(-)(?:rp|idr)/i, '$1');
 
 	if (cleaned === '') {

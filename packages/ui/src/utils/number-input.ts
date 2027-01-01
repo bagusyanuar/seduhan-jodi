@@ -41,7 +41,11 @@ export function deleteAcrossSeparator(
 ): { nextRaw: string; digitsBefore: number } | null {
 	if (selectionStart !== selectionEnd) return null;
 
-	if (inputType === 'deleteContentBackward' && selectionStart > 0 && text[selectionStart - 1] === '.') {
+	if (
+		inputType === 'deleteContentBackward' &&
+		selectionStart > 0 &&
+		text[selectionStart - 1] === '.'
+	) {
 		if (selectionStart < 2) return null;
 		const deleteAt = selectionStart - 2;
 		return {

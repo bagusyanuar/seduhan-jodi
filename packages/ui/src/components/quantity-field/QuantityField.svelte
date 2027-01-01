@@ -14,17 +14,13 @@
 	import { tick } from 'svelte';
 	import { cn } from '../../utils/cn';
 	import { FIELD_FOCUS_RING } from '../../utils/interactive';
-	import {
-		caretAfterDigits,
-		countDigitsBefore,
-		deleteAcrossSeparator,
-		getBeforeInputText
-	} from '../../utils/number-input';
+	import { deleteAcrossSeparator, getBeforeInputText } from '../../utils/number-input';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import {
 		formatQuantityInput,
 		formatQuantityTyping,
 		parseQuantityInput,
+		quantityCaretPosition,
 		type QuantityRejectReason
 	} from './quantity-input';
 	import type { QuantityFieldProps } from './quantity-field.types';
@@ -53,6 +49,7 @@
 		'aria-describedby': ariaDescribedBy,
 		oninput,
 		onbeforeinput,
+		oncompositionend,
 		onfocus,
 		onblur,
 		...rest
@@ -71,6 +68,8 @@
 	let displayText = $state('');
 	let isFocused = $state(false);
 	let rejectMessage = $state('');
+	let lastCaret = 0;
+	let isDispatchingSyntheticInput = false;
 
 	$effect(() => {
 		const external = value;
@@ -91,18 +90,40 @@
 		displayText = formatQuantityInput(external, clampedMaxFraction);
 	});
 
-	async function applyFormatted(
-		rawText: string,
-		digitsBefore: number,
-		placedDecimalComma = false
-	) {
+	function dispatchSyntheticInput(target: HTMLInputElement) {
+		isDispatchingSyntheticInput = true;
+		target.dispatchEvent(new Event('input', { bubbles: true }));
+		isDispatchingSyntheticInput = false;
+	}
+
+	async function announceReject(reason: QuantityRejectReason) {
+		const template = labels?.[reason] ?? DEFAULT_LABELS[reason];
+		const message = template.replace('{n}', String(clampedMaxFraction));
+		if (rejectMessage === message) {
+			rejectMessage = '';
+			await tick();
+		}
+		rejectMessage = message;
+		onReject?.(reason);
+	}
+
+	async function applyFormatted(rawText: string, rawCaret: number, emitInput = false) {
 		const formatted = formatQuantityTyping(rawText, {
 			allowNegative,
 			maxFractionDigits: clampedMaxFraction
 		});
 		if (!formatted) {
 			if (inputEl) {
+				const prevCaret = Math.max(
+					0,
+					Math.min(
+						displayText.length,
+						lastCaret ?? rawCaret - Math.max(0, rawText.length - displayText.length)
+					)
+				);
 				inputEl.value = displayText;
+				await tick();
+				inputEl.setSelectionRange(prevCaret, prevCaret);
 			}
 			return;
 		}
@@ -111,12 +132,18 @@
 		value = formatted.value;
 		if (inputEl) {
 			inputEl.value = formatted.display;
-			let nextCaret = caretAfterDigits(formatted.display, digitsBefore);
-			if (placedDecimalComma && formatted.display[nextCaret] === ',') {
-				nextCaret++;
+			const nextCaret = quantityCaretPosition(
+				rawText,
+				rawCaret,
+				formatted.display,
+				formatted.autoZeroAdded
+			);
+			if (emitInput) {
+				dispatchSyntheticInput(inputEl);
 			}
 			await tick();
 			inputEl.setSelectionRange(nextCaret, nextCaret);
+			lastCaret = nextCaret;
 		}
 	}
 
@@ -129,11 +156,15 @@
 		const target = event.currentTarget;
 		const start = target.selectionStart ?? target.value.length;
 		const end = target.selectionEnd ?? target.value.length;
+		lastCaret = start;
 
 		const sepDelete = deleteAcrossSeparator(target.value, start, end, event.inputType);
 		if (sepDelete) {
 			event.preventDefault();
-			await applyFormatted(sepDelete.nextRaw, sepDelete.digitsBefore);
+			rejectMessage = '';
+			const deletedCaret =
+				event.inputType === 'deleteContentBackward' ? Math.max(0, start - 2) : start;
+			await applyFormatted(sepDelete.nextRaw, deletedCaret, true);
 			return;
 		}
 
@@ -145,9 +176,7 @@
 				maxFractionDigits: clampedMaxFraction
 			});
 			if (!parsed.ok) {
-				const template = labels?.[parsed.reason] ?? DEFAULT_LABELS[parsed.reason];
-				rejectMessage = template.replace('{n}', String(clampedMaxFraction));
-				onReject?.(parsed.reason);
+				await announceReject(parsed.reason);
 				return;
 			}
 			rejectMessage = '';
@@ -155,21 +184,21 @@
 			const nextDisplay = formatQuantityInput(parsed.value, clampedMaxFraction);
 			displayText = nextDisplay;
 			target.value = nextDisplay;
+			dispatchSyntheticInput(target);
 			await tick();
 			target.setSelectionRange(nextDisplay.length, nextDisplay.length);
+			lastCaret = nextDisplay.length;
 			return;
 		}
 
 		if (event.inputType === 'insertText' && event.data === '-') {
 			event.preventDefault();
 			if (!allowNegative) return;
+			rejectMessage = '';
 			const hadMinus = target.value.startsWith('-');
 			const toggled = hadMinus ? target.value.slice(1) : `-${target.value}`;
-			const digitsBefore = Math.max(
-				0,
-				countDigitsBefore(target.value, start) + (hadMinus ? -1 : 1)
-			);
-			await applyFormatted(toggled, digitsBefore);
+			const nextRawCaret = hadMinus ? Math.max(0, start - 1) : start + 1;
+			await applyFormatted(toggled, nextRawCaret, true);
 			return;
 		}
 
@@ -178,23 +207,33 @@
 			if (clampedMaxFraction === 0) return;
 			const remaining = target.value.slice(0, start) + target.value.slice(end);
 			if (remaining.includes(',')) return;
+			rejectMessage = '';
 			const withComma = `${target.value.slice(0, start)},${target.value.slice(end)}`;
-			const digitsBefore = countDigitsBefore(target.value, start);
-			await applyFormatted(withComma, digitsBefore, true);
+			await applyFormatted(withComma, start + 1, true);
 		}
 	}
 
-	async function handleInput(
-		event: Event & { currentTarget: EventTarget & HTMLInputElement }
-	) {
+	async function processTextInput(target: HTMLInputElement) {
+		rejectMessage = '';
+		const caret = target.selectionStart ?? target.value.length;
+		await applyFormatted(target.value, caret);
+	}
+
+	async function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
+		if (isDispatchingSyntheticInput) {
+			oninput?.(event);
+			return;
+		}
 		oninput?.(event);
 		if (event instanceof InputEvent && event.isComposing) return;
+		await processTextInput(event.currentTarget);
+	}
 
-		const target = event.currentTarget;
-		const caret = target.selectionStart ?? target.value.length;
-		const digitsBefore = countDigitsBefore(target.value, caret);
-		const placedComma = caret > 0 && target.value[caret - 1] === ',';
-		await applyFormatted(target.value, digitsBefore, placedComma);
+	async function handleCompositionEnd(
+		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
+	) {
+		oncompositionend?.(event);
+		await processTextInput(event.currentTarget);
 	}
 
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
@@ -239,6 +278,7 @@
 		)}
 		onbeforeinput={handleBeforeInput}
 		oninput={handleInput}
+		oncompositionend={handleCompositionEnd}
 		onfocus={handleFocus}
 		onblur={handleBlur}
 		{...rest}

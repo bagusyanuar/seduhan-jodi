@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import '../../theme.css';
+import quantityCases from './quantity-input.fixtures.json';
 import QuantityFieldDemo from './QuantityField.demo.svelte';
 
 function dispatchPaste(input: HTMLInputElement, text: string) {
@@ -23,7 +24,7 @@ describe('QuantityField', () => {
 		const input = screen.getByRole('textbox').element() as HTMLInputElement;
 		input.focus();
 		await userEvent.keyboard('1.250');
-		await expect.element(screen.getByTestId('echo')).toHaveTextContent('1.25');
+		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('1.25');
 	});
 
 	it('pasting 1.250 gives "1250"', async () => {
@@ -81,11 +82,91 @@ describe('QuantityField', () => {
 		const screen = await render(QuantityFieldDemo, { withFormField: true, unit: 'kg' });
 		const input = screen.getByRole('textbox', { name: /Jumlah/ });
 		await expect.element(input).toHaveAttribute('id', 'qty');
-		await expect
-			.element(input)
-			.toHaveAttribute('aria-describedby', 'qty-hint qty-error qty-unit');
+		await expect.element(input).toHaveAttribute('aria-describedby', 'qty-hint qty-error qty-unit');
 		await expect.element(input).toHaveAttribute('aria-invalid', 'true');
 		await expect.element(input).toHaveAttribute('aria-required', 'true');
 		await expect.element(screen.getByText('kg')).toHaveAttribute('id', 'qty-unit');
+	});
+
+	it('B1: typing ,5 on empty field gives "0.5"', async () => {
+		const screen = await render(QuantityFieldDemo);
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		await userEvent.keyboard(',5');
+		expect(screen.getByTestId('echo').element().textContent).toBe('0.5');
+	});
+
+	it('B1: deleting 2 from 2,5 then typing 3 gives "3.5"', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '2.5' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.setSelectionRange(1, 1); // 2|,5
+		await userEvent.keyboard('{Backspace}3');
+		expect(screen.getByTestId('echo').element().textContent).toBe('3.5');
+	});
+
+	it('B1: typing 2, then ignored space then 5 gives "2.5"', async () => {
+		const screen = await render(QuantityFieldDemo);
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		await userEvent.keyboard('2,a5');
+		expect(screen.getByTestId('echo').element().textContent).toBe('2.5');
+	});
+
+	it('B1: with allowNegative, typing 2, then - then 5 gives "-2.5"', async () => {
+		const screen = await render(QuantityFieldDemo, { allowNegative: true });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		await userEvent.keyboard('2,-5');
+		expect(screen.getByTestId('echo').element().textContent).toBe('-2.5');
+	});
+
+	it('M2: keeps caret in place when fraction digit limit is exceeded', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '12.3456' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.setSelectionRange(3, 3); // 12,|3456
+		await userEvent.keyboard('9');
+		expect(input.value).toBe('12,3456');
+		expect(input.selectionStart).toBe(3);
+	});
+
+	it('B2: commits value on compositionend after IME composition', async () => {
+		const screen = await render(QuantityFieldDemo);
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.value = '12345';
+		input.dispatchEvent(
+			new InputEvent('input', {
+				inputType: 'insertCompositionText',
+				isComposing: true,
+				bubbles: true
+			})
+		);
+		input.dispatchEvent(new CompositionEvent('compositionend', { data: '12345', bubbles: true }));
+
+		await expect.poll(() => input.value).toBe('12.345');
+		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('12345');
+	});
+
+	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
+		const screen = await render(QuantityFieldDemo, {
+			allowNegative: fixture.options.allowNegative,
+			maxFractionDigits: fixture.options.maxFractionDigits,
+			value: '99'
+		});
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		dispatchPaste(input, fixture.input);
+		if (fixture.expected.ok) {
+			await expect
+				.poll(() => screen.getByTestId('echo').element().textContent)
+				.toBe(fixture.expected.value);
+		} else {
+			await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('99');
+			await expect
+				.poll(() => screen.getByTestId('reject').element().textContent)
+				.toBe(fixture.expected.reason);
+		}
 	});
 });

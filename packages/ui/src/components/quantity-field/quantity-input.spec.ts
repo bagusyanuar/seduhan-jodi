@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import cases from './quantity-input.fixtures.json';
 import {
 	formatQuantityInput,
+	formatQuantityTyping,
 	normalizeDecimalString,
-	parseQuantityInput
+	parseQuantityInput,
+	quantityCaretPosition
 } from './quantity-input';
 
 describe('quantity-input', () => {
@@ -35,5 +37,19 @@ describe('quantity-input', () => {
 		const here = dirname(fileURLToPath(import.meta.url));
 		const source = readFileSync(resolve(here, 'quantity-input.ts'), 'utf8');
 		expect(source).not.toMatch(/parseFloat|Number\.parseFloat|toFixed/);
+	});
+
+	it('computes caret position across auto-zero and decimal comma', () => {
+		const typedComma = formatQuantityTyping(',', { allowNegative: false, maxFractionDigits: 4 });
+		expect(typedComma).toEqual({ display: '0,', value: '0', autoZeroAdded: true });
+		expect(quantityCaretPosition(',', 1, '0,', true)).toBe(2);
+
+		const deletedInt = formatQuantityTyping(',5', { allowNegative: false, maxFractionDigits: 4 });
+		expect(deletedInt).toEqual({ display: '0,5', value: '0.5', autoZeroAdded: true });
+		expect(quantityCaretPosition(',5', 0, '0,5', true)).toBe(1);
+
+		expect(quantityCaretPosition('03,5', 2, '3,5', false)).toBe(1);
+		expect(quantityCaretPosition('2,a', 3, '2,', false)).toBe(2);
+		expect(quantityCaretPosition('-2,', 3, '-2,', false)).toBe(3);
 	});
 });

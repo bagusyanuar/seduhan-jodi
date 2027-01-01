@@ -1,8 +1,9 @@
+import { caretAfterDigits, countDigitsBefore } from '../../utils/number-input';
+
 export type QuantityRejectReason = 'fraction' | 'invalid' | 'tooLarge' | 'negative';
 
 export type QuantityParseResult =
-	| { ok: true; value: string }
-	| { ok: false; reason: QuantityRejectReason };
+	{ ok: true; value: string } | { ok: false; reason: QuantityRejectReason };
 
 export const QUANTITY_MAX_INTEGER_DIGITS = 10;
 
@@ -34,7 +35,7 @@ export function formatQuantityInput(value: string, maxFractionDigits: number): s
 	const formatter = new Intl.NumberFormat('id-ID', {
 		maximumFractionDigits: maxFractionDigits
 	});
-	return formatter.format(normalized as unknown as number);
+	return formatter.format(normalized as Intl.StringNumericLiteral);
 }
 
 /** Parses pasted or external text into a canonical decimal string according to contract 5.3. */
@@ -42,7 +43,7 @@ export function parseQuantityInput(
 	text: string,
 	options: { allowNegative: boolean; maxFractionDigits: number }
 ): QuantityParseResult {
-	let cleaned = text.replace(/[\s\u00A0]+/g, '');
+	let cleaned = text.trim().replace(/[ \u00A0]+/g, '');
 	if (cleaned === '') {
 		return { ok: true, value: '' };
 	}
@@ -91,11 +92,7 @@ export function parseQuantityInput(
 			if (left === '') {
 				intDigits = '0';
 				fracDigits = right;
-			} else if (
-				right.length === 3 &&
-				/^\d{1,3}$/.test(left) &&
-				!/^0+$/.test(left)
-			) {
+			} else if (right.length === 3 && /^\d{1,3}$/.test(left) && !/^0+$/.test(left)) {
 				intDigits = `${left}${right}`;
 			} else {
 				intDigits = left;
@@ -135,21 +132,19 @@ export function parseQuantityInput(
 export function formatQuantityTyping(
 	rawText: string,
 	options: { allowNegative: boolean; maxFractionDigits: number }
-): { display: string; value: string } | null {
+): { display: string; value: string; autoZeroAdded: boolean } | null {
 	const hasMinus = options.allowNegative && rawText.includes('-');
 	const sanitized = rawText.replace(/[^\d.,]/g, '');
 
 	if (sanitized === '') {
 		return {
 			display: hasMinus ? '-' : '',
-			value: ''
+			value: '',
+			autoZeroAdded: false
 		};
 	}
 
-	// Find the first decimal separator (either ',' or '.' from numpad).
-	// Wait: existing formatted text has '.' as thousand separators and ',' as decimal!
-	// If the user typed ',' or '.', how do we distinguish existing thousand '.' from a newly typed '.'?
-	// We handle '.' -> ',' in `beforeinput` or only treat the newly typed character!
+	// Dots typed by the user are converted to ',' in beforeinput, so '.' here is always a thousand separator.
 	const commaIdx = sanitized.indexOf(',');
 	let rawInt: string;
 	let rawFrac = '';
@@ -172,6 +167,7 @@ export function formatQuantityTyping(
 		return null;
 	}
 
+	const autoZeroAdded = rawInt === '' && hasDecimal;
 	const trimmedInt = rawInt === '' ? (hasDecimal ? '0' : '') : rawInt.replace(/^0+/, '') || '0';
 	if (trimmedInt.length > QUANTITY_MAX_INTEGER_DIGITS) {
 		return null;
@@ -180,7 +176,8 @@ export function formatQuantityTyping(
 	if (trimmedInt === '' && !hasDecimal) {
 		return {
 			display: hasMinus ? '-' : '',
-			value: ''
+			value: '',
+			autoZeroAdded: false
 		};
 	}
 
@@ -188,16 +185,44 @@ export function formatQuantityTyping(
 		trimmedInt === ''
 			? '0'
 			: new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(
-					trimmedInt as unknown as number
+					trimmedInt as Intl.StringNumericLiteral
 				);
 
 	const signPrefix = hasMinus ? '-' : '';
-	const display = hasDecimal ? `${signPrefix}${groupedInt},${rawFrac}` : `${signPrefix}${groupedInt}`;
+	const display = hasDecimal
+		? `${signPrefix}${groupedInt},${rawFrac}`
+		: `${signPrefix}${groupedInt}`;
 	const canonicalRaw =
 		rawFrac.length > 0 ? `${signPrefix}${trimmedInt}.${rawFrac}` : `${signPrefix}${trimmedInt}`;
 
 	return {
 		display,
-		value: normalizeDecimalString(canonicalRaw)
+		value: normalizeDecimalString(canonicalRaw),
+		autoZeroAdded
 	};
+}
+
+/** Computes the caret index in `display` from raw input text, caret, and auto-zero state. */
+export function quantityCaretPosition(
+	rawText: string,
+	rawCaret: number,
+	display: string,
+	autoZeroAdded: boolean
+): number {
+	const clamped = Math.max(0, Math.min(rawCaret, rawText.length));
+	const leftOfCaret = rawText.slice(0, clamped);
+	const commaPosInRaw = leftOfCaret.indexOf(',');
+	const displayCommaIdx = display.indexOf(',');
+
+	if (commaPosInRaw !== -1 && displayCommaIdx !== -1) {
+		const fracDigitsBefore = countDigitsBefore(
+			leftOfCaret.slice(commaPosInRaw + 1),
+			leftOfCaret.length
+		);
+		return Math.min(display.length, displayCommaIdx + 1 + fracDigitsBefore);
+	}
+
+	const digitsBefore = countDigitsBefore(leftOfCaret, leftOfCaret.length) + (autoZeroAdded ? 1 : 0);
+	const nextCaret = caretAfterDigits(display, digitsBefore);
+	return displayCommaIdx !== -1 ? Math.min(nextCaret, displayCommaIdx) : nextCaret;
 }
