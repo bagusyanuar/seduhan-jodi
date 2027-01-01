@@ -1,11 +1,18 @@
 ---
 description: Tailwind v4 and design tokens for the backoffice and packages/ui. Semantic color roles, density tokens, type and icon scale, radius, shadow, motion, cn/cva.
 trigger: glob
-globs: "apps/cafe/**,apps/warehouse/**,packages/ui/**"
+globs: "apps/warehouse/**/*.svelte,apps/warehouse/**/*.css,apps/warehouse/**/*.variants.ts,apps/cafe/**/*.svelte,apps/cafe/**/*.css,apps/cafe/**/*.variants.ts,packages/ui/**/*.svelte,packages/ui/**/*.css,packages/ui/**/*.variants.ts,packages/ui/src/utils/**"
 paths:
-  - "apps/cafe/**"
-  - "apps/warehouse/**"
-  - "packages/ui/**"
+  - "apps/warehouse/**/*.svelte"
+  - "apps/warehouse/**/*.css"
+  - "apps/warehouse/**/*.variants.ts"
+  - "apps/cafe/**/*.svelte"
+  - "apps/cafe/**/*.css"
+  - "apps/cafe/**/*.variants.ts"
+  - "packages/ui/**/*.svelte"
+  - "packages/ui/**/*.css"
+  - "packages/ui/**/*.variants.ts"
+  - "packages/ui/src/utils/**"
 ---
 
 # Tailwind v4 & Design Tokens

@@ -1,11 +1,17 @@
 ---
 description: Visual design principles (anti AI slop) for the backoffice and shared UI. Roles over palette, restraint, dark mode, focus states, no dashed borders or decorative monospace.
 trigger: glob
-globs: "apps/cafe/**,apps/warehouse/**,packages/ui/**,packages/design-tokens/**"
+globs: "apps/warehouse/**/*.svelte,apps/warehouse/**/*.css,apps/warehouse/**/*.variants.ts,apps/cafe/**/*.svelte,apps/cafe/**/*.css,apps/cafe/**/*.variants.ts,packages/ui/**/*.svelte,packages/ui/**/*.css,packages/ui/**/*.variants.ts,packages/design-tokens/**"
 paths:
-  - "apps/cafe/**"
-  - "apps/warehouse/**"
-  - "packages/ui/**"
+  - "apps/warehouse/**/*.svelte"
+  - "apps/warehouse/**/*.css"
+  - "apps/warehouse/**/*.variants.ts"
+  - "apps/cafe/**/*.svelte"
+  - "apps/cafe/**/*.css"
+  - "apps/cafe/**/*.variants.ts"
+  - "packages/ui/**/*.svelte"
+  - "packages/ui/**/*.css"
+  - "packages/ui/**/*.variants.ts"
   - "packages/design-tokens/**"
 ---
 

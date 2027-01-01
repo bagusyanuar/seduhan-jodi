@@ -53,7 +53,7 @@ Skip a layer that has nothing to do rather than scaffolding it empty.
 
 **Each module registers itself** in `modules/<module>/module.go` (`func Register(app *platform.App) error`, `func RegisterConsumers(w *platform.Worker) error`; `org` alone takes per-system options, `org.Register(app, opts org.Options)`, see `docs/architecture/modules/org-contract.md` section 10). A system app's `internal/bootstrap/modules.go` only calls the register functions of its modules, in order (`org` first). Adding a module to one system never edits another module's wiring, which keeps parallel work conflict-free.
 
-**Boundaries inside `go-core`** (enforced by `depguard` in CI): `pkg/` imports neither `platform/` nor `modules/`; `platform/` does not import `modules/`; modules import each other only through `domain` packages (section 3).
+**Boundaries inside `go-core`:** `pkg/` imports neither `platform/` nor `modules/`, and `platform/` does not import `modules/` (both enforced by `depguard` in CI). Modules import each other only through `domain` packages (section 3), which CI does not check.
 
 **System app `go.mod`** requires `github.com/bagusyanuar/seduhan-jodi/packages/go-core v0.0.0` and replaces it with `../../packages/go-core`, so `go build` and `go mod tidy` in the app folder never fetch go-core from the network and also work without `go.work` (for example in a Docker build). `go.work` stays committed (ADR-0012). `packages/go-core` itself has no `replace`.
 
@@ -71,7 +71,7 @@ Skip a layer that has nothing to do rather than scaffolding it empty.
 - Each module owns a PostgreSQL schema: `sales.*`, `catalog.*`, `inventory.*`, `procurement.*`, `distribution.*`, `finance.*`, `hr.*`, `org.*`. Cross-schema foreign keys are not used, except references to `org` (company, outlet, user).
 - **Reading another module's data:** inject that module's read-only query interface (declared in its `domain` package) into the usecase. The providing module registers the implementation in the typed service registry (`platform.Provide` on `app.Services` / `w.Services`), and the consumer gets it with `platform.Resolve[otherdomain.Reader](app.Services)` in its `Register`; modules registered earlier (`org` first) provide for later ones. Define a minimal summary type in the consuming module (`OrderWithCashier{*Order, Cashier *UserSummary}`) and batch-fetch with `GetByIDs` for lists.
 - **Changing another module's data:** never synchronously. Publish an event through the outbox; the owning module reacts. See `go-events-outbox.md`.
-- Imports between modules go through `domain` packages only, never `infrastructure` or `delivery`. This is enforced by an import linter in CI.
+- Imports between modules go through `domain` packages only, never `infrastructure` or `delivery`. CI does not check this yet, so verify it in review.
 
 ## 4. Shared Foundation (`packages/go-core/pkg`, `packages/go-core/platform`)
 Both systems (Yuli and Seduhan Jodi, ADR-0010) and every developer use one shared foundation in `packages/go-core`, built first (ADR-0011, ADR-0012). Never create a second version of something that exists here; extend it through a PR reviewed by the other team.
@@ -96,7 +96,7 @@ Both systems (Yuli and Seduhan Jodi, ADR-0010) and every developer use one share
 
 **`platform/`: shared infrastructure** that may depend on config and the database: `database`, `outbox`, `eventbus` (consumers, retries, `processed_events`), `audit`, `docnumber` (automatic document numbers), `middleware` (Auth, RBAC, scope, Logger, CORS, Recovery), config loading, and the server and worker helpers the system apps start.
 
-**Porting from the earlier project (flex-be).** These packages start from the team's earlier implementation, with these mandatory changes:
+**Constraints on this foundation** (mandatory for any change to `pkg/` or `platform/`):
 - **Sorting is whitelisted.** `sort_by` from the query string is mapped through a per-endpoint allowlist of columns; it is never interpolated into `ORDER BY`. Column names passed to `gormscope` are constants from code, never user input.
 - **Money never uses floats** (no `float64` multiply or percentage). Rates use `decimal` with an explicit rounding rule from the PRD. Money **may be negative** (refunds, adjustments, variances, journal lines).
 - **JWT verification checks `iss` and `aud`** in addition to the algorithm and expiry. Claims are this project's (`sub`, `company_id`, `outlet_id`, `device_id`), not a single role name. JWKS can hold more than one key for rotation.

@@ -1,9 +1,10 @@
 ---
 description: Entity and schema conventions. UUID v7, outlet/company scope, schema-qualified tables, money and decimal types, soft delete, GORM models with mappers.
 trigger: glob
-globs: "**/*.go,**/migrations/**"
+globs: "**/domain/**/*.go,**/infrastructure/**/*.go,**/migrations/**"
 paths:
-  - "**/*.go"
+  - "**/domain/**/*.go"
+  - "**/infrastructure/**/*.go"
   - "**/migrations/**"
 ---
 
