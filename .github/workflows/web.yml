@@ -90,6 +90,8 @@ jobs:
         run: pnpm turbo run lint check test build contract storybook:build
       - name: Generated theme is up to date
         run: pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css
+      - name: End-to-end tests
+        run: pnpm turbo run e2e
       - name: Prune Turborepo cache entries older than 7 days
         if: always()
         run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
