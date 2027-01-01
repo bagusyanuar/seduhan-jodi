@@ -30,7 +30,7 @@
 	);
 </script>
 
-<div class={cn('gap-cozy inline-flex min-h-6 items-center', className)}>
+<div class={cn('inline-flex min-h-6 items-center', className)}>
 	<SwitchPrimitive.Root
 		{...rest}
 		bind:checked
@@ -49,7 +49,7 @@
 		<SwitchPrimitive.Thumb
 			class={cn(
 				'pointer-events-none block size-4 rounded-full transition-transform duration-150 motion-reduce:transition-none',
-				'bg-ink-muted translate-x-0.5 data-[state=checked]:bg-brand-fg data-[state=checked]:translate-x-4'
+				'bg-ink-muted data-[state=checked]:bg-brand-fg translate-x-0.5 data-[state=checked]:translate-x-4'
 			)}
 		/>
 	</SwitchPrimitive.Root>
@@ -57,7 +57,7 @@
 		<label
 			for={controlId}
 			class={cn(
-				'text-ink inline-flex min-h-6 items-center text-sm select-none',
+				'text-ink pl-cozy inline-flex min-h-6 items-center text-sm select-none',
 				disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
 			)}
 		>

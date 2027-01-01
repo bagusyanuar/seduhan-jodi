@@ -33,6 +33,7 @@
 {/snippet}
 
 <Story name="Playground" />
+<Story name="Kosong" args={{ value: '' }} />
 <Story name="Horizontal" args={{ orientation: 'horizontal' }} />
 <Story name="Invalid" args={{ invalid: true }} />
 <Story name="Disabled" args={{ disabled: true }} />

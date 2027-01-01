@@ -22,9 +22,7 @@
 </script>
 
 {#snippet template(args: AlertProps)}
-	<Alert class="max-w-lg" {...args}>
-		Data masih menggunakan mode mock untuk pratinjau.
-	</Alert>
+	<Alert class="max-w-lg" {...args}>Data masih menggunakan mode mock untuk pratinjau.</Alert>
 {/snippet}
 
 <Story name="Playground" />
@@ -45,12 +43,7 @@
 </Story>
 <Story name="Dengan aksi dan tutup">
 	{#snippet template()}
-		<Alert
-			tone="warning"
-			title="Sesi hampir habis"
-			class="max-w-lg"
-			onDismiss={() => {}}
-		>
+		<Alert tone="warning" title="Sesi hampir habis" class="max-w-lg" onDismiss={() => {}}>
 			Simpan perubahan Anda sebelum keluar.
 			{#snippet action()}
 				<Button variant="secondary" size="sm">Muat ulang</Button>

@@ -22,9 +22,10 @@ describe('Switch', () => {
 		await expect.element(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
 	});
 
-	it('wires id, describedby, and invalid from FormField', async () => {
+	it('wires id, describedby, invalid, and required from FormField', async () => {
 		const screen = await render(SwitchDemo, {
 			withFormField: true,
+			required: true,
 			hint: 'Berlaku untuk transaksi B2B',
 			error: 'Status PKP belum dipilih'
 		});
@@ -34,5 +35,6 @@ describe('Switch', () => {
 			.element(toggle)
 			.toHaveAttribute('aria-describedby', 'pkp-switch-hint pkp-switch-error');
 		await expect.element(toggle).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(toggle).toHaveAttribute('aria-required', 'true');
 	});
 });

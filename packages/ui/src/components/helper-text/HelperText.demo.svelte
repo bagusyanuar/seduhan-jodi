@@ -2,8 +2,10 @@
 	import HelperText from './HelperText.svelte';
 	import type { HelperTextProps } from './helper-text.types';
 
-	let { text = 'Petunjuk pengisian', ...props }: Omit<HelperTextProps, 'children'> & { text?: string } =
-		$props();
+	let {
+		text = 'Petunjuk pengisian',
+		...props
+	}: Omit<HelperTextProps, 'children'> & { text?: string } = $props();
 </script>
 
 {#if props.tone === 'danger'}

@@ -53,8 +53,7 @@
 		aria-invalid={isInvalid || undefined}
 		aria-describedby={describedBy}
 		class={textareaClasses}
-		{...rest}
-	></textarea>
+		{...rest}></textarea>
 {/snippet}
 
 {#if hasCounter}

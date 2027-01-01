@@ -38,4 +38,8 @@
 	name="Tanpa live alert"
 	args={{ tone: 'danger', live: false, messages: 'Jumlah harus lebih dari 0' }}
 />
-<Story name="Gelap" args={{ tone: 'danger', messages: 'Wajib diisi' }} globals={{ theme: 'Gelap' }} />
+<Story
+	name="Gelap"
+	args={{ tone: 'danger', messages: 'Wajib diisi' }}
+	globals={{ theme: 'Gelap' }}
+/>

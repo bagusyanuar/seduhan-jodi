@@ -7,6 +7,7 @@
 	import IconX from '~icons/lucide/x';
 	import { cn } from '../../utils/cn';
 	import { INSET_FOCUS_RING } from '../../utils/interactive';
+	import { getFormFieldContext } from '../form-field/form-field.context';
 	import TextField from '../text-field/TextField.svelte';
 	import type { SearchFieldProps } from './search-field.types';
 
@@ -17,6 +18,8 @@
 		onDebouncedChange,
 		labels,
 		disabled = false,
+		readonly = false,
+		'aria-label': ariaLabelProp,
 		class: className,
 		oninput: userOnInput,
 		onkeydown: userOnKeyDown,
@@ -26,9 +29,11 @@
 	let wrapperEl: HTMLDivElement | undefined = $state();
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
-	const ariaLabel = $derived(labels?.label ?? 'Cari');
+	const field = getFormFieldContext();
+	const ariaLabel = $derived(ariaLabelProp ?? (field ? undefined : (labels?.label ?? 'Cari')));
 	const clearLabel = $derived(labels?.clear ?? 'Hapus pencarian');
 	const hasValue = $derived((value ?? '') !== '');
+	const canClear = $derived(hasValue && !disabled && !readonly);
 
 	function clearPendingTimer() {
 		if (timer !== undefined) {
@@ -74,7 +79,7 @@
 		userOnKeyDown?.(event);
 		if (event.key === 'Enter') {
 			flushDebouncedChange(value ?? '');
-		} else if (event.key === 'Escape' && hasValue) {
+		} else if (event.key === 'Escape' && hasValue && !readonly) {
 			event.preventDefault();
 			event.stopPropagation();
 			value = '';
@@ -83,18 +88,23 @@
 	}
 
 	function handleClear() {
+		if (!canClear) return;
 		value = '';
 		flushDebouncedChange('');
 		wrapperEl?.querySelector('input')?.focus();
 	}
 </script>
 
-<div bind:this={wrapperEl} class={cn('seduhan-search-field', className)}>
+<div
+	bind:this={wrapperEl}
+	class={cn('[&_input::-webkit-search-cancel-button]:appearance-none', className)}
+>
 	<TextField
 		bind:value
 		type="search"
 		{placeholder}
 		{disabled}
+		{readonly}
 		aria-label={ariaLabel}
 		oninput={handleInput}
 		onkeydown={handleKeyDown}
@@ -104,7 +114,7 @@
 			<IconSearch class="size-4" aria-hidden="true" />
 		{/snippet}
 		{#snippet suffix()}
-			{#if hasValue && !disabled}
+			{#if canClear}
 				<button
 					type="button"
 					aria-label={clearLabel}
@@ -120,10 +130,3 @@
 		{/snippet}
 	</TextField>
 </div>
-
-<style>
-	.seduhan-search-field :global(input[type='search']::-webkit-search-cancel-button) {
-		-webkit-appearance: none;
-		appearance: none;
-	}
-</style>
