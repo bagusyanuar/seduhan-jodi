@@ -28,6 +28,7 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 
 ## Commands
 ```sh
+pnpm dev:warehouse                              # from the repo root; same as the next line
 pnpm --filter @seduhan/warehouse run dev        # mock login; needs no API
 pnpm --filter @seduhan/warehouse run check      # svelte-check, zero errors
 pnpm --filter @seduhan/warehouse run lint

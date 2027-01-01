@@ -17,6 +17,8 @@
 		"storybook:build": "turbo run storybook:build",
 		"e2e": "turbo run e2e",
 		"dev": "turbo run dev",
+		"dev:warehouse": "pnpm --filter @seduhan/warehouse run dev",
+		"dev:warehouse-api": "cd apps/warehouse-api && set -a && . ./.env && set +a && go run ./cmd/api",
 		"format": "prettier --write .",
 		"format:check": "prettier --check ."
 	},
