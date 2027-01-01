@@ -113,14 +113,45 @@ describe('Tabs', () => {
 		const tabRect = firstTab.getBoundingClientRect();
 		expect(tabRect.left).toBeGreaterThanOrEqual(listRect.left - 1);
 		expect(tabRect.right).toBeLessThanOrEqual(listRect.right + 1);
-		await expect.element(page.getByRole('tab', { name: 'Ringkasan Dokumen' })).toHaveClass(
-			'focus-visible:ring-inset'
-		);
+		await expect
+			.element(page.getByRole('tab', { name: 'Ringkasan Dokumen' }))
+			.toHaveClass('focus-visible:ring-inset');
 	});
 
 	it('does not add a vertical scrollbar when tabs fit', async () => {
 		await render(TabsDemo);
 		const list = page.getByRole('tablist').element() as HTMLElement;
 		expect(list.scrollHeight).toBe(list.clientHeight);
+	});
+
+	it('scrolls the tab list without widening a 320px flex or grid parent', async () => {
+		const screen = await render(TabsDemo, { items: MANY_ITEMS });
+		const host = screen.container;
+		host.className = 'flex w-80';
+
+		const list = page.getByRole('tablist').element() as HTMLElement;
+		expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+		expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+
+		host.className = 'grid w-80 grid-cols-1';
+		expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+		expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
+	});
+
+	it('scrolls the active tab into view when value changes from outside', async () => {
+		const screen = await render(TabsDemo, {
+			items: MANY_ITEMS,
+			value: 'ringkasan',
+			class: 'w-80'
+		});
+		const list = page.getByRole('tablist').element() as HTMLElement;
+		expect(list.scrollLeft).toBe(0);
+
+		await screen.rerender({ items: MANY_ITEMS, value: 'riwayat', class: 'w-80' });
+		const lastTab = page.getByRole('tab', { name: 'Riwayat Aktivitas' }).element() as HTMLElement;
+		const listRect = list.getBoundingClientRect();
+		const tabRect = lastTab.getBoundingClientRect();
+		expect(tabRect.left).toBeGreaterThanOrEqual(listRect.left - 1);
+		expect(tabRect.right).toBeLessThanOrEqual(listRect.right + 1);
 	});
 });

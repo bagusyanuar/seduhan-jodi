@@ -35,6 +35,7 @@
 	$effect(() => {
 		const list = listRef;
 		const current = activeValue;
+		void items;
 		if (!list || !current) return;
 
 		const triggers = list.querySelectorAll<HTMLElement>('[role="tab"]');
@@ -56,7 +57,7 @@
 	{...rest}
 	bind:value={() => activeValue, handleValueChange}
 	activationMode="automatic"
-	class={cn('flex flex-col', className)}
+	class={cn('flex min-w-0 flex-col', className)}
 >
 	<TabsPrimitive.List
 		bind:ref={listRef}
