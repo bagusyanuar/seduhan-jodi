@@ -7,6 +7,7 @@ import { getContext, setContext } from 'svelte';
  */
 export interface FormFieldContext {
 	readonly id: string;
+	readonly labelId: string;
 	readonly describedBy: string | undefined;
 	readonly invalid: boolean;
 	readonly required: boolean;
