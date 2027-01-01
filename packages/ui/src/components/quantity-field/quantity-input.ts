@@ -34,6 +34,25 @@ export function fractionDigitCount(text: string): number {
 	return text.length - commaIdx - 1;
 }
 
+/**
+ * Returns the caret position when Backspace/Delete is pressed right next to a `,` that still has
+ * fraction digits, or `null` for any other deletion. Deleting that `,` would merge the fraction
+ * into the integer part (`2,5` to `25`), so only the caret moves across it.
+ */
+export function caretAcrossComma(
+	text: string,
+	selectionStart: number,
+	selectionEnd: number,
+	inputType: string
+): number | null {
+	if (selectionStart !== selectionEnd || fractionDigitCount(text) === 0) return null;
+
+	const commaIdx = text.indexOf(',');
+	if (inputType === 'deleteContentBackward' && selectionStart === commaIdx + 1) return commaIdx;
+	if (inputType === 'deleteContentForward' && selectionStart === commaIdx) return commaIdx + 1;
+	return null;
+}
+
 /** Formats a canonical decimal string using `id-ID` grouping without float rounding. */
 export function formatQuantityInput(value: string): string {
 	const normalized = normalizeDecimalString(value);

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import cases from './quantity-input.fixtures.json';
 import {
+	caretAcrossComma,
 	formatQuantityInput,
 	formatQuantityTyping,
 	fractionDigitCount,
@@ -35,6 +36,20 @@ describe('quantity-input', () => {
 		expect(fractionDigitCount('1.250')).toBe(0);
 		expect(fractionDigitCount('2,')).toBe(0);
 		expect(fractionDigitCount('2,55')).toBe(2);
+	});
+
+	it('moves the caret across a comma that still has fraction digits', () => {
+		expect(caretAcrossComma('2,5555', 2, 2, 'deleteContentBackward')).toBe(1);
+		expect(caretAcrossComma('1.250,5', 5, 5, 'deleteContentForward')).toBe(6);
+	});
+
+	it('leaves other deletions to the browser', () => {
+		expect(caretAcrossComma('2,', 2, 2, 'deleteContentBackward')).toBeNull();
+		expect(caretAcrossComma('2,', 1, 1, 'deleteContentForward')).toBeNull();
+		expect(caretAcrossComma('2,5', 3, 3, 'deleteContentBackward')).toBeNull();
+		expect(caretAcrossComma('2,5', 0, 0, 'deleteContentForward')).toBeNull();
+		expect(caretAcrossComma('2,5', 1, 2, 'deleteContentBackward')).toBeNull();
+		expect(caretAcrossComma('2,5', 2, 2, 'insertText')).toBeNull();
 	});
 
 	it('normalizes decimal strings', () => {
