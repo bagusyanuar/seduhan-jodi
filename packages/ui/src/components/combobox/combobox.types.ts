@@ -12,6 +12,14 @@ export type ComboboxProps = Omit<HTMLInputAttributes, 'value' | 'children' | 'ty
 	/** What the user typed. Bind it to search the server; the caller debounces. */
 	inputValue?: string;
 	isLoading?: boolean;
+	/** When true, skips local label filtering and renders all `items` from the caller. */
+	serverSearch?: boolean;
+	hasMore?: boolean;
+	isLoadingMore?: boolean;
+	onLoadMore?: () => void;
+	errorMessage?: string;
+	onRetry?: () => void;
+	onOpenChange?: (open: boolean) => void;
 	placeholder?: string;
 	invalid?: boolean;
 	disabled?: boolean;
@@ -22,5 +30,12 @@ export type ComboboxProps = Omit<HTMLInputAttributes, 'value' | 'children' | 'ty
 	/** Name of the hidden input that carries the value in a form. */
 	name?: string;
 	onValueChange?: (value: string) => void;
-	labels?: { empty?: string; loading?: string; toggle?: string; clear?: string };
+	labels?: {
+		empty?: string;
+		loading?: string;
+		loadingMore?: string;
+		retry?: string;
+		toggle?: string;
+		clear?: string;
+	};
 };

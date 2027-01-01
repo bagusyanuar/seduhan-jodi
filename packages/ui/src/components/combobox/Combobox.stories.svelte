@@ -12,19 +12,35 @@
 			value: '',
 			inputValue: '',
 			isLoading: false,
+			serverSearch: false,
+			hasMore: false,
+			isLoadingMore: false,
+			errorMessage: undefined,
 			placeholder: 'Cari supplier',
 			invalid: false,
 			disabled: false,
 			required: false,
 			clearable: false,
 			name: 'supplier',
-			labels: { empty: 'Tidak ada hasil', loading: 'Memuat' },
-			onValueChange: fn()
+			labels: {
+				empty: 'Tidak ada hasil',
+				loading: 'Memuat',
+				loadingMore: 'Memuat lagi',
+				retry: 'Coba lagi'
+			},
+			onValueChange: fn(),
+			onLoadMore: fn(),
+			onRetry: fn(),
+			onOpenChange: fn()
 		},
 		argTypes: {
 			value: { control: 'select', options: ['', 'sup-1', 'sup-2', 'sup-3'] },
 			inputValue: { control: 'text' },
 			isLoading: { control: 'boolean' },
+			serverSearch: { control: 'boolean' },
+			hasMore: { control: 'boolean' },
+			isLoadingMore: { control: 'boolean' },
+			errorMessage: { control: 'text' },
 			placeholder: { control: 'text' },
 			invalid: { control: 'boolean' },
 			disabled: { control: 'boolean' },
@@ -44,6 +60,9 @@
 <Story name="Terpilih" args={{ value: 'sup-2' }} />
 <Story name="Bisa dihapus" args={{ value: 'sup-2', clearable: true }} />
 <Story name="Loading" args={{ isLoading: true }} />
+<Story name="Memuat lagi" args={{ hasMore: true, isLoadingMore: true }} />
+<Story name="Error" args={{ items: [], errorMessage: 'Gagal memuat data' }} />
+<Story name="Error dengan daftar" args={{ errorMessage: 'Gagal memuat halaman berikutnya' }} />
 <Story name="Daftar kosong" args={{ items: [] }} />
 <Story name="Disabled" args={{ value: 'sup-1', disabled: true }} />
 <Story name="Invalid" args={{ invalid: true }} />

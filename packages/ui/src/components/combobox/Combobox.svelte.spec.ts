@@ -225,4 +225,147 @@ describe('Combobox', () => {
 		});
 		expect(readOnly.getByRole('button', { name: 'Hapus pilihan' }).elements()).toHaveLength(0);
 	});
+
+	it('shows every item from the caller when serverSearch is true, even with non-matching labels', async () => {
+		const screen = await render(ComboboxDemo, {
+			serverSearch: true,
+			items: [
+				{ value: 'loc-1', label: 'Gudang Utama' },
+				{ value: 'loc-2', label: 'Cabang Selatan' }
+			]
+		});
+		await screen.getByRole('combobox', { name: 'Supplier' }).fill('GDG-01');
+		await expect.element(page.getByRole('option', { name: 'Gudang Utama' })).toBeVisible();
+		await expect.element(page.getByRole('option', { name: 'Cabang Selatan' })).toBeVisible();
+	});
+
+	it('calls onOpenChange without forwarding it to the input element', async () => {
+		const onOpenChange = vi.fn();
+		const screen = await render(ComboboxDemo, { onOpenChange });
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		expect(input.element().getAttribute('onopenchange')).toBeNull();
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		expect(onOpenChange).toHaveBeenCalledWith(true);
+		await userEvent.keyboard('{Escape}');
+		expect(onOpenChange).toHaveBeenCalledWith(false);
+	});
+
+	it('shows errorMessage and retry button without items, announces it, and calls onRetry on click or reopen', async () => {
+		const onRetry = vi.fn();
+		const screen = await render(ComboboxDemo, {
+			items: [],
+			errorMessage: 'Gagal memuat data',
+			onRetry
+		});
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		expect(onRetry).toHaveBeenCalledTimes(1);
+		await expect.element(page.getByRole('status')).toHaveTextContent('Gagal memuat data');
+		await expect
+			.element(page.getByRole('listbox').getByText('Gagal memuat data'))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Coba lagi' }).click();
+		expect(onRetry).toHaveBeenCalledTimes(2);
+	});
+
+	it('shows errorMessage below items when items exist, and supports custom retry label', async () => {
+		const onRetry = vi.fn();
+		const screen = await render(ComboboxDemo, {
+			errorMessage: 'Gagal memuat halaman berikutnya',
+			onRetry,
+			labels: { retry: 'Ulangi' }
+		});
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		await expect.element(page.getByRole('option', { name: 'CV Kopi Nusantara' })).toBeVisible();
+		await expect
+			.element(page.getByRole('listbox').getByText('Gagal memuat halaman berikutnya'))
+			.toBeVisible();
+		await page.getByRole('button', { name: 'Ulangi' }).click();
+		expect(onRetry).toHaveBeenCalledTimes(2);
+	});
+
+	it('calls onLoadMore once when scrolled to the end, and not while loading, errored, or without hasMore', async () => {
+		const onLoadMore = vi.fn();
+		const manyItems = Array.from({ length: 20 }, (_, i) => ({
+			value: `item-${i + 1}`,
+			label: `Supplier ${i + 1}`
+		}));
+		const screen = await render(ComboboxDemo, {
+			items: manyItems,
+			hasMore: true,
+			onLoadMore
+		});
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		const listbox = page.getByRole('listbox').element() as HTMLElement;
+		await expect.poll(() => listbox.scrollHeight > listbox.clientHeight).toBe(true);
+		expect(onLoadMore).not.toHaveBeenCalled();
+
+		listbox.scrollTop = listbox.scrollHeight;
+		await expect.poll(() => onLoadMore.mock.calls.length).toBe(1);
+
+		// Does not call while isLoadingMore, errorMessage, or !hasMore
+		await screen.rerender({ isLoadingMore: true });
+		await expect.element(page.getByRole('status')).toHaveTextContent('Memuat lagi');
+		await screen.rerender({ isLoadingMore: false, errorMessage: 'Gagal' });
+		await screen.rerender({ errorMessage: undefined, hasMore: false });
+		expect(onLoadMore).toHaveBeenCalledTimes(1);
+	});
+
+	it('triggers onLoadMore again when items grow on a short page', async () => {
+		const onLoadMore = vi.fn();
+		const screen = await render(ComboboxDemo, {
+			items: [{ value: 'p1', label: 'Page 1 Item' }],
+			hasMore: true,
+			onLoadMore
+		});
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		await expect.poll(() => onLoadMore.mock.calls.length).toBe(1);
+
+		await screen.rerender({
+			items: [
+				{ value: 'p1', label: 'Page 1 Item' },
+				{ value: 'p2', label: 'Page 2 Item' }
+			],
+			hasMore: true
+		});
+		await expect.poll(() => onLoadMore.mock.calls.length).toBe(2);
+	});
+
+	it('preserves keyboard highlight and scroll position when new items are appended', async () => {
+		const initialItems = Array.from({ length: 15 }, (_, i) => ({
+			value: `item-${i + 1}`,
+			label: `Supplier ${i + 1}`
+		}));
+		const screen = await render(ComboboxDemo, {
+			items: initialItems,
+			hasMore: true
+		});
+		await screen.getByRole('combobox', { name: 'Supplier' }).click();
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('{ArrowDown}');
+
+		const listbox = page.getByRole('listbox').element() as HTMLElement;
+		listbox.scrollTop = 120;
+		const highlightedBefore = page
+			.getByRole('option', { name: 'Supplier 3' })
+			.element()
+			.getAttribute('data-highlighted');
+		expect(highlightedBefore).not.toBeNull();
+
+		await screen.rerender({
+			items: [
+				...initialItems,
+				{ value: 'item-16', label: 'Supplier 16' },
+				{ value: 'item-17', label: 'Supplier 17' }
+			],
+			hasMore: false
+		});
+
+		const highlightedAfter = page
+			.getByRole('option', { name: 'Supplier 3' })
+			.element()
+			.getAttribute('data-highlighted');
+		expect(highlightedAfter).not.toBeNull();
+		expect(listbox.scrollTop).toBe(120);
+	});
 });
