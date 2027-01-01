@@ -4,6 +4,9 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+/** Headless UI libraries that only `@seduhan/ui` may import (svelte-architecture.md section 6). */
+const HEADLESS_UI_LIBRARIES = ['bits-ui', '@tanstack/svelte-table', '@tanstack/table-core'];
+
 /**
  * Shared ESLint flat config factory for Seduhan Jodi web packages.
  * @param {object} [options]
@@ -11,13 +14,15 @@ import tseslint from 'typescript-eslint';
  * @param {unknown} [options.svelteConfig] - SvelteKit / Svelte config object
  * @param {string} [options.tsconfigRootDir] - Root directory for projectService (defaults to cwd)
  * @param {string[]} [options.ignores] - Additional ignore globs
+ * @param {boolean} [options.allowHeadlessUi] - Allow importing the headless UI libraries; only `packages/ui` sets this
  */
 export function createConfig(options = {}) {
 	const {
 		svelte: useSvelte = false,
 		svelteConfig,
 		tsconfigRootDir = process.cwd(),
-		ignores = []
+		ignores = [],
+		allowHeadlessUi = false
 	} = options;
 
 	return tseslint.config(
@@ -56,6 +61,26 @@ export function createConfig(options = {}) {
 				]
 			}
 		},
+		...(allowHeadlessUi
+			? []
+			: [
+					{
+						rules: {
+							'no-restricted-imports': [
+								'error',
+								{
+									patterns: [
+										{
+											group: HEADLESS_UI_LIBRARIES.flatMap((name) => [name, `${name}/*`]),
+											message:
+												'Import the component, helper, or type from @seduhan/ui. If it is missing, add it to packages/ui.'
+										}
+									]
+								}
+							]
+						}
+					}
+				]),
 		...(useSvelte
 			? [
 					...svelte.configs['flat/recommended'],
