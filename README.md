@@ -20,14 +20,18 @@ Jalankan dari root repo.
 |---|---|
 | `pnpm dev:warehouse` | Web warehouse (SvelteKit SPA), default `http://localhost:5173`. Login masih mock, jadi **tidak butuh API**. Sesi ada di memory: reload halaman berarti logout. |
 | `pnpm dev:warehouse-api` | API warehouse (Go) di `:8080`. Butuh `apps/warehouse-api/.env` dan PostgreSQL yang sudah jalan. |
-| `pnpm dev` | Semua app lewat Turborepo. |
+| `pnpm dev` | Semua app web yang punya script `dev` lewat Turborepo (saat ini hanya warehouse). API Go tidak ikut. |
 
 Persiapan API, sekali saja:
 
 ```sh
-cp apps/warehouse-api/.env.example apps/warehouse-api/.env   # sesuaikan DATABASE_URL
-cd apps/warehouse-api && set -a && . ./.env && set +a && go run ./cmd/migrate up
+cd apps/warehouse-api
+cp .env.example .env                                          # sesuaikan DATABASE_URL
+mkdir -p .secrets && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secrets/jwt.pem   # kunci JWT lokal
+set -a && . ./.env && set +a && go run ./cmd/migrate up
 ```
+
+Setup awal (company, lokasi, user owner) lewat `go run ./cmd/setup`, hanya diperlukan untuk login ke API asli. Perintah lengkapnya ada di `apps/warehouse-api/AGENTS.md`.
 
 Detail konfigurasi, migrasi, dan setup awal: [`apps/warehouse-api/AGENTS.md`](./apps/warehouse-api/AGENTS.md). Detail web: [`apps/warehouse/AGENTS.md`](./apps/warehouse/AGENTS.md).
 
