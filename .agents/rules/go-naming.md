@@ -19,7 +19,7 @@ Consistency in naming across all layers prevents confusion and reduces cognitive
 *   **Entities**: Singular noun in PascalCase (e.g., `User`, `Order`, `Product`).
 *   **Repository Interfaces**: Suffix with `Repository` in `domain/` (e.g., `UserRepository`, `OrderRepository`).
 *   **Repository Implementations**: Unexported struct in `infrastructure/` (e.g., `userRepository`, `orderRepository`) exposed via constructor `NewUserRepository(db *gorm.DB) domain.UserRepository`.
-*   **Usecase Struct**: Suffix with `Usecase` (e.g., `UserUsecase`, `OrderUsecase`).
+*   **Usecases**: one package per feature, `usecase/<feature>/` (e.g. `usecase/role`). The type is `Service`, built by `NewService(Deps)`; a feature with one operation may name the type after it. Follow the neighboring package in the module.
 *   **Handler Struct**: Suffix with `Handler` in `delivery/` (e.g., `UserHandler`, `OrderHandler`).
 *   **DTOs**:
     *   Requests: Suffix with `Request` (e.g., `CreateOrderRequest`, `LoginRequest`).

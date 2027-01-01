@@ -21,180 +21,71 @@ This skill provides patterns, recipes, and best practices for writing comprehens
 
 ---
 
-## 2. Usecase Unit Testing (Mocking Repositories)
+## 2. Usecase Unit Testing (Handwritten Fakes)
 
-Usecases depend only on `domain.<Entity>Repository` interfaces. Mock them using `testify/mock` or a lightweight handwritten mock struct.
+Usecases depend only on interfaces, so tests pass in-memory fakes. No mock generator. The reference is `modules/org/usecase/role/service_test.go`:
 
-### 2.1 Handwritten Mock Pattern (Zero External Tool Dependency)
+* One fake per interface (`memRoleRepo`, `recordedAudit`) that behaves like the real one: filters by company scope, returns the same sentinel errors, paginates.
+* A `fakeTx` whose `Execute` just calls `fn(ctx)`.
+* One `setupTestService(t)` helper that seeds data, injects a fixed `Now`, and returns the service with the fakes to assert on.
+* `require` for preconditions, `assert` for the behavior under test.
+* Name tests after the business rule when there is one (`TestBR_CORE_ORG_024_OwnerOnlyGrants`).
 
-```go
-package usecase_test
-
-import (
-    "context"
-    "testing"
-
-    "<go-core>/modules/user/domain"
-    "<go-core>/modules/user/usecase"
-    "<go-core>/pkg/response"
-    "github.com/stretchr/testify/assert"
-    "go.uber.org/zap"
-)
-
-// mockUserRepository implements domain.UserRepository
-type mockUserRepository struct {
-    findByEmailFn func(ctx context.Context, email string) (*domain.User, error)
-    createFn      func(ctx context.Context, user *domain.User) error
-    getByIDFn     func(ctx context.Context, id string) (*domain.User, error)
-}
-
-func (m *mockUserRepository) FindByEmail(ctx context.Context, email string) (*domain.User, error) {
-    if m.findByEmailFn != nil {
-        return m.findByEmailFn(ctx, email)
-    }
-    return nil, domain.ErrUserNotFound
-}
-
-func (m *mockUserRepository) Create(ctx context.Context, u *domain.User) error {
-    if m.createFn != nil {
-        return m.createFn(ctx, u)
-    }
-    return nil
-}
-
-func (m *mockUserRepository) GetByID(ctx context.Context, id string) (*domain.User, error) {
-    if m.getByIDFn != nil {
-        return m.getByIDFn(ctx, id)
-    }
-    return nil, domain.ErrUserNotFound
-}
-
-func (m *mockUserRepository) GetByIDs(ctx context.Context, ids []string) ([]*domain.User, error) {
-    return nil, nil
-}
-
-func (m *mockUserRepository) List(ctx context.Context, params response.PaginationParams) ([]*domain.User, int64, error) {
-    return nil, 0, nil
-}
-
-func (m *mockUserRepository) Update(ctx context.Context, u *domain.User) error {
-    return nil
-}
-
-func (m *mockUserRepository) Delete(ctx context.Context, id string) error {
-    return nil
-}
-```
-
-### 2.2 Table-Driven Usecase Test
+### 2.1 Table-Driven Usecase Test
 
 ```go
-func TestUserUsecase_Register(t *testing.T) {
-    logger := zap.NewNop() // Fast no-op logger for tests
-
+func TestRoleService_Create(t *testing.T) {
     tests := []struct {
         name        string
-        input       usecase.RegisterDTO
-        setupMock   func(m *mockUserRepository)
-        expectedErr error
+        input       role.CreateInput
+        callerOwner bool
+        wantErr     error
     }{
-        {
-            name: "success: registers new user",
-            input: usecase.RegisterDTO{
-                Name:     "John Doe",
-                Email:    "john@example.com",
-                Password: "securePassword123!",
-            },
-            setupMock: func(m *mockUserRepository) {
-                m.findByEmailFn = func(ctx context.Context, email string) (*domain.User, error) {
-                    return nil, domain.ErrUserNotFound // User doesn't exist yet
-                }
-                m.createFn = func(ctx context.Context, u *domain.User) error {
-                    return nil
-                }
-            },
-            expectedErr: nil,
-        },
-        {
-            name: "failure: email already in use",
-            input: usecase.RegisterDTO{
-                Name:     "John Doe",
-                Email:    "existing@example.com",
-                Password: "securePassword123!",
-            },
-            setupMock: func(m *mockUserRepository) {
-                m.findByEmailFn = func(ctx context.Context, email string) (*domain.User, error) {
-                    return &domain.User{ID: "user-123", Email: email}, nil
-                }
-            },
-            expectedErr: domain.ErrEmailAlreadyInUse,
-        },
+        {name: "creates a custom role", input: role.CreateInput{Name: "Checker", PermissionCodes: []string{"inventory.item.view"}}},
+        {name: "rejects a taken name", input: role.CreateInput{Name: "Admin"}, wantErr: domain.ErrRoleNameTaken},
     }
 
     for _, tt := range tests {
         t.Run(tt.name, func(t *testing.T) {
-            mockRepo := &mockUserRepository{}
-            if tt.setupMock != nil {
-                tt.setupMock(mockRepo)
-            }
+            svc, _, _, aud, companyID, actorID := setupTestService(t)
 
-            uc := usecase.NewUserUsecase(mockRepo, logger)
-            res, err := uc.Register(context.Background(), tt.input)
+            detail, err := svc.Create(context.Background(), companyID, actorID, tt.callerOwner, tt.input)
 
-            if tt.expectedErr != nil {
-                assert.Error(t, err)
-                assert.ErrorIs(t, err, tt.expectedErr)
-                assert.Nil(t, res)
-            } else {
-                assert.NoError(t, err)
-                assert.NotNil(t, res)
-                assert.Equal(t, tt.input.Email, res.Email)
+            if tt.wantErr != nil {
+                require.ErrorIs(t, err, tt.wantErr)
+                assert.Empty(t, aud.entries)
+                return
             }
+            require.NoError(t, err)
+            assert.Equal(t, tt.input.Name, detail.Name)
+            assert.Len(t, aud.entries, 1)
         })
     }
 }
 ```
 
+Tests that need PostgreSQL skip when `TEST_DATABASE_URL` is unset and create their own database (`openIsolatedGormDB` in `modules/org/setup_test.go`). A fake cannot prove locking, unique constraints, or transaction rollback; test those there.
+
 ---
 
 ## 3. Delivery / HTTP Handler Testing (Fiber v3)
 
-Test Fiber endpoints directly in memory using `app.Test(...)` without starting an actual network listener.
+Mount the module's real routes on a Fiber app with stub repositories, a generated JWT key, and a stub access resolver, then call `app.Test(req)`. This also proves route order and permission guards. The reference is `setupRoleTestApp` in `modules/org/delivery/role_handler_test.go`.
 
 ```go
-package delivery_test
+app, token, existingID, _ := setupRoleTestApp(t, middleware.Access{
+    Active:      true,
+    Permissions: map[string]struct{}{},
+})
 
-import (
-    "bytes"
-    "encoding/json"
-    "net/http"
-    "net/http/httptest"
-    "testing"
-
-    "github.com/gofiber/fiber/v3"
-    "github.com/stretchr/testify/assert"
-)
-
-func TestUserHandler_Create_ValidationFailure(t *testing.T) {
-    app := fiber.New()
-
-    // Wire handler with dummy usecase
-    // app.Post("/api/v1/users", handler.Create)
-
-    payload := map[string]string{
-        "name":  "",             // required field missing
-        "email": "invalid-email", // invalid format
-    }
-    body, _ := json.Marshal(payload)
-
-    req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewReader(body))
-    req.Header.Set("Content-Type", "application/json")
-
-    resp, err := app.Test(req)
-    assert.NoError(t, err)
-    assert.Equal(t, fiber.StatusUnprocessableEntity, resp.StatusCode)
-}
+req := httptest.NewRequest(http.MethodGet, "/api/v1/roles/"+existingID, nil)
+req.Header.Set("Authorization", "Bearer "+token)
+resp, err := app.Test(req)
+require.NoError(t, err)
+assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 ```
+
+Cover per endpoint: the guard (401, 403), validation (422), each mapped sentinel error, and the success envelope.
 
 ---
 

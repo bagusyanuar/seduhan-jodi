@@ -16,7 +16,8 @@ One PostgreSQL database, one schema per backend module, one migration folder per
 
 ```text
 migrations/
-├── org/           # always first: company, outlet, user, role, permission
+├── platform/      # always first: outbox, processed events, audit, document numbers
+├── org/           # before any business module: company, location, user, role, permission
 ├── catalog/
 ├── sales/
 ├── inventory/
@@ -31,6 +32,7 @@ migrations/
 
 ## 2. File Naming: Timestamps
 ```bash
+# from packages/go-core; create the two files by hand if the migrate CLI is not installed
 migrate create -ext sql -dir migrations/<module> -format 20060102150405 <verb>_<object>
 # → migrations/sales/20261224103000_create_orders.up.sql / .down.sql
 ```
@@ -65,15 +67,15 @@ CREATE TABLE IF NOT EXISTS sales.orders (
 CREATE INDEX IF NOT EXISTS idx_orders_outlet_created ON sales.orders (outlet_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_orders_outlet_status  ON sales.orders (outlet_id, status) WHERE deleted_at IS NULL;
 
-INSERT INTO org.permissions (code, module, name, description) VALUES
-    ('sales.view', 'sales', 'View orders', 'View orders and bills'),
-    ('sales.void', 'sales', 'Void items',  'Void order items with approval')
+INSERT INTO org.permissions (code, module, group_label, label, description, sort_order, owner_only_grant) VALUES
+    ('sales.order.view', 'sales', 'Penjualan', 'Lihat pesanan', 'Lihat pesanan dan bill', 10, false),
+    ('sales.order.void', 'sales', 'Penjualan', 'Void item', 'Void item pesanan dengan persetujuan', 20, false)
 ON CONFLICT (code) DO NOTHING;
 ```
 
 ```sql
 -- migrations/sales/20261224103000_create_orders.down.sql
-DELETE FROM org.permissions WHERE code IN ('sales.view', 'sales.void');
+DELETE FROM org.permissions WHERE code IN ('sales.order.view', 'sales.order.void');
 DROP TABLE IF EXISTS sales.orders;
 ```
 
@@ -98,23 +100,22 @@ Old API versions and **old POS app versions** keep running during a rollout.
 - **PowerSync-replicated tables:** check sync rules and the currently released POS version (`offline-sync.md`).
 
 ## 7. Running Migrations
-Migrations live in `packages/go-core/migrations/<module>/`. Each system app's `cmd/migrate` runner applies the modules listed in its `internal/bootstrap/modules.go` (ADR-0012), in that order, `org` first: `apps/warehouse-api` runs `org`, `inventory`, `procurement`, `distribution` (and `finance` once added); `apps/cafe-api` runs `org`, `catalog`, `sales`, `inventory`, `procurement`, `hr` (and `finance`). Each system migrates its own database. For each it calls golang-migrate with the module folder and `x-migrations-table=schema_migrations_<module>`.
+Migrations live in `packages/go-core/migrations/<module>/` and are embedded into the binaries (`migrations/embed.go`). Each system app's `cmd/migrate` runs the modules returned by `Migrations()` in its `internal/bootstrap/modules.go` (ADR-0012), in that order: `platform`, then `org`, then business modules. Each system migrates its own database.
 
 ```bash
-make migrate-up                          # all modules, in order
-make migrate-up MODULE=sales             # one module
-make migrate-down MODULE=hr STEPS=1
-make migrate-version MODULE=finance
-make migrate-create MODULE=sales NAME=create_orders
-
-# equivalent raw CLI for one module
-migrate -path migrations/sales \
-  -database "$DATABASE_URL&x-migrations-table=schema_migrations_sales" up
+# from the system app folder, e.g. apps/warehouse-api, with .env loaded (see its AGENTS.md)
+go run ./cmd/migrate up
+go run ./cmd/migrate status
+go run ./cmd/migrate down <module> <steps>
+go run ./cmd/migrate force <module> <version>
 ```
 
-- A failed migration marks **only that module** dirty. Fix the SQL, then `migrate ... force <version>` for that module.
+`down` and `force` are refused when `APP_ENV=production` without `--yes-production`.
+
+- A failed migration marks **only that module** dirty. Fix the SQL, then `force <version>` for that module.
 - Applying migrations to a shared or remote database requires the user's go-ahead (`tooling.md`). Never start Docker to get a database.
-- A new module must be added to the runner's ordered list.
+- A new module must be added to `Migrations()`.
+- Migration tests pin counts (`migrations/org_migration_test.go` counts permissions and built-in grants): update them when seeds change.
 
 ## 8. Checklist
 - [ ] File in the owning module's folder with a timestamp prefix; `.up`/`.down` pair, down idempotent

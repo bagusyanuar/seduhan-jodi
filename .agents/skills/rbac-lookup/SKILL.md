@@ -12,73 +12,33 @@ Constraints (roles, payload allowlist, route order): `rbac-lookup.md` rule. This
 
 ## 1. Adding a Lookup Endpoint
 
-### Domain
+The working example is the role lookup in `modules/org` (`delivery/role_routes.go`, `delivery/role_handler.go`). Copy its shape.
+
+### Usecase
+`org` needs no lookup method on the repository: `role.Service.Lookup` reuses `List` with an active-status filter and maps to a minimal `LookupItem`.
+
 ```go
-// MenuItemLookup is the minimal projection for dropdowns.
-type MenuItemLookup struct {
-    ID   string
-    Name string
-    SKU  string
-}
-
-type MenuItemLookupFilter struct {
-    Search     string
-    CategoryID *string
-}
-
-type MenuItemRepository interface {
-    // ...
-    GetLookup(ctx context.Context, scope Scope, filter MenuItemLookupFilter, params response.PaginationParams) ([]*MenuItemLookup, int64, error)
-}
+roles, total, err := s.deps.Roles.List(ctx, companyID, domain.RoleFilter{
+    Status: domain.RoleStatusActive,
+    Search: search,
+}, params)
+// map each row to LookupItem{ID, Name, Code}
 ```
 
-### Infrastructure
-```go
-func (r *menuItemRepository) GetLookup(ctx context.Context, scope domain.Scope, f domain.MenuItemLookupFilter, p response.PaginationParams) ([]*domain.MenuItemLookup, int64, error) {
-    q := r.db.WithContext(ctx).
-        Model(&MenuItemModel{}).
-        Select("id", "name", "sku").
-        Where("company_id = ?", scope.CompanyID).
-        Where("is_active = ?", true)
-
-    if f.CategoryID != nil {
-        q = q.Where("category_id = ?", *f.CategoryID)
-    }
-    if f.Search != "" {
-        q = q.Where("name ILIKE ?", "%"+f.Search+"%")
-    }
-
-    var total int64
-    if err := q.Count(&total).Error; err != nil {
-        return nil, 0, err
-    }
-
-    var models []MenuItemModel
-    if err := q.Order("name ASC").Offset(p.Offset()).Limit(p.PerPage).Find(&models).Error; err != nil {
-        return nil, 0, err
-    }
-
-    out := make([]*domain.MenuItemLookup, len(models))
-    for i, m := range models {
-        out[i] = &domain.MenuItemLookup{ID: m.ID, Name: m.Name, SKU: m.SKU}
-    }
-    return out, total, nil
-}
-```
+The scope ID is always an explicit argument. When the table is wide or holds sensitive columns, add a repository method that selects the allowlisted columns only, with the same scope, active filter, `Count`, and pagination.
 
 Users lookup additionally excludes `DEVELOPER` and filters to staff assigned to the caller's outlet.
 
-### Usecase
-Map to a `LookupResponse` DTO containing only allowlisted fields.
-
 ### Delivery
+The handler maps to a `<Entity>LookupItemResponse` DTO with allowlisted fields only, and answers with `response.SuccessWithMeta`.
+
 ```go
-group := api.Group("/menu-items", middleware.Auth(jwtManager))
-group.Get("", middleware.RequirePermission(permChecker, "catalog.view"), h.List)
-group.Get("/lookup", h.GetLookup) // authenticated only
-group.Get("/:id", middleware.RequirePermission(permChecker, "catalog.view"), h.GetByID)
+roles := api.Group("/roles", deps.Guard.Auth())
+// Static route must be registered before parameterized /:id.
+roles.Get("/lookup", h.Lookup) // authenticated only
+roles.Get("", deps.Guard.RequirePermission("org.role.view"), h.List)
+roles.Get("/:id", deps.Guard.RequirePermission("org.role.view"), h.Get)
 ```
-Return with `response.SuccessWithMeta`.
 
 ### Spec
 Document the endpoint in the module's spec file (`api-spec/modules/<module>.yaml` or `<module>/<feature>.yaml`) with the minimal schema (`add-endpoint` skill).
@@ -86,8 +46,8 @@ Document the endpoint in the module's spec file (`api-spec/modules/<module>.yaml
 ## 2. Adding Permission Codes
 1. Choose codes `<module>.<resource>.<action>`: CRUD (`view`, `create`, `update`, `delete`) plus domain actions (`sales.order.void`, `sales.order.refund`, `inventory.stock_count.finalize`), each with an Indonesian label and group for the role editor (Office feature `ROL`).
 2. Seed them in the module migration with `ON CONFLICT (code) DO NOTHING`, delete them in `.down.sql` (`db-migration` skill).
-3. Handlers accept `permChecker middleware.PermissionChecker`, wired with the RBAC usecase in bootstrap.
-4. Permission checks are outlet-aware: the checker resolves the user's roles **for the outlet in scope**.
+3. Guard routes with `guard.RequirePermission("<code>")`, after `guard.Auth()`. Inside `org` the guard is `deps.Guard`; another module resolves it with `platform.Resolve[*middleware.Guard](app.Services)`. There is no checker to wire per module.
+4. Permission checks are outlet-aware: `Auth` resolves the subject's access **for the outlet in scope** (`modules/org/usecase/access`).
 5. Update the role/permission matrix in the module PRD.
 
 ## 3. Approval Actions (POS)
