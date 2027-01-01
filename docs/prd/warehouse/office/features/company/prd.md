@@ -7,19 +7,20 @@
 | **Kode ID** | `WRH-OFC-CMP` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-27 |
+| **Terakhir diperbarui** | 2027-01-01 |
 | **Fase rilis** | Fase 0–1 |
-| **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md) (perintah setup, FR-WRH-OFC-AUT-016), [Purchase order](../../../inventory/features/purchase-order/prd.md), [PRD Distribution](../../../distribution/prd.md), [PRD Finance](../../../finance/prd.md), [platform](../../../../../architecture/platform.md) bagian 3 (`APP_TIMEZONE`) |
+| **Dokumen terkait** | [User stories](./user-stories.md), [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md) (perintah setup, FR-WRH-OFC-AUT-016), [Purchase order](../../../inventory/features/purchase-order/prd.md), [PRD Distribution](../../../distribution/prd.md), [PRD Finance](../../../finance/prd.md), [platform](../../../../../architecture/platform.md) bagian 3 (`APP_TIMEZONE`) |
 
 ## Riwayat Perubahan
 
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-27 | Tech lead project | Draft awal: profil company, status pajak, satu lokasi gudang. Keputusan: zona waktu tetap di konfigurasi server, status PKP disimpan di sini, company dan lokasi dibuat perintah setup, logo menyusul |
+| 0.2 | 2027-01-01 | Developer warehouse | Tautan ke user stories |
 
 ---
 

@@ -7,13 +7,13 @@
 | **Kode ID** | `WRH-OFC-AUT` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-29 |
+| **Terakhir diperbarui** | 2027-01-01 |
 | **Fase rilis** | Fase 0–1 |
-| **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [User](../user/prd.md), [Role dan permission](../role/prd.md), rule `go-authentication.md` |
+| **Dokumen terkait** | [User stories](./user-stories.md), [spek modul `org`](../../../../../architecture/modules/org.md), [User](../user/prd.md), [Role dan permission](../role/prd.md), rule `go-authentication.md` |
 
 ## Riwayat Perubahan
 
@@ -22,6 +22,7 @@
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
 | 0.2 | 2026-12-27 | Developer warehouse | Login dengan email atau username (BR-CORE-ORG-001, keputusan epic #64); masa toleransi refresh 30 detik (FR-005) |
 | 0.3 | 2026-12-29 | Developer warehouse | Ganti nama `packages/backoffice-core` menjadi `packages/web-core` (ADR-0015) |
+| 0.4 | 2027-01-01 | Developer warehouse | Tautan ke user stories; bagian 13 disesuaikan dengan kontrak `org-contract.md` (ORG-T-06, ORG-T-08, bagian 8.3) |
 
 ---
 
@@ -168,9 +169,9 @@ Tidak ada di fase 1.
 
 | Situasi | Perilaku yang diharapkan |
 |---|---|
-| Dua tab browser memperbarui token bersamaan | Aplikasi web melakukan refresh satu kali (single-flight) dan tab lain memakai hasilnya, supaya rotasi tidak dianggap pencurian |
+| Dua tab browser memperbarui token bersamaan | Satu perpanjangan per tab; tab yang kalah cepat mengulang perpanjangan sekali, dan sesi tidak dicabut (BR-CORE-ORG-008) |
 | Refresh token lama dipakai lagi | Sesi itu dicabut seluruhnya, user harus login ulang (FR-WRH-OFC-AUT-005) |
-| User dinonaktifkan saat sedang login | Request berikutnya yang butuh refresh ditolak. Access token yang masih berlaku habis paling lama 15 menit |
+| User dinonaktifkan saat sedang login | Semua sesinya dicabut dan request berikutnya langsung ditolak |
 | Admin mereset password user yang sedang login | Semua sesi user dicabut, login berikutnya wajib ganti password |
 | Perintah setup dijalankan saat sudah ada user | Ditolak tanpa mengubah data |
 | Jam server dan perangkat berbeda sedikit | Toleransi waktu kecil saat verifikasi token (rule `go-authentication.md`) |

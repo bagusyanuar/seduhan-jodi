@@ -7,13 +7,13 @@
 | **Kode ID** | `WRH-OFC-ROL` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2027-01-01 |
 | **Fase rilis** | Fase 0–1 |
-| **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [User](../user/prd.md), rule `rbac-lookup.md` |
+| **Dokumen terkait** | [User stories](./user-stories.md), [spek modul `org`](../../../../../architecture/modules/org.md), [User](../user/prd.md), rule `rbac-lookup.md` |
 
 ## Riwayat Perubahan
 
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
 | 0.2 | 2026-12-27 | Developer warehouse | Role bawaan dibuat perintah setup dari katalog yang di-seed migration (kontrak `org-contract.md` bagian 5.7 dan 10) |
+| 0.3 | 2027-01-01 | Developer warehouse | Tautan ke user stories |
 
 ---
 
