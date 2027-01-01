@@ -215,6 +215,13 @@ func TestLoginHistoryHandler_PermissionsFiltersPaginationAndDTO(t *testing.T) {
 	respUnauth, err := app.Test(reqUnauth, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusUnauthorized, respUnauth.StatusCode)
+	var errUnauth struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.NewDecoder(respUnauth.Body).Decode(&errUnauth))
+	assert.Equal(t, "UNAUTHENTICATED", errUnauth.Error.Code)
 
 	// 2. Missing org.login_history.view permission -> 403
 	reqForbidden := httptest.NewRequest(http.MethodGet, "/api/v1/login-attempts", nil)
@@ -222,6 +229,13 @@ func TestLoginHistoryHandler_PermissionsFiltersPaginationAndDTO(t *testing.T) {
 	respForbidden, err := app.Test(reqForbidden, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusForbidden, respForbidden.StatusCode)
+	var errForbidden struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.NewDecoder(respForbidden.Body).Decode(&errForbidden))
+	assert.Equal(t, "FORBIDDEN", errForbidden.Error.Code)
 
 	// 3. Admin gets 200, newest first, user omitted for unrecognized identifier, 1 batch query
 	reqOK := httptest.NewRequest(http.MethodGet, "/api/v1/login-attempts?page=1&per_page=10", nil)
@@ -284,4 +298,15 @@ func TestLoginHistoryHandler_PermissionsFiltersPaginationAndDTO(t *testing.T) {
 	respInvalid, err := app.Test(reqInvalid, testCfg)
 	require.NoError(t, err)
 	assert.Equal(t, http.StatusUnprocessableEntity, respInvalid.StatusCode)
+	var errInvalid struct {
+		Error struct {
+			Code    string              `json:"code"`
+			Details map[string][]string `json:"details"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.NewDecoder(respInvalid.Body).Decode(&errInvalid))
+	assert.Equal(t, "VALIDATION_ERROR", errInvalid.Error.Code)
+	assert.Contains(t, errInvalid.Error.Details, "user_id")
+	assert.Contains(t, errInvalid.Error.Details, "succeeded")
+	assert.Contains(t, errInvalid.Error.Details, "from")
 }

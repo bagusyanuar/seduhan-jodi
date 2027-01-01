@@ -395,6 +395,8 @@ paths:
                         $ref: '#/components/schemas/LoginAttempt'
                     meta:
                       $ref: ../../common.yaml#/components/schemas/Meta
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
         '401':
           $ref: ../../common.yaml#/components/responses/Unauthorized
         '403':
