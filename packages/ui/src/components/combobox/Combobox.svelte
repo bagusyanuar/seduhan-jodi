@@ -10,6 +10,7 @@
 	import { cn } from '../../utils/cn';
 	import { FLOATING_ITEM, FLOATING_SURFACE } from '../../utils/floating';
 	import { FIELD_FOCUS_RING, FIELD_INVALID, INSET_FOCUS_RING } from '../../utils/interactive';
+	import { Button } from '../button';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import IconLoader from '~icons/lucide/loader-circle';
 	import { filterComboboxItems } from './combobox.filter';
@@ -20,6 +21,13 @@
 		items,
 		inputValue = $bindable(''),
 		isLoading = false,
+		serverSearch = false,
+		hasMore = false,
+		isLoadingMore = false,
+		onLoadMore,
+		errorMessage,
+		onRetry,
+		onOpenChange,
 		placeholder,
 		invalid,
 		disabled = false,
@@ -37,11 +45,13 @@
 	let open = $state(false);
 	/** The list takes its width and position from the field; bits-ui would use the input alone. */
 	let anchor = $state<HTMLDivElement | null>(null);
+	let listEl = $state<HTMLElement | null>(null);
+	let sentinelEl = $state<HTMLDivElement | null>(null);
 	const field = getFormFieldContext();
 	const isInvalid = $derived(invalid ?? field?.invalid ?? false);
 	const isRequired = $derived(required || (field?.required ?? false));
 	const describedBy = $derived(joinIds(ariaDescribedBy, field?.describedBy));
-	const visible = $derived(filterComboboxItems(items, inputValue));
+	const visible = $derived(serverSearch ? items : filterComboboxItems(items, inputValue));
 	const canClear = $derived(clearable && value !== '' && !disabled && !rest.readonly);
 	/** Label of the last choice, for server search where `items` no longer holds it. */
 	let chosen = $state<{ value: string; label: string } | undefined>();
@@ -62,20 +72,59 @@
 	function handleOpenChange(next: boolean): void {
 		// A new search starts from the full list each time the list opens.
 		if (!next) inputValue = '';
+		if (next && errorMessage) onRetry?.();
+		onOpenChange?.(next);
 	}
 
 	const loadingLabel = $derived(labels?.loading ?? 'Memuat');
+	const loadingMoreLabel = $derived(labels?.loadingMore ?? 'Memuat lagi');
 	const emptyLabel = $derived(labels?.empty ?? 'Tidak ada hasil');
+	const retryLabel = $derived(labels?.retry ?? 'Coba lagi');
 	/** Focus stays in the input, so loading and empty are announced from a live region. */
 	const statusText = $derived(
-		!open ? '' : isLoading ? loadingLabel : visible.length === 0 ? emptyLabel : ''
+		!open
+			? ''
+			: isLoading
+				? loadingLabel
+				: errorMessage
+					? errorMessage
+					: isLoadingMore
+						? loadingMoreLabel
+						: visible.length === 0
+							? emptyLabel
+							: ''
 	);
+
+	// Observe the sentinel at the end of the list to trigger loading the next page.
+	// Re-runs when `visible.length` changes so a short page that already fits still triggers.
+	$effect(() => {
+		void visible.length;
+		if (!open || !listEl || !sentinelEl || !hasMore || isLoading || isLoadingMore || errorMessage) {
+			return;
+		}
+		if (typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					observer.disconnect();
+					onLoadMore?.();
+				}
+			},
+			{ root: listEl }
+		);
+		observer.observe(sentinelEl);
+		return () => observer.disconnect();
+	});
 
 	/** bits-ui opens on a key press only; pasting or autofill opens the list too. */
 	function handleInput(event: Event & { currentTarget: HTMLInputElement }): void {
 		inputValue = event.currentTarget.value;
 		displayText = inputValue;
-		if (!open) open = true;
+		if (!open) {
+			open = true;
+			if (errorMessage) onRetry?.();
+			onOpenChange?.(true);
+		}
 		// Emptying the text of an optional field clears its value at once, so choosing the same
 		// item again is a new choice; a required field keeps its value until another is chosen.
 		if (inputValue.trim() === '' && !isRequired && value !== '') {
@@ -95,15 +144,37 @@
 
 	/** The button removes itself, so focus goes back to the input. */
 	function handleClear(): void {
+		const wasOpen = open;
 		open = false;
 		value = '';
 		chosen = undefined;
 		inputValue = '';
 		displayText = '';
+		if (wasOpen) onOpenChange?.(false);
 		onValueChange?.('');
 		anchor?.querySelector('input')?.focus();
 	}
+
+	/** Clicking retry removes the button from DOM, so focus returns to the input. */
+	function handleRetry(): void {
+		onRetry?.();
+		anchor?.querySelector('input')?.focus();
+	}
 </script>
+
+{#snippet errorBanner(withDivider: boolean)}
+	<div
+		class={cn(
+			'gap-cozy flex items-center justify-between px-2 py-1.5 text-sm',
+			withDivider && 'border-line mt-1 border-t'
+		)}
+	>
+		<span class="text-danger-text min-w-0 flex-1">{errorMessage}</span>
+		<Button variant="secondary" size="sm" onclick={handleRetry}>
+			{retryLabel}
+		</Button>
+	</div>
+{/snippet}
 
 <ComboboxPrimitive.Root
 	type="single"
@@ -167,39 +238,53 @@
 		<ComboboxPrimitive.Content
 			customAnchor={anchor}
 			sideOffset={4}
-			aria-busy={isLoading || undefined}
-			class={cn(
-				FLOATING_SURFACE,
-				'z-50 max-h-72 w-(--bits-combobox-anchor-width) min-w-40 overflow-y-auto p-1 outline-none'
-			)}
+			aria-busy={isLoading || isLoadingMore || undefined}
+			class={cn(FLOATING_SURFACE, 'z-50 w-(--bits-combobox-anchor-width) min-w-40 outline-none')}
 		>
-			{#if isLoading}
-				<div
-					class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
-					aria-hidden="true"
-				>
-					<IconLoader class="size-4 animate-spin" />
-					{loadingLabel}
-				</div>
-			{:else if visible.length === 0}
-				<div class="text-ink-muted px-2 py-1.5 text-sm" aria-hidden="true">{emptyLabel}</div>
-			{:else}
-				{#each visible as item (item.value)}
-					<ComboboxPrimitive.Item
-						value={item.value}
-						label={item.label}
-						disabled={item.disabled}
-						class={FLOATING_ITEM}
+			<ComboboxPrimitive.Viewport bind:ref={listEl} class="max-h-72 overflow-y-auto p-1">
+				{#if isLoading}
+					<div
+						class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
+						aria-hidden="true"
 					>
-						{#snippet children({ selected })}
-							<span class="min-w-0 flex-1 truncate">{item.label}</span>
-							{#if selected}
-								<IconCheck class="text-ink size-4 shrink-0" aria-hidden="true" />
-							{/if}
-						{/snippet}
-					</ComboboxPrimitive.Item>
-				{/each}
-			{/if}
+						<IconLoader class="size-4 animate-spin" />
+						{loadingLabel}
+					</div>
+				{:else if visible.length === 0 && errorMessage}
+					{@render errorBanner(false)}
+				{:else if visible.length === 0}
+					<div class="text-ink-muted px-2 py-1.5 text-sm" aria-hidden="true">{emptyLabel}</div>
+				{:else}
+					{#each visible as item (item.value)}
+						<ComboboxPrimitive.Item
+							value={item.value}
+							label={item.label}
+							disabled={item.disabled}
+							class={FLOATING_ITEM}
+						>
+							{#snippet children({ selected })}
+								<span class="min-w-0 flex-1 truncate">{item.label}</span>
+								{#if selected}
+									<IconCheck class="text-ink size-4 shrink-0" aria-hidden="true" />
+								{/if}
+							{/snippet}
+						</ComboboxPrimitive.Item>
+					{/each}
+					{#if isLoadingMore}
+						<div
+							class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
+							aria-hidden="true"
+						>
+							<IconLoader class="size-4 animate-spin" />
+							{loadingMoreLabel}
+						</div>
+					{:else if errorMessage}
+						{@render errorBanner(true)}
+					{:else if hasMore}
+						<div bind:this={sentinelEl} class="h-px w-full shrink-0" aria-hidden="true"></div>
+					{/if}
+				{/if}
+			</ComboboxPrimitive.Viewport>
 		</ComboboxPrimitive.Content>
 	</ComboboxPrimitive.Portal>
 </ComboboxPrimitive.Root>
