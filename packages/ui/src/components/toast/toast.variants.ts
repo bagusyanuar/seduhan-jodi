@@ -2,16 +2,16 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { FLOATING_SURFACE } from '../../utils/floating';
 
 export const toasterVariants = cva(
-	'gap-cozy pointer-events-none fixed z-60 flex max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto',
+	'gap-cozy pointer-events-none fixed z-60 flex max-h-dvh w-[min(26rem,100vw)] overflow-y-auto p-4',
 	{
 		variants: {
 			position: {
-				'top-left': 'top-4 left-4 flex-col-reverse',
-				'top-center': 'top-4 left-1/2 -translate-x-1/2 flex-col-reverse',
-				'top-right': 'top-4 right-4 flex-col-reverse',
-				'bottom-left': 'bottom-4 left-4 flex-col',
-				'bottom-center': 'bottom-4 left-1/2 -translate-x-1/2 flex-col',
-				'bottom-right': 'right-4 bottom-4 flex-col'
+				'top-left': 'top-0 left-0 flex-col-reverse',
+				'top-center': 'top-0 left-1/2 -translate-x-1/2 flex-col-reverse',
+				'top-right': 'top-0 right-0 flex-col-reverse',
+				'bottom-left': 'bottom-0 left-0 flex-col',
+				'bottom-center': 'bottom-0 left-1/2 -translate-x-1/2 flex-col',
+				'bottom-right': 'right-0 bottom-0 flex-col'
 			}
 		},
 		defaultVariants: { position: 'bottom-right' }

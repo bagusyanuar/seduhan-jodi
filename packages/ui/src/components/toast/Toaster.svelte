@@ -37,9 +37,25 @@
 	let section: HTMLElement | undefined = $state();
 	let hovered = false;
 	let focused = false;
+	let lastNewestId = 0;
 
 	$effect(() => {
 		setToastMax(max);
+	});
+
+	// When a new toast enters, scroll the region so the newest toast is in view.
+	$effect(() => {
+		const newest = items.at(-1);
+		if (!newest) {
+			lastNewestId = 0;
+			return;
+		}
+		if (newest.id === lastNewestId) return;
+		lastNewestId = newest.id;
+		const el = section?.querySelector(`[data-toast-id="${newest.id}"]`);
+		if (el instanceof HTMLElement) {
+			el.scrollIntoView({ block: 'nearest' });
+		}
 	});
 
 	function sync(): void {
@@ -93,6 +109,7 @@
 >
 	{#each items as item (item.id)}
 		<div
+			data-toast-id={item.id}
 			class={toastVariants({ tone: item.tone })}
 			role={item.tone === 'error' || item.tone === 'warning' ? 'alert' : 'status'}
 		>

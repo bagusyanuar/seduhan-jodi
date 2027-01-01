@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '../../theme.css';
 import { toast } from './toast.svelte';
 import ToasterDemo from './Toaster.demo.svelte';
 
@@ -123,12 +124,12 @@ describe('Toaster', () => {
 	});
 
 	it.each([
-		['top-left', ['top-4', 'left-4', 'flex-col-reverse']],
-		['top-center', ['top-4', 'left-1/2', '-translate-x-1/2', 'flex-col-reverse']],
-		['top-right', ['top-4', 'right-4', 'flex-col-reverse']],
-		['bottom-left', ['bottom-4', 'left-4', 'flex-col']],
-		['bottom-center', ['bottom-4', 'left-1/2', '-translate-x-1/2', 'flex-col']],
-		['bottom-right', ['bottom-4', 'right-4', 'flex-col']]
+		['top-left', ['top-0', 'left-0', 'flex-col-reverse']],
+		['top-center', ['top-0', 'left-1/2', '-translate-x-1/2', 'flex-col-reverse']],
+		['top-right', ['top-0', 'right-0', 'flex-col-reverse']],
+		['bottom-left', ['bottom-0', 'left-0', 'flex-col']],
+		['bottom-center', ['bottom-0', 'left-1/2', '-translate-x-1/2', 'flex-col']],
+		['bottom-right', ['bottom-0', 'right-0', 'flex-col']]
 	] as const)('positions the region at %s', async (position, expectedClasses) => {
 		await render(ToasterDemo, { position });
 		const region = page.getByRole('region', { name: 'Notifikasi' });
@@ -146,4 +147,40 @@ describe('Toaster', () => {
 		await expect.element(page.getByText('Dua')).toBeVisible();
 		await expect.element(page.getByText('Tiga')).toBeVisible();
 	});
+
+	it('leaves padding around toast cards so box-shadow is not clipped by overflow-y-auto', async () => {
+		await render(ToasterDemo);
+		toast.success('Barang tersimpan');
+		const status = page.getByRole('status');
+		await expect.element(status).toBeVisible();
+		const region = page.getByRole('region', { name: 'Notifikasi' }).element();
+		const card = status.element();
+		const style = getComputedStyle(region);
+		expect(parseFloat(style.paddingLeft)).toBeGreaterThanOrEqual(12);
+		expect(parseFloat(style.paddingBottom)).toBeGreaterThanOrEqual(12);
+		const regionRect = region.getBoundingClientRect();
+		const cardRect = card.getBoundingClientRect();
+		expect(cardRect.left - regionRect.left).toBeGreaterThanOrEqual(12);
+		expect(regionRect.right - cardRect.right).toBeGreaterThanOrEqual(12);
+	});
+
+	it.each(['bottom-right', 'top-center'] as const)(
+		'scrolls the newest toast into view when persistent toasts overflow at %s',
+		async (position) => {
+			await render(ToasterDemo, { position });
+			for (let i = 1; i <= 15; i++) {
+				toast.info(`Toast ${i}`, {
+					description: 'Keterangan tambahan agar tinggi daftar melebihi tinggi viewport.',
+					persistent: true
+				});
+			}
+			const newest = page.getByText('Toast 15', { exact: true });
+			await expect.element(newest).toBeVisible();
+			const region = page.getByRole('region', { name: 'Notifikasi' }).element();
+			const regionRect = region.getBoundingClientRect();
+			const newestRect = newest.element().getBoundingClientRect();
+			expect(newestRect.top).toBeGreaterThanOrEqual(regionRect.top - 1);
+			expect(newestRect.bottom).toBeLessThanOrEqual(regionRect.bottom + 1);
+		}
+	);
 });
