@@ -1,7 +1,6 @@
 # shellcheck shell=bash
 # High-risk area of a file, where subtle bugs need the stronger reviewer model (empty when none).
 # Sourced by scripts/review-scope.sh and scripts/review-carry.sh.
-# Keep in sync with the "Reviewer model" table in .agents/skills/pr-review/SKILL.md.
 risk_of() {
   case "$1" in
     *.md) ;;

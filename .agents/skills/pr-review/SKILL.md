@@ -41,33 +41,10 @@ scripts/review-scope.sh <N>
 ```
 It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents), the **rules** that match the changed files through each rule's `paths:` frontmatter, the always-on rules, the **checklist** per lens, and the **skills** that the changed files touch. Read every matched rule before judging code under it, then the lens checklist. Where a lens has a checklist (`checklists/<lens>.md`, today `go` and `svelte`), it replaces reading the listed skills; open a listed skill only to confirm a finding. Lenses without a checklist: read the listed skills where the change falls in their area.
 
-| Lens | Files | Skills to consult |
-|---|---|---|
-| go | `*.go`, `go.mod`, `go.work` | `go-best-practices`, `go-security-audit` (handlers, auth, SQL, secrets), `go-test-generator`, `rbac-lookup`, `observability-health` |
-| migrations | `**/migrations/**` | `db-migration` |
-| api | `api-spec/**` | `add-endpoint` |
-| svelte | `apps/warehouse`, `apps/cafe`, `packages/ui`, `packages/web-core`, `packages/domain` | `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, `cva-tailwind`, `ux-audit` |
-| flutter | `apps/pos`, `apps/kds`, `apps/ess`, `packages/dart` | `flutter-feature-testing`, `offline-schema-and-sync`, `flutter-api-integration`, `flutter-build-check` |
-| docs | `docs/**` | `new-prd`, `new-adr`, `new-user-story` |
-| ci | `.github/**`, `scripts/**` | Bash 3.2 compatibility (macOS), every action tag exists (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`), tool versions pinned |
-| agents | `.agents/**`, `AGENTS.md`, `CLAUDE.md` | Rules keep both `paths:` and `trigger`/`globs`; symlinks untouched |
-
-Keep this table and `skills_of` / `skills_for_file` in `scripts/review-scope.sh` in sync, and keep each checklist in `checklists/` in sync with the skills it distills: a PR that changes a checked rule in one of those skills updates the checklist too.
+The lens to file mapping and the skills per lens live in `scripts/review-scope.sh` (`lens_of`, `skills_of`, `skills_for_file`). Keep each checklist in `checklists/` in sync with the skills it distills: a PR that changes a checked rule in one of those skills updates the checklist too.
 
 ### Reviewer model
-The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the reasons. Most findings here are breaches of written rules, which the lighter tier catches; the stronger tier pays off where bugs need multi-step reasoning (concurrent requests, partial failures, rounding chains).
-
-| Suggests opus when the change touches | Why |
-|---|---|
-| `**/migrations/**` | Locks, backfills, and irreversible schema changes |
-| `packages/go-core/platform/**` | Outbox, events, transactions, document numbers: shared by every module |
-| Paths naming money, pricing, tax, rounding, UoM, or conversion | Precision and rounding chains (`money-precision.md`) |
-| Paths naming sync, upload, offline, or PowerSync | Idempotent replay and ordering (`offline-sync.md`) |
-| Paths naming auth, RBAC, permission, middleware, JWT, or session | Access control and outlet scoping (`multi-outlet.md`) |
-| Two or more `packages/go-core/modules/*` | Module boundaries and cross-module events |
-| More than 400 changed lines | Too much to hold for a lighter pass |
-
-Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author. Keep this table and `risk_of` in `scripts/lib/review-risk.sh` in sync.
+The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the reasons (high-risk areas in `scripts/lib/review-risk.sh`, several backend modules, or more than 400 changed lines). Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author.
 
 ## 3. Review Passes (in this order)
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
@@ -80,19 +57,7 @@ Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you
 7. **CI.** Read `gh pr checks <N>` once, without waiting. A red check is a blocker even when the code looks right. Checks still running: mark the row `⏳ Berjalan` and go on; the merge gate (`pull-request` skill) refuses a merge until every check passed, so the review does not wait for them.
 
 ## 4. Robustness Hunt
-Search for the patterns, do not only read top to bottom. Report only what has a concrete failure scenario.
-
-**Go and SQL**
-- **Queries:** a repository or DB call inside a loop (N+1); `Preload` across modules; list endpoints without pagination; unbounded `Find`; `SELECT *` on wide tables; a new filter or sort without a supporting index (check the migration); missing company, outlet, or location filter (`multi-outlet.md`); `sort_by` not whitelisted.
-- **Races:** check-then-act without a lock or unique constraint (read stock, then decrement); read-modify-write without `SELECT ... FOR UPDATE` or an atomic `UPDATE ... SET x = x - ?`; lost updates on concurrent edits; double submit without an idempotency key or unique constraint; locks taken in inconsistent order (deadlock risk; `go-best-practices` 1.3); numbers or sequences computed with `MAX()+1` instead of `platform/docnumber`.
-- **Transactions:** a state change and its outbox event or audit row not in one transaction; HTTP or other slow external calls inside a transaction; errors swallowed so a partial write commits; a transaction opened in a repository instead of the use case (`pkg/trx`).
-- **Concurrency:** goroutines with no stop path (leaks); maps or slices shared without synchronization; `ctx` not propagated or replaced by `context.Background()`; missing timeouts on outbound calls.
-- **Precision:** floats for money or quantities; rounding not taken from the PRD (`money-precision.md`).
-- **Resources:** `rows.Close` missing; `defer` inside loops; response bodies not closed; DB pool exhaustion from held connections.
-- **Events:** consumers not idempotent; publisher reaching into another module's tables (`go-events-outbox.md`).
-
-**Svelte**
-- `$effect` that writes state it reads (self loop); stale responses overwriting newer ones (no abort or request guard); double submit (button not disabled while pending); missing loading, empty, or error state (`interaction-states`); unbounded lists without pagination or virtualization; subscriptions or intervals not cleaned up.
+Search for the patterns, do not only read top to bottom. Report only what has a concrete failure scenario. The Go and Svelte patterns are in `checklists/go.md` and `checklists/svelte.md`.
 
 **Flutter (POS, KDS, ESS)**
 - Offline writes not idempotent on re-sync (client IDs, `offline-sync.md`); local multi-row writes not atomic; totals computed differently from the shared fixtures; heavy work on the UI thread or rebuild storms.
@@ -147,11 +112,11 @@ The hidden marker line is what the merge gate reads; keep its format exactly, an
 ## 7. Re-review After Fixes
 - Read the previous review comments. Add a section `### Temuan sebelumnya` above `### Temuan` with one line per earlier finding, by its earlier code: `- ✅ B1 diperbaiki di <short sha>` or `- ❌ M1 belum diperbaiki: <why>`. New findings get new codes continuing the numbering (B2, M2, ...). The status line covers only passes the new commits touch (others `➖`, meaning not re-checked); do not restate earlier passes or findings beyond that one line each.
 - Review only the new commits (`git diff <previous reviewed sha>..<head>`), plus the code they interact with; do not re-review what the earlier verdict already passed. Rerun only the tests those commits touch, without mutation testing unless a fix is on a risky path, and without waiting for CI (pass 7).
-- A narrow re-review fits the lighter model tier (sonnet) even when the first review needed opus, unless the fix itself touches a high-risk area from the "Reviewer model" table.
+- A narrow re-review fits the lighter model tier (sonnet) even when the first review needed opus, unless the fix itself touches a high-risk area (`scripts/lib/review-risk.sh`).
 - Post a new comment with a new marker for the new head. The newest marker counts; older ones are history.
 - **Frozen scope.** A new finding in code that did not change since the previous review counts only as a blocker. Anything lower becomes a follow-up issue (created before the merge, linked in the comment), never a reason for `changes_requested`. No new minors in a re-review.
 - **Round limit by risk.** Count earlier `<!-- pr-review:` markers on the PR.
-  - **High-risk PRs** (`scripts/review-scope.sh` suggests opus: migrations, platform, money or quantity math, sync, auth, several modules, large diffs): no round limit while blockers remain, and every blocker fix needs proof: a test that fails without the fix, or a database constraint.
+  - **High-risk PRs** (`scripts/review-scope.sh` suggests opus): no round limit while blockers remain, and every blocker fix needs proof: a test that fails without the fix, or a database constraint.
   - **Other PRs** (UI components, docs, tooling, single-module CRUD): after the second re-review, if the verdict would still be `changes_requested`, stop. Post the verdict and ask the user to choose per open finding: fix it in this PR, accept it as a major and merge, or move it to a follow-up issue. Give each option's risk and your recommendation.
   - Blockers on money, outlet or company scope, races on writes, and security are never accepted or deferred under the limit; they are fixed in this PR.
 - **Turn repeats into checks.** A finding of a kind that already came up in an earlier PR gets a line in the comment proposing where to enforce it instead (a lint rule, a test, a checklist item in `checklists/`), so review does not have to catch it again.
