@@ -16,3 +16,16 @@ export const TOASTER_ATTRIBUTE = 'data-seduhan-toaster';
 export function isInsideToaster(target: EventTarget | null): boolean {
 	return target instanceof Element && target.closest(`[${TOASTER_ATTRIBUTE}]`) !== null;
 }
+
+/**
+ * Builds an `onInteractOutside` handler that prevents a click inside the Toaster
+ * region from closing a dialog or sheet underneath, then forwards to `onInteractOutside`.
+ */
+export function guardToasterInteractOutside(
+	onInteractOutside?: (event: PointerEvent) => void
+): (event: PointerEvent) => void {
+	return (event) => {
+		if (isInsideToaster(event.target)) event.preventDefault();
+		onInteractOutside?.(event);
+	};
+}
