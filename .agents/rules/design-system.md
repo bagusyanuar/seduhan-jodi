@@ -37,7 +37,7 @@ Tokens and class rules: `svelte-tailwind.md`. The backoffice is a dense, data-he
 - Glassmorphism and gradients are not part of this style.
 
 ## 3. Interaction
-- Every interactive element has hover, active, disabled, and **`focus-visible`** states. Never remove the outline without a visible replacement (`focus-visible:ring-2 ring-focus-ring ring-offset-2`).
+- Every interactive element has hover, active, disabled, and **`focus-visible`** states. Never remove the outline without a visible replacement (`FOCUS_RING` for buttons/links/non-field controls, or the border + glow constants `FIELD_FOCUS_RING` / `CONTROL_FIELD_FOCUS_RING` for form fields).
 - Disabled controls stay mounted and visually receded.
 - Every data-bound view handles error, loading, empty, and populated states (`interaction-states` skill).
 

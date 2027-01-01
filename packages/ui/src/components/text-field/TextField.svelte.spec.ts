@@ -31,14 +31,38 @@ describe('TextField', () => {
 		await expect.element(screen.getByText('/pcs')).toBeVisible();
 	});
 
-	it('shows the focus ring on the wrapper while the input has focus', async () => {
+	it('shows the focus border and glow on the wrapper while the input has focus', async () => {
 		const screen = await render(TextFieldDemo);
 		const input = screen.getByRole('textbox').element() as HTMLInputElement;
 		const wrapper = input.parentElement as HTMLElement;
-		expect(wrapper.className).toContain('has-[input:focus]:ring-2');
+		const restingBorder = getComputedStyle(wrapper).borderColor;
 		expect(getComputedStyle(wrapper).boxShadow).toBe('none');
 		input.focus();
 		await expect.poll(() => getComputedStyle(wrapper).boxShadow).not.toBe('none');
+		await expect.poll(() => getComputedStyle(wrapper).borderColor).not.toBe(restingBorder);
+	});
+
+	it('uses a distinct focus border colour when invalid', async () => {
+		const validScreen = await render(TextFieldDemo);
+		const validInput = validScreen.getByRole('textbox').element() as HTMLInputElement;
+		const validWrapper = validInput.parentElement as HTMLElement;
+		validInput.focus();
+		await expect.poll(() => getComputedStyle(validWrapper).boxShadow).not.toBe('none');
+		await Promise.all(validWrapper.getAnimations().map((animation) => animation.finished));
+		const validFocusBorder = getComputedStyle(validWrapper).borderColor;
+		await validScreen.unmount();
+
+		const invalidScreen = await render(TextFieldDemo, { invalid: true });
+		const invalidInput = invalidScreen.getByRole('textbox').element() as HTMLInputElement;
+		const invalidWrapper = invalidInput.parentElement as HTMLElement;
+		const restingInvalidBorder = getComputedStyle(invalidWrapper).borderColor;
+		invalidInput.focus();
+		await expect.poll(() => getComputedStyle(invalidWrapper).boxShadow).not.toBe('none');
+		await expect
+			.poll(() => getComputedStyle(invalidWrapper).borderColor)
+			.not.toBe(restingInvalidBorder);
+		await Promise.all(invalidWrapper.getAnimations().map((animation) => animation.finished));
+		expect(getComputedStyle(invalidWrapper).borderColor).not.toBe(validFocusBorder);
 	});
 
 	it('is dimmed and not editable when disabled', async () => {

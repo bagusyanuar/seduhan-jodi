@@ -8,7 +8,7 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import { cn } from '../../utils/cn';
 	import { FLOATING_ITEM, FLOATING_SURFACE } from '../../utils/floating';
-	import { FOCUS_RING } from '../../utils/interactive';
+	import { CONTROL_FIELD_FOCUS_RING, CONTROL_FIELD_INVALID } from '../../utils/interactive';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import type { SelectProps } from './select.types';
 
@@ -53,8 +53,10 @@
 		aria-describedby={describedBy}
 		class={cn(
 			'gap-tight bg-surface px-control-x text-ink flex h-9 w-full cursor-pointer items-center justify-between rounded-md border text-left text-sm transition-colors',
-			FOCUS_RING,
-			isInvalid ? 'border-danger-line' : 'border-line not-disabled:hover:border-line-strong',
+			CONTROL_FIELD_FOCUS_RING,
+			isInvalid
+				? CONTROL_FIELD_INVALID
+				: 'border-line not-disabled:not-focus-visible:hover:border-line-strong',
 			'disabled:cursor-not-allowed disabled:opacity-50',
 			className
 		)}

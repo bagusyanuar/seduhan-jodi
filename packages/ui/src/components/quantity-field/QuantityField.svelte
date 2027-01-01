@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { cn } from '../../utils/cn';
-	import { FIELD_FOCUS_RING } from '../../utils/interactive';
+	import { FIELD_FOCUS_RING, FIELD_INVALID } from '../../utils/interactive';
 	import { deleteAcrossSeparator, getBeforeInputText } from '../../utils/number-input';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import {
@@ -302,7 +302,7 @@
 	class={cn(
 		'gap-tight bg-surface px-control-x text-ink flex h-9 items-center rounded-md border text-sm transition-colors',
 		FIELD_FOCUS_RING,
-		isInvalid ? 'border-danger-line' : 'border-line',
+		isInvalid ? FIELD_INVALID : 'border-line',
 		!disabled && !isInvalid && 'hover:border-line-strong',
 		disabled && 'cursor-not-allowed opacity-50',
 		className

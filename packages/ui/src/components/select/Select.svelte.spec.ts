@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '../../theme.css';
 import SelectDemo from './Select.demo.svelte';
 
 describe('Select', () => {
@@ -62,5 +63,24 @@ describe('Select', () => {
 		const screen = await render(SelectDemo, { name: 'unit', value: 'kg' });
 		const hidden = screen.container.querySelector<HTMLInputElement>('input[name="unit"]');
 		expect(hidden?.value).toBe('kg');
+	});
+
+	it('keeps the focus border colour when hovered and keyboard-focused', async () => {
+		const screen = await render(SelectDemo);
+		const trigger = screen.getByRole('combobox', { name: 'Satuan' });
+		const triggerEl = trigger.element() as HTMLElement;
+		await userEvent.unhover(triggerEl);
+		expect(triggerEl.matches(':hover')).toBe(false);
+		await Promise.all(triggerEl.getAnimations().map((animation) => animation.finished));
+		const restingBorder = getComputedStyle(triggerEl).borderColor;
+		await userEvent.tab();
+		expect(document.activeElement).toBe(triggerEl);
+		await expect.poll(() => getComputedStyle(triggerEl).boxShadow).not.toBe('none');
+		await expect.poll(() => getComputedStyle(triggerEl).borderColor).not.toBe(restingBorder);
+		await Promise.all(triggerEl.getAnimations().map((animation) => animation.finished));
+		const focusBorder = getComputedStyle(triggerEl).borderColor;
+		await trigger.hover();
+		await Promise.all(triggerEl.getAnimations().map((animation) => animation.finished));
+		expect(getComputedStyle(triggerEl).borderColor).toBe(focusBorder);
 	});
 });

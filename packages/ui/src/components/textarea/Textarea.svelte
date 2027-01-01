@@ -4,7 +4,11 @@
 
 <script lang="ts">
 	import { cn } from '../../utils/cn';
-	import { DISABLED_STATE, FOCUS_RING } from '../../utils/interactive';
+	import {
+		CONTROL_FIELD_FOCUS_RING,
+		CONTROL_FIELD_INVALID,
+		DISABLED_STATE
+	} from '../../utils/interactive';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import type { TextareaProps } from './textarea.types';
 
@@ -32,8 +36,8 @@
 	const textareaClasses = $derived(
 		cn(
 			'bg-surface px-control-x py-control-y text-ink placeholder:text-ink-subtle w-full resize-y rounded-md border text-sm transition-colors',
-			FOCUS_RING,
-			isInvalid ? 'border-danger-line' : 'border-line',
+			CONTROL_FIELD_FOCUS_RING,
+			isInvalid ? CONTROL_FIELD_INVALID : 'border-line',
 			!disabled && !isInvalid && 'hover:border-line-strong',
 			DISABLED_STATE,
 			!hasCounter && className

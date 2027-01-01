@@ -1,2 +1,10 @@
 export { cn } from './cn';
-export { DISABLED_STATE, FIELD_FOCUS_RING, FOCUS_RING, INSET_FOCUS_RING } from './interactive';
+export {
+	CONTROL_FIELD_FOCUS_RING,
+	CONTROL_FIELD_INVALID,
+	DISABLED_STATE,
+	FIELD_FOCUS_RING,
+	FIELD_INVALID,
+	FOCUS_RING,
+	INSET_FOCUS_RING
+} from './interactive';

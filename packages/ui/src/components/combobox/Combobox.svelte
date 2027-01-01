@@ -8,7 +8,7 @@
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import { cn } from '../../utils/cn';
 	import { FLOATING_ITEM, FLOATING_SURFACE } from '../../utils/floating';
-	import { FIELD_FOCUS_RING, INSET_FOCUS_RING } from '../../utils/interactive';
+	import { FIELD_FOCUS_RING, FIELD_INVALID, INSET_FOCUS_RING } from '../../utils/interactive';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import IconLoader from '~icons/lucide/loader-circle';
 	import { filterComboboxItems } from './combobox.filter';
@@ -106,7 +106,7 @@
 		class={cn(
 			'bg-surface text-ink flex h-9 items-center rounded-md border text-sm transition-colors',
 			FIELD_FOCUS_RING,
-			isInvalid ? 'border-danger-line' : 'border-line',
+			isInvalid ? FIELD_INVALID : 'border-line',
 			!disabled && !isInvalid && 'hover:border-line-strong',
 			disabled && 'cursor-not-allowed opacity-50',
 			className
