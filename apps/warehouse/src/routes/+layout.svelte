@@ -15,5 +15,5 @@
 
 <QueryClientProvider client={queryClient}>
 	{@render children()}
-	<Toaster />
+	<Toaster position="top-center" />
 </QueryClientProvider>

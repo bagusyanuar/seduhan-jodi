@@ -58,6 +58,14 @@ Buttons outside a form (delete, toggle status, approve) run a TanStack Query mut
   })} />
 ```
 
+### Toast Options (`description`, `action`, `persistent`)
+
+Use the bare `toast.success(message)` / `toast.error(message)` / `toast.info(message)` / `toast.warning(message)` when one short sentence is enough. Add options only when they earn their space:
+
+- **`description`** — when the title alone lacks the context needed to act (e.g. which document or reason failed). Keep the title short and put the detail in `description`.
+- **`action`** — for an immediate, convenient follow-up (e.g. "Urungkan" or "Lihat"). **An action on a toast must never be the only way to do something** — toasts are transient and easy to miss, so the same action must remain reachable from the page or navigation.
+- **`persistent: true`** — only when the user must acknowledge a condition before moving on (e.g. lost connection or an unrecoverable background failure) and a timed dismissal would hide something they still need to see. Never use `persistent` for routine success or info feedback.
+
 `ConfirmDialog` awaits the promise `onConfirm` returns: the confirm button shows `isLoading` while it runs, the dialog closes when it resolves, and stays open for a retry when it rejects. So return `mutateAsync` (not `mutate`, which returns nothing and closes the dialog at once) and do not close the dialog yourself.
 
 A form's submit button keeps `isLoading={$submitting}` even though it also awaits a mutation: one loading signal per button.
