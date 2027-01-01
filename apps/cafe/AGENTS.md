@@ -16,7 +16,7 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 `svelte-architecture`, `svelte-best-practices`, `svelte-type-safety`, `svelte-naming`, `svelte-testing`, `svelte-tailwind`, `design-system`, `backoffice-layout`, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`).
 
 ## Skills
-`feature-architecture` (new feature), `api-integration` (wiring endpoints), `superforms` (forms), `tanstack-svelte` (tables), `svelte-runes`, `cva-tailwind` (component variants), `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`.
+`feature-architecture` (new feature), `api-integration` (wiring endpoints), `superforms` (forms), `tanstack-svelte` (tables), `svelte-runes`, `cva-tailwind` (component variants), `interaction-states`, `ui-slicing`, `ux-audit`.
 
 ## Commands (once scaffolded)
 ```sh

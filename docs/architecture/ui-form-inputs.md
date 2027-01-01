@@ -9,7 +9,7 @@
 | **Versi** | 0.1 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2026-12-30 |
-| **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ux-heuristics-slicing`; epic #105 |
+| **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ui-slicing`; epic #105 |
 
 ## Daftar Isi
 
@@ -123,7 +123,7 @@ Kapan dipakai: `Switch` untuk satu atribut hidup/mati sebuah entity (Aktif, PKP)
 |---|---|
 | `value` (bindable, `string`), `items: { value: string; label: string; description?: string; disabled?: boolean }[]`, `orientation?: 'vertical' \| 'horizontal'` (default `vertical`), `name`, `required?`, `disabled?`, `invalid?`, `onValueChange?` | Membungkus `bits-ui` RadioGroup (`role="radiogroup"`, panah untuk pindah, satu tab stop). Di dalam `FormField`: root `aria-labelledby={field.labelId}`, `aria-describedby`, `aria-invalid`, `aria-required` dari context; di luar `FormField` wajib `aria-label` atau `aria-labelledby`. Lingkaran `size-4` border `line-strong`, terpilih isi `bg-brand-solid`, invalid border `danger-line`. `description` di bawah label (`text-ink-muted text-sm`) dan terhubung ke itemnya lewat `aria-describedby`. Jarak antar item `gap-cozy` |
 
-Kapan dipakai: 2 sampai 5 pilihan eksklusif yang perlu terlihat sekaligus (Hick, skill `ux-heuristics-slicing`). Lebih dari 5, atau pilihan yang tidak perlu dibandingkan: `Select`.
+Kapan dipakai: 2 sampai 5 pilihan eksklusif yang perlu terlihat sekaligus (Hick, skill `ui-slicing`). Lebih dari 5, atau pilihan yang tidak perlu dibandingkan: `Select`.
 
 ### 4.7 `Alert`
 
