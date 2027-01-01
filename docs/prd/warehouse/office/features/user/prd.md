@@ -7,13 +7,13 @@
 | **Kode ID** | `WRH-OFC-USR` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-27 |
+| **Terakhir diperbarui** | 2027-01-01 |
 | **Fase rilis** | Fase 0–1 |
-| **Dokumen terkait** | [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md), [Role dan permission](../role/prd.md) |
+| **Dokumen terkait** | [User stories](./user-stories.md), [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md), [Role dan permission](../role/prd.md) |
 
 ## Riwayat Perubahan
 
@@ -21,6 +21,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal. Aturan bersama dipindah ke spek modul `org` (ADR-0013) |
 | 0.2 | 2026-12-27 | Developer warehouse | Username wajib, email opsional (BR-CORE-ORG-001, 011; keputusan epic #64); perubahan pada akun Owner khusus Owner (BR-CORE-ORG-017); lookup tanpa username |
+| 0.3 | 2027-01-01 | Developer warehouse | Tautan ke user stories; bagian 13 disesuaikan dengan kontrak `org-contract.md` (ORG-T-06, ORG-T-08, bagian 8.3) |
 
 ---
 
@@ -141,8 +142,8 @@ Tidak ada.
 | Username atau email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Username sudah terdaftar" atau "Email sudah terdaftar" |
 | Admin menutup dialog password sementara sebelum mencatatnya | Admin melakukan reset password lagi; password lama tidak bisa ditampilkan ulang |
 | Menonaktifkan owner terakhir | Ditolak (BR-CORE-ORG-016) |
-| User dinonaktifkan saat sedang mengisi form | Simpan berikutnya ditolak setelah access token habis; data yang belum tersimpan hilang |
-| Admin mengubah role user yang sedang login | Permission baru berlaku saat aplikasi memuat ulang profil (paling lambat saat access token diperbarui) |
+| User dinonaktifkan saat sedang mengisi form | Simpan berikutnya langsung ditolak; data yang belum tersimpan hilang |
+| Admin mengubah role user yang sedang login | Server menerapkan permission baru mulai request berikutnya; menu mengikuti saat aplikasi memuat ulang profil |
 
 ## 14. Acceptance Criteria
 
