@@ -8,6 +8,7 @@ export {
 	type ThemePreference
 } from './theme/theme.svelte';
 
+export * from './components/alert';
 export * from './components/app-shell';
 export * from './components/badge';
 export * from './components/button';
@@ -21,14 +22,20 @@ export * from './components/dropdown-menu';
 export * from './components/empty-state';
 export * from './components/form-field';
 export * from './components/header';
+export * from './components/helper-text';
+export * from './components/label';
 export * from './components/mock-badge';
 export * from './components/password-field';
+export * from './components/radio-group';
+export * from './components/search-field';
 export * from './components/select';
 export * from './components/sidebar';
 export * from './components/skeleton';
 export * from './components/spinner';
+export * from './components/switch';
 export * from './components/table';
 export * from './components/text-field';
+export * from './components/textarea';
 export * from './components/theme-toggle';
 export * from './components/toast';
 export * from './components/tooltip';

@@ -15,6 +15,8 @@
 
 <script lang="ts">
 	import { cn } from '../../utils/cn';
+	import HelperText from '../helper-text/HelperText.svelte';
+	import Label from '../label/Label.svelte';
 	import { setFormFieldContext } from './form-field.context';
 
 	let {
@@ -33,6 +35,7 @@
 			(message) => message !== ''
 		)
 	);
+	const labelId = $derived(`${htmlFor}-label`);
 	const hintId = $derived(`${htmlFor}-hint`);
 	const errorId = $derived(`${htmlFor}-error`);
 	const describedBy = $derived(
@@ -44,6 +47,9 @@
 	setFormFieldContext({
 		get id() {
 			return htmlFor;
+		},
+		get labelId() {
+			return labelId;
 		},
 		get describedBy() {
 			return describedBy;
@@ -58,21 +64,10 @@
 </script>
 
 <div class={cn('gap-tight flex flex-col', className)} {...rest}>
-	<label for={htmlFor} class="text-ink text-sm font-medium">
-		{label}
-		{#if required}
-			<span class="text-danger-text" aria-hidden="true">*</span>
-		{/if}
-	</label>
+	<Label for={htmlFor} id={labelId} {required}>{label}</Label>
 	{@render children?.()}
 	{#if hint}
-		<p id={hintId} class="text-ink-muted text-sm">{hint}</p>
+		<HelperText id={hintId}>{hint}</HelperText>
 	{/if}
-	{#if errors.length > 0}
-		<div id={errorId} role="alert" class="text-danger-text flex flex-col text-sm">
-			{#each errors as message, index (index)}
-				<p>{message}</p>
-			{/each}
-		</div>
-	{/if}
+	<HelperText id={errorId} tone="danger" messages={error} />
 </div>
