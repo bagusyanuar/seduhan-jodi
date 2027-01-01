@@ -32,7 +32,7 @@ Distilled from the skills `svelte-runes`, `feature-architecture`, `api-integrati
 - Dropdowns use `/lookup` endpoints, not admin lists. Signature changes: other consumers and the mock updated.
 
 ## Tables (`tanstack-svelte`)
-- Apps import table pieces only from `@seduhan/ui`, never `@tanstack/svelte-table` or `@tanstack/table-core`; no v8 API.
+- No TanStack Table v8 API. Direct headless library imports are a lint error: check only that no PR disables the rule or sets `allowHeadlessUi` outside `packages/ui`.
 - No hand-built table: `DataTable` and its parts, or the static table primitives; no raw `<table>` with ad-hoc classes.
 - Parent owns all table state; `data` and state slices passed as getters; `autoResetAll` stays `false`; one app-wide feature set.
 - Columns via `createDataTableColumnHelper` and `columnHelper.columns([...])`, layout in `meta`; refetch cue through `isFetching`, empty text through `labels.empty`, first load through the page's `Skeleton`.

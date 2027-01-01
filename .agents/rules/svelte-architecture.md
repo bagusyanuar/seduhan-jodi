@@ -64,7 +64,7 @@ src/routes/        file-based routing; pages only compose feature pages
 Apps use **styled, fixed-look components** from `packages/ui`. The look is decided once in the package; apps choose among its options. Headless libraries are an implementation detail of the package, not an API for apps.
 
 - **Check `@seduhan/ui` before writing markup.** A primitive (button, field, badge, dialog, table, menu) is never rebuilt in an app.
-- **Headless libraries stay inside the package.** `apps/*` and `packages/domain/*` never import `bits-ui`, `@tanstack/svelte-table`, or `@tanstack/table-core`. `@seduhan/ui` re-exports the types and helpers apps need (`ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState`, `renderComponent`, `renderSnippet`). TanStack **Query** is data fetching and stays at app level.
+- **Headless libraries stay inside the package.** `apps/*` and `packages/domain/*` never import `bits-ui`, `@tanstack/svelte-table`, or `@tanstack/table-core` (ESLint error from `@seduhan/config`; only `packages/ui` sets `allowHeadlessUi`). `@seduhan/ui` re-exports the types and helpers apps need (`ColumnDef`, `SortingState`, `PaginationState`, `RowSelectionState`, `renderComponent`, `renderSnippet`). TanStack **Query** is data fetching and stays at app level.
 - **Behavior is never hand-written.** Focus traps, popover positioning, listbox keyboard navigation, and table state come from `bits-ui` or TanStack inside the package.
 - **Apps customize only through these channels:**
   - props and `cva` variants (`variant`, `size`, `tone`, `isLoading`);
