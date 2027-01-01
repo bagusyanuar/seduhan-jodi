@@ -20,14 +20,14 @@
 						href={section.href}
 						class="focus-visible:ring-focus-ring focus-visible:ring-offset-canvas block rounded-lg focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
 					>
-						<Card class="hover:bg-surface-muted h-full transition-colors">
+						<Card interactive class="h-full">
 							<Typography variant="subheading">{section.label}</Typography>
 							<Typography variant="muted">{section.description}</Typography>
 						</Card>
 					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{:else}
-					<Card class="h-full opacity-60" aria-disabled="true">
+					<Card disabled class="h-full">
 						<div class="gap-cozy flex items-center">
 							<Typography variant="subheading">{section.label}</Typography>
 							<Badge>Segera</Badge>

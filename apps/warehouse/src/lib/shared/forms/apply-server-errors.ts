@@ -8,9 +8,22 @@ export interface ApplyServerErrorsOptions {
 	labels?: Record<string, string>;
 }
 
-/** `items.0.unitPrice` (toFieldErrors) to `items[0].unitPrice` (superforms). */
-function toSuperformsPath(path: string): string {
-	return path.replace(/\.(\d+)(?=\.|$)/g, '[$1]');
+function isArrayAtPath(data: unknown, path: string): boolean {
+	let current: unknown = data;
+	for (const segment of path.split('.')) {
+		if (current === null || typeof current !== 'object') return false;
+		current = (current as Record<string, unknown>)[segment];
+	}
+	return Array.isArray(current);
+}
+
+/**
+ * `items.0.unitPrice` (toFieldErrors) to `items[0].unitPrice` (superforms). Array-level errors
+ * go to `items._errors`, which is where superforms stores them for `$errors.items?._errors`.
+ */
+function toSuperformsPath(path: string, data: Record<string, unknown>): string {
+	const superPath = path.replace(/\.(\d+)(?=\.|$)/g, '[$1]');
+	return isArrayAtPath(data, path) ? `${superPath}._errors` : superPath;
 }
 
 /**
@@ -35,7 +48,7 @@ export function applyServerErrors<T extends Record<string, unknown>>(
 		// The path comes from the server and only names a key that exists in the form data.
 		setError(
 			form as SuperValidated<Record<string, unknown>>,
-			toSuperformsPath(path) as never,
+			toSuperformsPath(path, form.data) as never,
 			messages
 		);
 	}

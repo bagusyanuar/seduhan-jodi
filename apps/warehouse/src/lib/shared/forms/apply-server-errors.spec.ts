@@ -35,6 +35,31 @@ describe('applyServerErrors', () => {
 		expect(form.errors.items?.[0]?.unitPrice).toEqual(['harus positif']);
 	});
 
+	it('puts an array-level error under _errors', () => {
+		const form = defaults(zod4(schema));
+		const rest = applyServerErrors(form, validation({ items: ['minimal 1 baris'] }));
+		expect(form.errors.items?._errors).toEqual(['minimal 1 baris']);
+		expect(rest).toEqual([]);
+	});
+
+	it('keeps both array-level and row errors regardless of key order', () => {
+		const arrayFirst = defaults(zod4(schema), { items: [{ unitPrice: 0 }] } as never);
+		applyServerErrors(
+			arrayFirst,
+			validation({ items: ['minimal 1 baris'], 'items.0.unit_price': ['harus positif'] })
+		);
+		expect(arrayFirst.errors.items?._errors).toEqual(['minimal 1 baris']);
+		expect(arrayFirst.errors.items?.[0]?.unitPrice).toEqual(['harus positif']);
+
+		const rowFirst = defaults(zod4(schema), { items: [{ unitPrice: 0 }] } as never);
+		applyServerErrors(
+			rowFirst,
+			validation({ 'items.0.unit_price': ['harus positif'], items: ['minimal 1 baris'] })
+		);
+		expect(rowFirst.errors.items?._errors).toEqual(['minimal 1 baris']);
+		expect(rowFirst.errors.items?.[0]?.unitPrice).toEqual(['harus positif']);
+	});
+
 	it('returns a field the form does not have as "Label: pesan", with the key as fallback label', () => {
 		const form = defaults(zod4(schema));
 		const rest = applyServerErrors(

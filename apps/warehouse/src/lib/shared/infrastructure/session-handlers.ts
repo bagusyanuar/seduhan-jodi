@@ -1,7 +1,7 @@
-import type { SessionEndedReason, SessionStore } from '@seduhan/web-core';
+import type { SessionEndedReason, SessionStatus, SessionStore } from '@seduhan/web-core';
 
 export interface SessionHandlersDeps {
-	session: Pick<SessionStore, 'status' | 'end' | 'signOut'>;
+	session: Pick<SessionStore, 'status' | 'end' | 'signOut' | 'retryInit'>;
 	/** `goto` in production; injected so the handlers need no SvelteKit runtime. */
 	navigate: (url: string, options?: { replaceState?: boolean }) => unknown;
 	/** The page the user is on now, as path plus search. */
@@ -12,6 +12,7 @@ export interface SessionHandlersDeps {
 export interface SessionHandlers {
 	onSessionEnded: (reason: SessionEndedReason) => void;
 	onPasswordChangeRequired: () => void;
+	retrySession: () => Promise<SessionStatus>;
 	signOutAndRedirect: () => Promise<void>;
 }
 
@@ -34,6 +35,16 @@ export function createSessionHandlers(deps: SessionHandlersDeps): SessionHandler
 		},
 		onPasswordChangeRequired() {
 			void deps.navigate('/account/password');
+		},
+		async retrySession() {
+			const status = await deps.session.retryInit();
+			if (status === 'anonymous') {
+				const target = deps.currentPath();
+				await deps.navigate(`/login?redirectTo=${encodeURIComponent(target)}`, {
+					replaceState: true
+				});
+			}
+			return status;
 		},
 		async signOutAndRedirect() {
 			await deps.session.signOut();

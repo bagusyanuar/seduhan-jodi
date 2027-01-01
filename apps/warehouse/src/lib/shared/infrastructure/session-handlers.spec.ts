@@ -2,11 +2,19 @@ import type { SessionStatus } from '@seduhan/web-core';
 import { describe, expect, it, vi } from 'vitest';
 import { createSessionHandlers } from './session-handlers';
 
-function setup(status: SessionStatus, path = '/settings/users?page=2') {
+function setup(
+	status: SessionStatus,
+	path = '/settings/users?page=2',
+	retryResult: SessionStatus = 'unknown'
+) {
 	const calls: string[] = [];
 	const session = {
 		status,
 		end: vi.fn(() => calls.push('end')),
+		retryInit: vi.fn(() => {
+			calls.push('retryInit');
+			return Promise.resolve(retryResult);
+		}),
 		signOut: vi.fn(() => {
 			calls.push('signOut');
 			return Promise.resolve();
@@ -66,6 +74,28 @@ describe('onPasswordChangeRequired', () => {
 		handlers.onPasswordChangeRequired();
 		expect(navigate).toHaveBeenCalledExactlyOnceWith('/account/password');
 	});
+});
+
+describe('retrySession', () => {
+	it('navigates to login with redirectTo when retryInit resolves to anonymous', async () => {
+		const { handlers, session, navigate } = setup('unknown', '/settings/users?page=2', 'anonymous');
+		const result = await handlers.retrySession();
+		expect(result).toBe('anonymous');
+		expect(session.retryInit).toHaveBeenCalledOnce();
+		expect(navigate).toHaveBeenCalledWith('/login?redirectTo=%2Fsettings%2Fusers%3Fpage%3D2', {
+			replaceState: true
+		});
+	});
+
+	it.each<SessionStatus>(['authenticated', 'unknown'])(
+		'does not navigate when retryInit resolves to %s',
+		async (retryResult) => {
+			const { handlers, navigate } = setup('unknown', '/settings', retryResult);
+			const result = await handlers.retrySession();
+			expect(result).toBe(retryResult);
+			expect(navigate).not.toHaveBeenCalled();
+		}
+	);
 });
 
 describe('signOutAndRedirect', () => {

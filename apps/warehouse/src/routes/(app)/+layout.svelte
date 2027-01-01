@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { AppShell, Button, EmptyState, Header, MockBadge, Sidebar } from '@seduhan/ui';
+	import { AppShell, Button, EmptyState, Header, MockBadge, Sidebar, Spinner } from '@seduhan/ui';
 	import { hasActiveMock, ServerError } from '@seduhan/web-core';
 	import type { Snippet } from 'svelte';
 	import { handlers, session } from '$lib/shared/infrastructure/api';
@@ -9,11 +9,23 @@
 
 	let { children }: { children: Snippet } = $props();
 
+	let retrying = $state(false);
+
 	const profile = $derived(session.profile);
 	const navItems = $derived(visibleNavItems(profile));
 	const meta = $derived(resolvePageMeta(page.url.pathname));
 	const bootError = $derived(session.bootError);
 	const requestId = $derived(bootError instanceof ServerError ? bootError.requestId : null);
+
+	async function handleRetry(): Promise<void> {
+		if (retrying) return;
+		retrying = true;
+		try {
+			await handlers.retrySession();
+		} finally {
+			retrying = false;
+		}
+	}
 </script>
 
 {#if session.status === 'authenticated' && profile}
@@ -50,8 +62,14 @@
 				{/if}
 			{/snippet}
 			{#snippet action()}
-				<Button variant="primary" onclick={() => void session.retryInit()}>Coba lagi</Button>
+				<Button variant="primary" isLoading={retrying} onclick={() => void handleRetry()}>
+					Coba lagi
+				</Button>
 			{/snippet}
 		</EmptyState>
+	</main>
+{:else if session.status === 'unknown'}
+	<main class="flex min-h-dvh items-center justify-center p-6">
+		<Spinner label="Memuat sesi" />
 	</main>
 {/if}
