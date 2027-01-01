@@ -49,6 +49,7 @@
 		'aria-describedby': ariaDescribedBy,
 		oninput,
 		onbeforeinput,
+		oncompositionstart,
 		oncompositionend,
 		onfocus,
 		onblur,
@@ -70,6 +71,7 @@
 	let rejectMessage = $state('');
 	let lastCaret = 0;
 	let isDispatchingSyntheticInput = false;
+	let compositionInitialData = '';
 
 	$effect(() => {
 		const external = value;
@@ -229,20 +231,33 @@
 		await processTextInput(event.currentTarget);
 	}
 
+	function handleCompositionStart(
+		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
+	) {
+		oncompositionstart?.(event);
+		compositionInitialData = event.data ?? '';
+	}
+
 	async function handleCompositionEnd(
 		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
 	) {
 		oncompositionend?.(event);
 		const target = event.currentTarget;
 		const composed = event.data ?? '';
-		if (composed.includes('.') && clampedMaxFraction > 0) {
+		const initial = compositionInitialData;
+		compositionInitialData = '';
+
+		const normalizedComposed =
+			initial !== '' && composed.startsWith(initial)
+				? initial + composed.slice(initial.length).replace(/\./g, ',')
+				: composed.replace(/\./g, ',');
+
+		if (normalizedComposed !== composed && clampedMaxFraction > 0) {
 			const caret = target.selectionStart ?? target.value.length;
 			const compStart = caret - composed.length;
 			if (compStart >= 0 && target.value.slice(compStart, caret) === composed) {
 				target.value =
-					target.value.slice(0, compStart) +
-					composed.replace(/\./g, ',') +
-					target.value.slice(caret);
+					target.value.slice(0, compStart) + normalizedComposed + target.value.slice(caret);
 				target.setSelectionRange(caret, caret);
 			}
 		}
@@ -291,6 +306,7 @@
 		)}
 		onbeforeinput={handleBeforeInput}
 		oninput={handleInput}
+		oncompositionstart={handleCompositionStart}
 		oncompositionend={handleCompositionEnd}
 		onfocus={handleFocus}
 		onblur={handleBlur}

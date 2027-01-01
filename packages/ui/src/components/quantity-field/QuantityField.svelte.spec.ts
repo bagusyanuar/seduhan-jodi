@@ -170,6 +170,28 @@ describe('QuantityField', () => {
 		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('2.5');
 	});
 
+	it('M5: preserves existing thousand dots when IME recomposes existing text', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '1250' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('1.250');
+
+		input.focus();
+		input.dispatchEvent(new CompositionEvent('compositionstart', { data: '1.250', bubbles: true }));
+		input.value = '1.2503';
+		input.setSelectionRange(6, 6);
+		input.dispatchEvent(
+			new InputEvent('input', {
+				inputType: 'insertCompositionText',
+				isComposing: true,
+				bubbles: true
+			})
+		);
+		input.dispatchEvent(new CompositionEvent('compositionend', { data: '1.2503', bubbles: true }));
+
+		await expect.poll(() => input.value).toBe('12.503');
+		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('12503');
+	});
+
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(QuantityFieldDemo, {
 			allowNegative: fixture.options.allowNegative,
