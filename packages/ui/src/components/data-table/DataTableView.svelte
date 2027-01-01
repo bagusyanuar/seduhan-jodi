@@ -28,11 +28,11 @@
 </script>
 
 {#snippet retryAction()}
-	<Button variant="primary" onclick={onRetry}>{retryLabel}</Button>
+	<Button variant="primary" isLoading={isFetching} onclick={onRetry}>{retryLabel}</Button>
 {/snippet}
 
 <div class={cn('gap-loose flex flex-col', className)} {...rest}>
-	{#if errorMessage}
+	{#if errorMessage !== undefined}
 		<EmptyState title={errorTitle} action={onRetry ? retryAction : undefined}>
 			{#snippet description()}
 				<p>{errorMessage}</p>

@@ -29,3 +29,4 @@
 <Story name="Kosong" args={{ totalRows: 0, isEmpty: true }} />
 <Story name="Gagal" args={{ errorMessage: 'Koneksi ke server terputus.', onRetry: () => {} }} />
 <Story name="Memuat ulang" args={{ isFetching: true }} />
+<Story name="Gelap" globals={{ theme: 'Gelap' }} />

@@ -82,12 +82,62 @@ describe('DataTableView', () => {
 		await expect.element(screen.getByText('Halaman 1 dari 3')).toBeVisible();
 	});
 
-	it('supports custom labels and forwards isFetching to DataTable', async () => {
+	it('renders error state even when errorMessage is an empty string', async () => {
+		const screen = await render(DataTableViewDemo, {
+			errorMessage: '',
+			onRetry: vi.fn()
+		});
+
+		await expect.element(screen.getByText('Gagal memuat data')).toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
+		expect(screen.getByRole('table').elements()).toHaveLength(0);
+	});
+
+	it('shows loading state on the retry button while retrying a failed load', async () => {
+		const screen = await render(DataTableViewDemo, {
+			errorMessage: 'Gagal memuat.',
+			isFetching: true,
+			onRetry: vi.fn()
+		});
+
+		const retryButton = screen.getByRole('button', { name: 'Coba lagi' });
+		await expect.element(retryButton).toHaveAttribute('aria-busy', 'true');
+		await expect.element(retryButton).toBeDisabled();
+	});
+
+	it('forwards isFetching to DataTable', async () => {
 		const screen = await render(DataTableViewDemo, {
 			totalRows: 15,
 			isFetching: true
 		});
 
 		await expect.element(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+	});
+
+	it('uses custom errorTitle, retry, and loading labels when provided', async () => {
+		const customLabels = {
+			errorTitle: 'Gagal mengambil pengguna',
+			retry: 'Muat ulang',
+			loading: 'Memuat pengguna'
+		};
+
+		const errorScreen = await render(DataTableViewDemo, {
+			errorMessage: 'Timeout',
+			onRetry: vi.fn(),
+			labels: customLabels
+		});
+
+		await expect.element(errorScreen.getByText('Gagal mengambil pengguna')).toBeVisible();
+		await expect.element(errorScreen.getByRole('button', { name: 'Muat ulang' })).toBeVisible();
+
+		await errorScreen.unmount();
+
+		await render(DataTableViewDemo, {
+			isLoading: true,
+			labels: customLabels
+		});
+
+		const busyRegion = document.querySelector('[aria-busy="true"]');
+		expect(busyRegion?.getAttribute('aria-label')).toBe('Memuat pengguna');
 	});
 });
