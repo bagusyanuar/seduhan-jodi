@@ -69,6 +69,9 @@ describe('Select', () => {
 		const screen = await render(SelectDemo);
 		const trigger = screen.getByRole('combobox', { name: 'Satuan' });
 		const triggerEl = trigger.element() as HTMLElement;
+		await userEvent.unhover(triggerEl);
+		expect(triggerEl.matches(':hover')).toBe(false);
+		await Promise.all(triggerEl.getAnimations().map((animation) => animation.finished));
 		const restingBorder = getComputedStyle(triggerEl).borderColor;
 		await userEvent.tab();
 		expect(document.activeElement).toBe(triggerEl);
