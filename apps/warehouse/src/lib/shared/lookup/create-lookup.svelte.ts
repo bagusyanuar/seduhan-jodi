@@ -46,22 +46,25 @@ export function createLookup<T>(options: CreateLookupOptions<T>): LookupState {
 
 	$effect(() => () => clearTimeout(debounceTimer));
 
-	const query = createInfiniteQuery(() => ({
-		queryKey: [...options.queryKey(), debouncedSearch],
-		queryFn: async ({ pageParam }) => {
-			const result = await options.fetchPage({
-				search: debouncedSearch,
-				page: pageParam,
-				perPage
-			});
-			if (!result.success) throw result.error;
-			return result.data;
-		},
-		initialPageParam: 1,
-		getNextPageParam: (lastPage) =>
-			lastPage.meta.page < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined,
-		enabled: opened
-	}));
+	const query = createInfiniteQuery(() => {
+		const search = debouncedSearch;
+		return {
+			queryKey: [...options.queryKey(), search],
+			queryFn: async ({ pageParam }) => {
+				const result = await options.fetchPage({
+					search,
+					page: pageParam,
+					perPage
+				});
+				if (!result.success) throw result.error;
+				return result.data;
+			},
+			initialPageParam: 1,
+			getNextPageParam: (lastPage) =>
+				lastPage.meta.page < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined,
+			enabled: opened
+		};
+	});
 
 	const items = $derived.by(() => {
 		const pages = query.data?.pages ?? [];
@@ -83,7 +86,7 @@ export function createLookup<T>(options: CreateLookupOptions<T>): LookupState {
 		return list;
 	});
 
-	const isLoading = $derived(opened && query.isLoading && !query.isFetchingNextPage);
+	const isLoading = $derived(opened && query.isPending && !query.isFetchingNextPage);
 	const hasMore = $derived(Boolean(query.hasNextPage));
 	const isLoadingMore = $derived(query.isFetchingNextPage);
 	const hasError = $derived(query.isError || query.isFetchNextPageError);

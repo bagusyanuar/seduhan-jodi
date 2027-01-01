@@ -30,5 +30,6 @@
 </script>
 
 <QueryClientProvider client={queryClient}>
+	<button type="button" onclick={() => void queryClient.invalidateQueries()}>Invalidate</button>
 	<LookupInner bind:value {fetchPage} {selected} {perPage} {debounceMs} />
 </QueryClientProvider>
