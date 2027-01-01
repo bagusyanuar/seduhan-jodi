@@ -52,10 +52,7 @@ export const isoDateSchema: z.ZodType<IsoDate> = z
 	.refine(isIsoDate, { error: 'Tanggal tidak valid' });
 
 /** Field form opsional: '' atau IsoDate. Mapper input ke DTO mengubah '' menjadi null. */
-export const optionalIsoDateSchema: z.ZodType<IsoDate> = z.union([
-	z.literal(''),
-	isoDateSchema
-]);
+export const optionalIsoDateSchema: z.ZodType<IsoDate> = z.union([z.literal(''), isoDateSchema]);
 
 export function parseIsoDate(value: string | null | undefined): IsoDate | undefined {
 	if (value == null) {

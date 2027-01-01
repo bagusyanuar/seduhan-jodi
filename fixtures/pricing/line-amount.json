@@ -8,7 +8,5 @@
 		{ "quantity": "-1.5", "unit_price": 3, "expected": -5 },
 		{ "quantity": "0", "unit_price": 15000, "expected": 0 }
 	],
-	"overflow_cases": [
-		{ "quantity": "10000000", "unit_price": 1000000000, "expected": null }
-	]
+	"overflow_cases": [{ "quantity": "10000000", "unit_price": 1000000000, "expected": null }]
 }

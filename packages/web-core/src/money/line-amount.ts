@@ -28,7 +28,7 @@ export function lineAmount(quantity: string, unitPrice: number): number | null {
 		return null;
 	}
 
-	const resultNegative = qtyNegative !== (unitPrice < 0);
+	const resultNegative = qtyNegative !== unitPrice < 0;
 	return Number(resultNegative ? -absRounded : absRounded);
 }
 
