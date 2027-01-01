@@ -1,4 +1,11 @@
-export { cn, DISABLED_STATE, FIELD_FOCUS_RING, FOCUS_RING, INSET_FOCUS_RING } from './utils';
+export {
+	cn,
+	DISABLED_STATE,
+	FIELD_FOCUS_RING,
+	FOCUS_RING,
+	INSET_FOCUS_RING
+} from './utils';
+export { caretAfterDigits, countDigitsBefore } from './utils/number-input';
 export {
 	THEME_STORAGE_KEY,
 	getThemePreference,
@@ -25,7 +32,9 @@ export * from './components/header';
 export * from './components/helper-text';
 export * from './components/label';
 export * from './components/mock-badge';
+export * from './components/money-field';
 export * from './components/password-field';
+export * from './components/quantity-field';
 export * from './components/radio-group';
 export * from './components/search-field';
 export * from './components/select';

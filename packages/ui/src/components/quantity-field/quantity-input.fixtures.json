@@ -1,0 +1,70 @@
+[
+	{
+		"input": "1.250,5",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "1250.5" },
+		"display": "1.250,5"
+	},
+	{
+		"input": "2.5",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "2.5" },
+		"display": "2,5"
+	},
+	{
+		"input": "1.250",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "1250" },
+		"display": "1.250"
+	},
+	{
+		"input": "0.250",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "0.25" },
+		"display": "0,25"
+	},
+	{
+		"input": "0,12345",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": false, "reason": "fraction" }
+	},
+	{
+		"input": ",5",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "0.5" },
+		"display": "0,5"
+	},
+	{
+		"input": "12000",
+		"options": { "allowNegative": false, "maxFractionDigits": 0 },
+		"expected": { "ok": true, "value": "12000" },
+		"display": "12.000"
+	},
+	{
+		"input": "1,5",
+		"options": { "allowNegative": false, "maxFractionDigits": 0 },
+		"expected": { "ok": false, "reason": "fraction" }
+	},
+	{
+		"input": "-12,5",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": false, "reason": "negative" }
+	},
+	{
+		"input": "-12,5",
+		"options": { "allowNegative": true, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "-12.5" },
+		"display": "-12,5"
+	},
+	{
+		"input": "12345678901",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": false, "reason": "tooLarge" }
+	},
+	{
+		"input": "",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "" },
+		"display": ""
+	}
+]

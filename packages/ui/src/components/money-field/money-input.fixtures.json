@@ -1,0 +1,78 @@
+[
+	{
+		"input": "Rp 1.250.000",
+		"options": { "allowNegative": false },
+		"expected": { "ok": true, "value": 1250000 },
+		"display": "1.250.000"
+	},
+	{
+		"input": "Rp1.250.000,00",
+		"options": { "allowNegative": false },
+		"expected": { "ok": true, "value": 1250000 },
+		"display": "1.250.000"
+	},
+	{
+		"input": "1.250.000,50",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "fraction" }
+	},
+	{
+		"input": "1,250,000",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "invalid" }
+	},
+	{
+		"input": "1250.50",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "fraction" }
+	},
+	{
+		"input": "1.25",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "fraction" }
+	},
+	{
+		"input": "1.2.3",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "invalid" }
+	},
+	{
+		"input": "14250.00",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "invalid" }
+	},
+	{
+		"input": "-5.000",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "negative" }
+	},
+	{
+		"input": "-5.000",
+		"options": { "allowNegative": true },
+		"expected": { "ok": true, "value": -5000 },
+		"display": "-5.000"
+	},
+	{
+		"input": "1000000000000000",
+		"options": { "allowNegative": false },
+		"expected": { "ok": false, "reason": "tooLarge" }
+	},
+	{
+		"input": "007",
+		"options": { "allowNegative": false },
+		"expected": { "ok": true, "value": 7 },
+		"display": "7"
+	},
+	{
+		"input": "",
+		"options": { "allowNegative": false },
+		"expected": { "ok": true, "value": null },
+		"display": ""
+	},
+	{
+		"input": "-",
+		"options": { "allowNegative": true },
+		"expected": { "ok": true, "value": null },
+		"display": ""
+	}
+]
