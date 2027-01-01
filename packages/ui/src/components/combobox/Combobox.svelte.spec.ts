@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '../../theme.css';
 import ComboboxDemo from './Combobox.demo.svelte';
 
 describe('Combobox', () => {
+	it('opens a list as wide as the field and aligned with it', async () => {
+		const screen = await render(ComboboxDemo);
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await input.fill('kopi');
+		const field = (input.element() as HTMLElement).parentElement as HTMLElement;
+		const list = page.getByRole('listbox');
+		await expect.element(list).toBeVisible();
+		const box = (element: Element) => {
+			const { left, width } = element.getBoundingClientRect();
+			return { left: Math.round(left), width: Math.round(width) };
+		};
+		await expect.poll(() => box(list.element())).toEqual(box(field));
+	});
+
 	it('exposes combobox and listbox roles with aria-expanded', async () => {
 		const screen = await render(ComboboxDemo);
 		const input = screen.getByRole('combobox', { name: 'Supplier' });

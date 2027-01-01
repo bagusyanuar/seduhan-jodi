@@ -33,6 +33,8 @@
 	}: ComboboxProps = $props();
 
 	let open = $state(false);
+	/** The list takes its width and position from the field; bits-ui would use the input alone. */
+	let anchor = $state<HTMLDivElement | null>(null);
 	const field = getFormFieldContext();
 	const isInvalid = $derived(invalid ?? field?.invalid ?? false);
 	const isRequired = $derived(required || (field?.required ?? false));
@@ -103,6 +105,7 @@
 	onValueChange={handleValueChange}
 >
 	<div
+		bind:this={anchor}
 		class={cn(
 			'bg-surface text-ink flex h-9 items-center rounded-md border text-sm transition-colors',
 			FIELD_FOCUS_RING,
@@ -135,6 +138,7 @@
 	<span class="sr-only" role="status">{statusText}</span>
 	<ComboboxPrimitive.Portal>
 		<ComboboxPrimitive.Content
+			customAnchor={anchor}
 			sideOffset={4}
 			aria-busy={isLoading || undefined}
 			class={cn(
