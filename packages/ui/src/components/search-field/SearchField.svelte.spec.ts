@@ -35,8 +35,11 @@ describe('SearchField', () => {
 		const screen = await render(SearchFieldDemo, { onDebouncedChange });
 		const input = screen.getByRole('searchbox', { name: 'Cari' });
 
-		await input.fill('teh');
-		await userEvent.keyboard('{Enter}');
+		// Locator actions advance fake timers while they wait, so a slow `fill` can fire the debounce.
+		const el = input.element() as HTMLInputElement;
+		el.value = 'teh';
+		el.dispatchEvent(new Event('input', { bubbles: true }));
+		el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 		expect(onDebouncedChange).toHaveBeenCalledTimes(1);
 		expect(onDebouncedChange).toHaveBeenLastCalledWith('teh');
 
