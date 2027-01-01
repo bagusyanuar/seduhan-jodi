@@ -20,6 +20,17 @@ export const FIELD_FOCUS_RING =
 export const FIELD_INVALID =
 	'border-danger-line has-[input:focus]:border-danger-solid has-[input:focus]:ring-danger-solid/25';
 
+/**
+ * Focus and invalid border/glow classes for a segmented date field wrapper (`[data-segment]`).
+ * Same values as `FIELD_FOCUS_RING`, so buttons inside the field (clear, calendar trigger)
+ * show their own `INSET_FOCUS_RING` instead of a second ring on the wrapper.
+ */
+export const SEGMENT_FIELD_FOCUS_RING =
+	'has-[[data-segment]:focus]:border-focus-ring has-[[data-segment]:focus]:ring-3 has-[[data-segment]:focus]:ring-focus-ring/25';
+
+export const SEGMENT_FIELD_INVALID =
+	'border-danger-line has-[[data-segment]:focus]:border-danger-solid has-[[data-segment]:focus]:ring-danger-solid/25';
+
 /** Focus and invalid border/glow classes for a standalone form control (Textarea, Select). */
 export const CONTROL_FIELD_FOCUS_RING =
 	'focus-visible:outline-none focus-visible:border-focus-ring focus-visible:ring-3 focus-visible:ring-focus-ring/25';

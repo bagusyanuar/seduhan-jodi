@@ -6,7 +6,9 @@ export {
 	FIELD_FOCUS_RING,
 	FIELD_INVALID,
 	FOCUS_RING,
-	INSET_FOCUS_RING
+	INSET_FOCUS_RING,
+	SEGMENT_FIELD_FOCUS_RING,
+	SEGMENT_FIELD_INVALID
 } from './utils';
 export { caretAfterDigits, countDigitsBefore } from './utils/number-input';
 export {
@@ -27,6 +29,8 @@ export * from './components/checkbox';
 export * from './components/combobox';
 export * from './components/confirm-dialog';
 export * from './components/data-table';
+export * from './components/date-picker';
+export * from './components/date-range-picker';
 export * from './components/dialog';
 export * from './components/dropdown-menu';
 export * from './components/empty-state';
