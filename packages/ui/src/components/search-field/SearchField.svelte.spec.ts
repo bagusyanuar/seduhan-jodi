@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
+import '../../theme.css';
 import SearchFieldDemo from './SearchField.demo.svelte';
 
 describe('SearchField', () => {
@@ -100,5 +101,24 @@ describe('SearchField', () => {
 
 		await userEvent.keyboard('{Escape}');
 		await expect.element(screen.getByTestId('dialog-state')).toHaveTextContent('closed');
+	});
+
+	it('gives the clear button a 32px target without changing the field height', async () => {
+		const screen = await render(SearchFieldDemo);
+		const input = screen.getByRole('searchbox', { name: 'Cari' });
+		const el = input.element() as HTMLInputElement;
+		const fieldEl = el.parentElement as HTMLElement;
+		const heightWithoutValue = fieldEl.getBoundingClientRect().height;
+
+		el.value = 'kopi';
+		el.dispatchEvent(new Event('input', { bubbles: true }));
+
+		const clearButton = screen.getByRole('button', { name: 'Hapus pencarian' });
+		await expect.element(clearButton).toBeVisible();
+
+		const buttonRect = clearButton.element().getBoundingClientRect();
+		expect(buttonRect.width).toBe(32);
+		expect(buttonRect.height).toBe(32);
+		expect(fieldEl.getBoundingClientRect().height).toBe(heightWithoutValue);
 	});
 });
