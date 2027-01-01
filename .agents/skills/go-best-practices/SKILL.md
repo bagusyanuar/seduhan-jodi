@@ -1,73 +1,21 @@
 ---
 name: go-best-practices
 description: >-
-  Apply high-performance, robust, and idiomatic Go and GORM best practices.
-  Use when writing, refactoring, optimizing database queries, auditing memory allocations,
-  or ensuring concurrency safety in Go backend code.
+  Robustness recipes for Go and GORM that the rules do not cover: transactions, row locking and
+  deadlocks, batch writes, document numbering, and goroutine safety. Use when writing or refactoring
+  code with concurrent updates, multi-row writes, or background goroutines.
 ---
 
-# Go & GORM Best Practices Playbook
+# Go Robustness Recipes
 
-This skill provides actionable guidelines, patterns, and code checklists for writing high-performance, robust, and memory-efficient backend services using Go, Fiber v3, GORM, and PostgreSQL.
+Query basics (N+1, pagination, explicit columns, context, limit hacks) are in `go-query-optimization.md`; errors in `go-error-handling.md`; money in `money-precision.md`; indexes in the `db-migration` skill. They are not repeated here.
 
----
+## 1. Database
 
-## 1. Database & GORM Optimization
-
-### 1.1 Eliminate N+1 Queries (Batch Fetching)
-* **Never** issue database queries inside a loop.
-* When orchestrating cross-module entities (e.g. attaching User details to a list of Orders), collect IDs, query once with `GetByIDs(ctx, ids)`, and index in an in-memory hash map:
-```go
-// Pre-allocate slice with known capacity
-userIDs := make([]string, 0, len(orders))
-for _, o := range orders {
-    userIDs = append(userIDs, o.UserID)
-}
-
-// Single batch query
-users, err := uc.userRepo.GetByIDs(ctx, uniqueStrings(userIDs))
-if err != nil {
-    return nil, fmt.Errorf("failed to fetch users: %w", err)
-}
-
-// Pre-allocate map for O(1) lookups
-userMap := make(map[string]*userdomain.User, len(users))
-for _, u := range users {
-    userMap[u.ID] = u
-}
-```
-
-### 1.2 Bulk Insert with `CreateInBatches`
-* Do not call `db.Create(&singleItem)` in a loop.
-* Use `CreateInBatches` with a batch size of 100–500 to reduce round-trip latency and leverage multi-row `INSERT INTO ... VALUES (...)`:
-```go
-// Good: Single multi-row insert in chunks
-if err := r.db.WithContext(ctx).CreateInBatches(items, 100).Error; err != nil {
-    return fmt.Errorf("failed to bulk insert items: %w", err)
-}
-```
-
-### 1.3 Selective Projection (`SELECT`)
-* Never do `SELECT *` on tables with large columns (e.g. `TEXT`, `JSONB`, blobs).
-* Explicitly select only necessary fields using `.Select(...)`:
-```go
-var summaries []ProductSummary
-err := r.db.WithContext(ctx).
-    Model(&Product{}).
-    Select("id", "sku", "name", "price", "stock").
-    Where("status = ?", "active").
-    Find(&summaries).Error
-```
-
-### 1.4 Database Indexing Conventions
-* Indexes are created in SQL migrations (`db-migration` skill), never through GORM index tags: there is no AutoMigrate, and `domain` entities carry no GORM tags.
-* Index every frequently filtered, sorted, or joined column.
-* **Composite indexes** lead with the scope column and follow the query predicates (`WHERE outlet_id = ? AND status = ?` needs `(outlet_id, status)`).
-* **Soft delete:** partial indexes (`WHERE deleted_at IS NULL`).
-
-### 1.5 Safe Atomic Transactions
+### 1.1 Atomic Transactions
 * Usecases open transactions through `trx.Manager` (`pkg/trx`), which rolls back on error or panic and joins an already open transaction. Do not call `db.Transaction` from a module.
 * Pass `txCtx` to every call inside. Repositories pick the transaction up with `trx.GetDB(ctx, r.db)`.
+* Keep it short: no HTTP or other slow calls inside.
 ```go
 err := deps.Tx.Execute(ctx, func(txCtx context.Context) error {
     if err := deps.Roles.Create(txCtx, role); err != nil {
@@ -77,16 +25,10 @@ err := deps.Tx.Execute(ctx, func(txCtx context.Context) error {
 })
 ```
 
-### 1.6 Mandatory Context & Cancellation
-* Every GORM call **must** carry `ctx`: repositories start from `trx.GetDB(ctx, r.db)`, which applies it.
-* When an HTTP client drops connection or hits Fiber's timeout, the database query will immediately be cancelled in PostgreSQL instead of wasting server CPU/IO:
-```go
-result := trx.GetDB(ctx, r.db).Where("id = ?", id).First(&entity)
-```
-
-### 1.7 Batch Upsert (`clause.OnConflict`) Instead of Loop `UPDATE`s
-* Never execute `db.Model(...).Updates(...)` inside a `for` loop for multiple records (e.g., opname line items or order items).
-* Use `clause.OnConflict` to update all rows in **one** SQL round-trip:
+### 1.2 Batch Writes
+* Never `Create` or `Updates` in a loop.
+* Insert with `CreateInBatches` (100 to 500 rows).
+* Update many rows in one round trip with `clause.OnConflict`:
 ```go
 if err := trx.GetDB(ctx, r.db).Clauses(clause.OnConflict{
     Columns:   []clause.Column{{Name: "id"}},
@@ -96,156 +38,40 @@ if err := trx.GetDB(ctx, r.db).Clauses(clause.OnConflict{
 }
 ```
 
-### 1.8 Row-Level Locking, Deadlock Prevention & Prefetch Before Lock
-* For concurrent balance mutations (stock, wallet, credit) and state transitions (`Approve`, `Reject`, `Submit`):
-  1. **Batch-prefetch read-only metadata** (items, UoMs, conversions, recipes) **before** entering the write lock so `FOR UPDATE` locks are held for the shortest possible duration.
-  2. **Sort target IDs deterministically** (e.g., `sort.Slice` by `ItemID`) before acquiring `SELECT ... FOR UPDATE` on multiple rows to prevent PostgreSQL deadlocks.
-  3. **Upsert-then-lock for lazy rows**: When a balance row may not exist yet, execute `INSERT ... ON CONFLICT DO NOTHING` followed by `clause.Locking{Strength: "UPDATE"}` inside `trx.Manager`.
+### 1.3 Row Locking and Deadlocks
+For concurrent balance changes (stock, credit) and state transitions (`Approve`, `Reject`, `Submit`):
+1. **Prefetch read-only data** (items, UoMs, conversions, recipes) **before** taking write locks, so `FOR UPDATE` locks are held briefly.
+2. **Sort target IDs** before `SELECT ... FOR UPDATE` on several rows, so two transactions lock in the same order.
+3. **Lazy rows:** when the balance row may not exist yet, `INSERT ... ON CONFLICT DO NOTHING`, then lock it with `clause.Locking{Strength: "UPDATE"}`, inside the transaction.
 
-### 1.9 Race-Safe Document Numbering
-* Generating sequential human-readable numbers (e.g., `ADJ-202612-0001`, `PUR-202612-0001`) via `CountByMonth + 1` can collide under concurrent requests.
-* Always wrap `Create` in a bounded retry loop that catches unique-constraint errors (`duplicate key` / constraint name) and increments the sequence offset.
+For edits from a form, an optimistic `version` column is enough (`Update` in `modules/org/infrastructure/role_repo.go`).
 
-### 1.10 No Arbitrary Pagination Limit Hacks (`PerPage: 10000`)
-* **Never** call a paginated `List(...)` repository method with a hardcoded large `PerPage` (like `10000`) as a shortcut for cross-module filtering or in-memory aggregation.
-* Add a dedicated lightweight `SearchIDs` (`Pluck("id")`) or minimal-column projection (`ListBalances`), filter and slice/paginate **first**, and only enrich the single page returned to the caller.
+### 1.4 Document Numbers
+Use `platform/docnumber` (`Generator.Next(ctx, companyID, prefix, t)`), inside the same transaction as the document insert; it returns `ErrNoTransaction` otherwise. It is gap-free per company, prefix, and month. Never compute `COUNT + 1` or `MAX + 1`.
 
----
+## 2. Concurrency
 
-## 2. Go Memory & CPU Optimization
-
-### 2.1 Slice & Map Pre-allocation
-* Dynamic resizing (*growth factor reallocation*) triggers frequent GC cycles and heap allocations.
-* Always specify capacity when size is known or estimable:
-```go
-// Slices
-items := make([]ItemDTO, 0, len(rawEntities))
-
-// Maps
-lookup := make(map[string]ItemDTO, len(rawEntities))
-```
-
-### 2.2 Efficient String Concatenation
-* For loops or multiple concatenations, avoid `s += str` or `fmt.Sprintf`.
-* Use `strings.Builder` with `Grow` if approximate length is known:
-```go
-var sb strings.Builder
-sb.Grow(len(parts) * 16) // Pre-allocate buffer
-for _, p := range parts {
-    sb.WriteString(p)
-}
-result := sb.String()
-```
-
-### 2.3 Pointer vs Value Semantics
-* **Small Structs (<= 64 bytes / <= 3 fields)**: Prefer value passing (`Point`, `UUID`, primitive wrappers). Passing values on the stack is faster than pointer dereferences and avoids heap escapes.
-* **Large Structs & Mutated State**: Use pointers (`*User`, `*Order`, `*gorm.DB`).
-* **Slices & Maps**: Slices and maps are already reference-like header types. Do not pass `*[]string` or `*map[string]int` unless modifying the slice header itself.
-
-### 2.4 Struct Field Alignment (Padding Optimization)
-* Organize struct fields from largest byte size to smallest (pointers/int64 -> int32 -> int16/bool) to minimize memory padding in high-volume structs:
-```go
-// Optimal alignment: 64-bit first, then 32, 16, 8
-type MetricData struct {
-    Timestamp int64     // 8 bytes
-    Value     float64   // 8 bytes
-    Count     int32     // 4 bytes
-    Flags     uint8     // 1 byte
-    IsActive  bool      // 1 byte
-    // 2 bytes padding remaining instead of wasting 16 bytes
-}
-```
-
----
-
-## 3. Concurrency & Goroutine Safety
-
-### 3.1 Goroutine Panic Recovery
-* Unhandled panics in background goroutines crash the entire process.
-* Any goroutine spawned outside the HTTP lifecycle **must** recover safely:
+* A goroutine outside the HTTP lifecycle has a stop path and recovers its own panics; an unhandled panic kills the process.
 ```go
 go func() {
     defer func() {
         if r := recover(); r != nil {
-            logger.Error("panic recovered in background task",
-                zap.Any("error", r),
-                zap.Stack("stack"),
-            )
+            log.Error("panic recovered in background task", zap.Any("error", r), zap.Stack("stack"))
         }
     }()
-
     processAsyncJob(ctx)
 }()
 ```
+* Fan out with `golang.org/x/sync/errgroup` (`errgroup.WithContext`) so one failure cancels the rest; avoid a bare `sync.WaitGroup`.
+* A send or receive that can block uses `select` with `ctx.Done()` or a timeout.
 
-### 3.2 Structured Concurrency with `errgroup`
-* Avoid uncoordinated `go func()` with bare `sync.WaitGroup`.
-* Use `golang.org/x/sync/errgroup` with context cancellation so that if one concurrent task fails, all sibling tasks are cancelled immediately:
-```go
-g, ctx := errgroup.WithContext(ctx)
+## 3. Errors
+Never discard an error with `_ =` in business logic: handle it, log it, or return it wrapped with `%w`.
 
-g.Go(func() error {
-    return uc.processA(ctx)
-})
-
-g.Go(func() error {
-    return uc.processB(ctx)
-})
-
-if err := g.Wait(); err != nil {
-    return fmt.Errorf("concurrent processing failed: %w", err)
-}
-```
-
-### 3.3 Channel Safety & Timeouts
-* Never read or write to unbuffered channels without a `select` containing `ctx.Done()` or a timeout:
-```go
-select {
-case ch <- result:
-case <-ctx.Done():
-    return ctx.Err()
-}
-```
-
----
-
-## 4. Defensive Coding & Error Semantics
-
-### 4.1 Sentinel Errors & Wrapping
-* Define domain errors as package-level sentinels: `var ErrUserNotFound = errors.New("user not found")`.
-* In infrastructure/usecase, wrap errors with `%w` to preserve root-cause inspection while providing domain context:
-```go
-if errors.Is(err, gorm.ErrRecordNotFound) {
-    return nil, domain.ErrUserNotFound
-}
-if err != nil {
-    return nil, fmt.Errorf("user: get by id: %w", err)
-}
-```
-
-### 4.2 Never Swallow Errors
-* Never write `_ = fn()` or ignore returned errors in business logic.
-* Always either handle, log, or bubble up with `%w`.
-
-### 4.3 Financial Precision (Never Float for Money)
-* **Never** use `float32` or `float64` for money, prices, discounts, taxes, or financial totals.
-* Always use `money.Money` from `<go-core>/pkg/money`. It guarantees integer rupiah arithmetic and prevents rounding drift.
-* Store money in `BIGINT NOT NULL DEFAULT 0` columns. The currency is always IDR, so there is no currency column (`money-precision.md`).
-
----
-
-## 5. Review Checklist (Quick Audit)
-
-Before finishing code or submitting a PR, verify:
-- [ ] Do all repository queries start from `trx.GetDB(ctx, r.db)`, and do transactions go through `trx.Manager`?
-- [ ] Are all loops free from database queries (no N+1)?
-- [ ] Are slices and maps initialized with `make(..., 0, capacity)`?
-- [ ] Are all database foreign keys or filtered columns indexed properly?
-- [ ] Does any newly spawned goroutine have `defer recover()`?
-- [ ] Are database errors correctly mapped to domain sentinel errors?
-- [ ] Is input validation handled defensively at the delivery DTO layer before usecase execution?
-- [ ] Are all monetary calculations using `money.Money` rather than float?
-- [ ] Are multi-row updates batched via `clause.OnConflict` instead of looping `Updates`?
-- [ ] Are read-only metadata prefetched before acquiring `SELECT ... FOR UPDATE` locks, and are multi-item locks sorted deterministically by ID?
-- [ ] Are sequential document numbers protected against concurrent duplicate-key collisions?
-- [ ] Are cross-module filters free from arbitrary `PerPage` limit hacks (using `SearchIDs`/`Pluck` and enriching only the paginated slice)?
+## 4. Checklist
+- [ ] Multi-step writes go through `trx.Manager` with `txCtx` passed to every call
+- [ ] No per-row writes in a loop
+- [ ] Concurrent updates protected by a lock, an atomic `UPDATE`, or a `version` check; multi-row locks in sorted order
+- [ ] Document numbers from `platform/docnumber`
+- [ ] Every new goroutine has a stop path and `recover`
+- [ ] No swallowed errors

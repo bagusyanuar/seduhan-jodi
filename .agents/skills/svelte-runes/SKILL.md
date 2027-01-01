@@ -94,7 +94,7 @@ $effect(() => {
 
 **3. Don't sync two `$state` values both ways with a pair of effects.** If you're reaching for a second effect to write back into the first effect's dependency, model it as one `$derived` instead — one value is the source of truth, the other is computed from it, not kept "in sync" by mutual watching.
 
-When an effect must write a value using something it also needs to _read_ but should not depend on, pull that read out with `untrack` so it isn't a tracked dependency at all (see the `api-integration` skill, section 7).
+When an effect must write a value using something it also needs to _read_ but should not depend on, pull that read out with `untrack` so it isn't a tracked dependency at all (see the `api-integration` skill, section 6).
 
 ## `$effect` Is Init-Time Only
 

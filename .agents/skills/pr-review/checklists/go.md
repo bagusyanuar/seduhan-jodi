@@ -2,9 +2,9 @@
 
 Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-generator`, `rbac-lookup`, and `observability-health`. The matched rules (`go-*`, `rbac-lookup`) and the robustness hunt in `SKILL.md` section 4 still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
 
-## Database and GORM (`go-best-practices`)
-- Every GORM call has `.WithContext(ctx)`; no `context.Background()` inside request paths.
-- No query inside a loop: batch fetch (`WHERE id IN ?`), `CreateInBatches`, batch upsert with `clause.OnConflict` instead of looped `Updates`.
+## Database and GORM (`go-best-practices`, `go-query-optimization.md`)
+- Queries start from `trx.GetDB(ctx, r.db)`; no `context.Background()` inside request paths.
+- No query or write inside a loop: batch fetch (`WHERE id IN ?`), `CreateInBatches`, batch upsert with `clause.OnConflict`.
 - Selective `Select` on wide tables; new filters and sorts backed by an index in the migration, scope column first.
 - Transactions opened in the use case (`pkg/trx`), short, without HTTP or slow calls inside; errors returned so nothing partial commits.
 - `SELECT ... FOR UPDATE` only after read-only data is prefetched; multi-row locks taken in a deterministic order (sorted IDs).
@@ -12,12 +12,12 @@ Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-gen
 - No `PerPage: 10000`-style limit hacks for cross-module filters: `SearchIDs`/`Pluck`, then enrich only the paginated slice.
 
 ## Go code (`go-best-practices`)
-- Slices and maps pre-allocated when the size is known; `strings.Builder` for loops of concatenation.
 - Every spawned goroutine has a stop path and `defer recover()`; fan-out with `errgroup`; channel operations have timeouts or `ctx.Done()`.
 - Errors wrapped with `%w` and mapped to domain sentinel errors; none swallowed.
 - Money with `money.Money`, quantities with `decimal.Decimal`; never `float64`.
 
 ## Security (`go-security-audit`)
+- Scope from the token on every query; no client-supplied scope ID without an access check.
 - Query parameters bound with `?`; dynamic `ORDER BY`, column, or table names checked against a whitelist.
 - Passwords hashed with bcrypt or Argon2; secret comparisons constant-time.
 - Passwords, tokens, PII, and DSNs never logged or returned; response DTOs exclude internal fields like `password_hash`.
@@ -27,7 +27,7 @@ Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-gen
 
 ## Permissions and lookups (`rbac-lookup`)
 - Permission codes `<module>.<resource>.<action>`, seeded in the module migration with `ON CONFLICT (code) DO NOTHING` and removed in `.down.sql`, with Indonesian label and group.
-- Handlers take the permission checker from bootstrap; checks resolve roles for the outlet in scope.
+- Routes use `guard.Auth()` and `guard.RequirePermission`; access is resolved for the outlet in scope.
 - `/lookup` endpoints return a `LookupResponse` with allowlisted fields only, are scoped to the caller (users lookup: no `DEVELOPER`, staff of the caller's outlet), and are in the spec with a minimal schema; role/permission matrix in the module PRD updated.
 
 ## Health and metrics (`observability-health`)

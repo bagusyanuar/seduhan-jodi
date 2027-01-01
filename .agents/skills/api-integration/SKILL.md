@@ -29,29 +29,29 @@ Error: `{ success: false, data: null, error: { code, message, details? } }`. Err
 - `VALIDATION_ERROR` details map back onto form fields through `applyServerErrors` (`superforms` skill).
 
 ## 3. Repository Impl
+The class takes the HTTP getter from the app's client (`apiClient` in `src/lib/shared/infrastructure/api.ts`, wired in the feature container as `() => apiClient.http`). Working example: `apps/warehouse/src/features/user/`.
 
 ```ts
-import { menuItemDtoSchema, type MenuItemListParamsDto } from './menu-item.dto';
-
-export class MenuItemRepositoryImpl implements MenuItemRepository {
-  async list(params: MenuItemListParams): Promise<Result<PaginatedResult<MenuItem>>> {
-    return safeApiCall(async () => {
-      const response = await apiClient.get('/menu-items', { params: toListQuery(params) });
-      const { data, meta } = parseApiResponseWithMeta(z.array(menuItemDtoSchema), response.data);
-      return { items: data.map(mapMenuItemDtoToEntity), meta: mapPaginationMeta(meta) };
-    });
-  }
+list(params: UserListParams, filters?: UserListFilters): Promise<Result<PaginatedResult<User>>> {
+	return safeApiCall(async () => {
+		const response = await this.#http().get<unknown>('/users', {
+			params: toListQuery(params, { status: filters?.status, role_id: filters?.roleId })
+		});
+		const { data, meta } = parseApiResponseWithMeta(userListResponseDto, response.data);
+		return { items: data.map(mapUserListItemDtoToEntity), meta: mapPaginationMeta(meta) };
+	});
 }
 ```
 
-- `apiClient` comes from `@seduhan/web-core`: base URL, bearer token, refresh-token queue, and the **active outlet header/param** injected from the org store. It knows nothing about routing; a dead session is reported through an unauthorized handler the auth store registers.
+- `createApiClient` (`@seduhan/web-core`) handles the base URL, bearer token, and refresh queue. It knows nothing about routing; a dead session is reported through `onSessionEnded`.
+- Sending the active outlet with requests is **not built yet** (only `apps/cafe` needs it). Do not assume the client adds it.
 
 ## 4. Server-Driven Lists
 - Search, sort, and pagination are query params (`search`, `sort_by`, `sort_order`, `page`, `per_page`). Use the shared `ListParams<TSortField>` and `PaginatedResult<T>` from `src/lib/shared/domain/types/pagination.ts`.
 - TanStack Table: `manualSorting`, `manualPagination`, `rowCount` from `meta.totalData`. Disable sorting on columns the endpoint cannot sort (`enableSorting: false`).
 - Debounce search before it reaches the query key.
 - `placeholderData: keepPreviousData` keeps rows visible during refetch; show an `isFetching` cue (`interaction-states`).
-- Key queries on the full params (and active outlet); invalidate on the `lists()` prefix after mutations.
+- Query keys and invalidation: `feature-architecture` step 10.
 - Dropdowns use the entity's `/lookup` endpoint (`rbac-lookup.md`), not the admin list.
 
 ## 5. Changing a Signature
@@ -61,10 +61,7 @@ Before changing a repository or use-case signature, find other consumers:
 grep -rn "menuItemUseCases\." apps/*/src packages/domain --include="*.ts" --include="*.svelte"
 ```
 
-## 6. Mock Parity
-When the real repository changes params or return shape, update `<feature>.repository.mock.ts` to match (search/sort/paginate the in-memory seed, same errors). `MOCK_FLAGS` can flip back to the mock at any time.
-
-## 7. The `$effect` Self-Loop Trap
+## 6. The `$effect` Self-Loop Trap
 An effect that writes a `$state` must not read it outside `untrack`, including through a spread:
 
 ```ts
@@ -87,7 +84,7 @@ $effect(() => {
 - [ ] DTO types and response Zod schemas in `infrastructure/<feature>.dto.ts` registered in contract check (`pnpm turbo run contract`); mock seeds validated with the same schemas
 - [ ] Lists use `parseApiResponseWithMeta`, others `parseApiResponse`
 - [ ] Error path reads `error.{code,message,details}`
-- [ ] Requests carry the active outlet; outlet-level query keys include it
+- [ ] Outlet-level features (cafe): requests and query keys carry the active outlet
 - [ ] Table wired for server-side sort/pagination; search debounced
 - [ ] Other consumers checked after signature changes; mock updated
 - [ ] No `$effect` reads the state it writes outside `untrack`
