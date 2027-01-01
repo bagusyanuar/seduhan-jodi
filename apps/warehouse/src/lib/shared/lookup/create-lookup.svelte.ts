@@ -77,11 +77,7 @@ export function createLookup<T>(options: CreateLookupOptions<T>): LookupState {
 			}
 		}
 		const currentSelected = options.selected?.();
-		if (
-			currentSelected &&
-			debouncedSearch === '' &&
-			!Object.hasOwn(seen, currentSelected.value)
-		) {
+		if (currentSelected && debouncedSearch === '' && !Object.hasOwn(seen, currentSelected.value)) {
 			list.unshift(currentSelected);
 		}
 		return list;

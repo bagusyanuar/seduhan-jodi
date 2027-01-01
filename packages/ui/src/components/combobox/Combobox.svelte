@@ -273,7 +273,9 @@
 						{loadingMoreLabel}
 					</div>
 				{:else if errorMessage}
-					<div class="gap-cozy border-line mt-1 flex items-center justify-between border-t px-2 py-1.5 text-sm">
+					<div
+						class="gap-cozy border-line mt-1 flex items-center justify-between border-t px-2 py-1.5 text-sm"
+					>
 						<span class="text-danger-text min-w-0 flex-1">{errorMessage}</span>
 						<button
 							type="button"

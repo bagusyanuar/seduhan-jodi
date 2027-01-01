@@ -260,9 +260,7 @@ describe('Combobox', () => {
 		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
 		expect(onRetry).toHaveBeenCalledTimes(1);
 		await expect.element(page.getByRole('status')).toHaveTextContent('Gagal memuat data');
-		await expect
-			.element(page.getByRole('listbox').getByText('Gagal memuat data'))
-			.toBeVisible();
+		await expect.element(page.getByRole('listbox').getByText('Gagal memuat data')).toBeVisible();
 		await page.getByRole('button', { name: 'Coba lagi' }).click();
 		expect(onRetry).toHaveBeenCalledTimes(2);
 	});

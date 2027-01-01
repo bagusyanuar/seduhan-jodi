@@ -46,9 +46,7 @@ describe('createLookup', () => {
 
 	it('debounces typing into one request and caps search at 100 characters', async () => {
 		const fetchPage = vi.fn(({ search }: { search: string; page: number; perPage: number }) =>
-			Promise.resolve(
-				makePage([{ id: 'loc-1', code: 'GDG-01', name: `Match ${search}` }], 1, 1)
-			)
+			Promise.resolve(makePage([{ id: 'loc-1', code: 'GDG-01', name: `Match ${search}` }], 1, 1))
 		);
 		const screen = await render(CreateLookupDemo, { fetchPage, debounceMs: 80 });
 		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
@@ -79,9 +77,7 @@ describe('createLookup', () => {
 			{ id: 'loc-13', code: 'GDG-13', name: 'Gudang 13' }
 		];
 		const fetchPage = vi.fn(({ page: p }: { search: string; page: number; perPage: number }) =>
-			Promise.resolve(
-				p === 1 ? makePage(page1Rows, 1, 2, 12) : makePage(page2Rows, 2, 2, 12)
-			)
+			Promise.resolve(p === 1 ? makePage(page1Rows, 1, 2, 12) : makePage(page2Rows, 2, 2, 12))
 		);
 
 		const screen = await render(CreateLookupDemo, { fetchPage, perPage: 12 });
@@ -125,9 +121,7 @@ describe('createLookup', () => {
 		listbox.scrollTop = listbox.scrollHeight;
 
 		await expect.poll(() => fetchPage.mock.calls.length).toBe(2);
-		await expect
-			.element(page.getByRole('listbox').getByText('Koneksi terputus'))
-			.toBeVisible();
+		await expect.element(page.getByRole('listbox').getByText('Koneksi terputus')).toBeVisible();
 		await expect.element(page.getByRole('option', { name: 'GDG-1 - Gudang 1' })).toBeVisible();
 		expect(fetchPage).toHaveBeenCalledTimes(2);
 
