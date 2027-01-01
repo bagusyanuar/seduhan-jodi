@@ -17,6 +17,8 @@
 	import { deleteAcrossSeparator, getBeforeInputText } from '../../utils/number-input';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import {
+		caretAcrossComma,
+		deleteLeftKeepingComma,
 		formatQuantityInput,
 		formatQuantityTyping,
 		fractionDigitCount,
@@ -164,6 +166,23 @@
 		const start = target.selectionStart ?? target.value.length;
 		const end = target.selectionEnd ?? target.value.length;
 		lastCaret = start;
+
+		const movedCaret = caretAcrossComma(target.value, start, end, event.inputType);
+		if (movedCaret !== null) {
+			event.preventDefault();
+			rejectMessage = '';
+			target.setSelectionRange(movedCaret, movedCaret);
+			lastCaret = movedCaret;
+			return;
+		}
+
+		const leftDelete = deleteLeftKeepingComma(target.value, start, end, event.inputType);
+		if (leftDelete) {
+			event.preventDefault();
+			rejectMessage = '';
+			await applyFormatted(leftDelete.nextRaw, leftDelete.caret, true);
+			return;
+		}
 
 		const sepDelete = deleteAcrossSeparator(target.value, start, end, event.inputType);
 		if (sepDelete) {

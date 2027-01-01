@@ -331,6 +331,66 @@ describe('QuantityField', () => {
 		await expect.element(screen.getByTestId('echo')).toHaveTextContent('2.55');
 	});
 
+	it.each([
+		{ value: '2.5555', maxFractionDigits: 4, display: '2,5555' },
+		{ value: '2.5', maxFractionDigits: 0, display: '2,5' }
+	])(
+		'Backspace after the comma of $display moves the caret, then deletes the integer digit',
+		async ({ value, maxFractionDigits, display }) => {
+			const screen = await render(QuantityFieldDemo, { value, maxFractionDigits });
+			const input = screen.getByRole('textbox').element() as HTMLInputElement;
+
+			input.focus();
+			input.setSelectionRange(2, 2); // 2,|5
+			await userEvent.keyboard('{Backspace}');
+			expect(input.value).toBe(display);
+			expect(input.selectionStart).toBe(1);
+			expect(screen.getByTestId('echo').element().textContent).toBe(value);
+
+			await userEvent.keyboard('{Backspace}');
+			await expect.poll(() => input.value).toBe(display.replace('2', '0'));
+			await expect.element(screen.getByTestId('echo')).toHaveTextContent(value.replace('2', '0'));
+		}
+	);
+
+	it('Delete before the comma moves the caret, then deletes the fraction digit', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '1250.57' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('1.250,57');
+
+		input.focus();
+		input.setSelectionRange(5, 5); // 1.250|,57
+		await userEvent.keyboard('{Delete}');
+		expect(input.value).toBe('1.250,57');
+		expect(input.selectionStart).toBe(6);
+		expect(screen.getByTestId('echo').element().textContent).toBe('1250.57');
+
+		await userEvent.keyboard('{Delete}');
+		await expect.poll(() => input.value).toBe('1.250,7');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('1250.7');
+	});
+
+	it.each([
+		{ value: '2.5555', maxFractionDigits: 4, caret: 2, display: '0,5555', next: '0.5555' },
+		{ value: '2.5', maxFractionDigits: 0, caret: 2, display: '0,5', next: '0.5' },
+		{ value: '1250.57', maxFractionDigits: 4, caret: 7, display: '0,7', next: '0.7' }
+	])(
+		'word deletion to the left in $value at $caret keeps the remaining fraction',
+		async ({ value, maxFractionDigits, caret, display, next }) => {
+			const screen = await render(QuantityFieldDemo, { value, maxFractionDigits });
+			const input = screen.getByRole('textbox').element() as HTMLInputElement;
+			const modifier = navigator.platform.startsWith('Mac') ? 'Alt' : 'Control';
+
+			input.focus();
+			input.setSelectionRange(caret, caret);
+			await userEvent.keyboard(`{${modifier}>}{Backspace}{/${modifier}}`);
+
+			await expect.poll(() => input.value).toBe(display);
+			await expect.element(screen.getByTestId('echo')).toHaveTextContent(next);
+			await expect.poll(() => input.selectionStart).toBe(1);
+		}
+	);
+
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(QuantityFieldDemo, {
 			allowNegative: fixture.options.allowNegative,

@@ -6,7 +6,7 @@
 | **Kode ID** | `UI-FORMS` |
 | **Dipakai oleh** | `apps/warehouse` (form Fase 1: ITM, PRC, RCV, SOR, OPN), nanti `apps/cafe` |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ui-slicing`; epic #105 |
@@ -33,6 +33,7 @@ Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang bar
 |---|---|---|---|
 | 0.1 | 2026-12-30 | Developer warehouse | Draft awal (issue #106): Label, HelperText, FormField dengan `labelId`, Textarea, Switch, RadioGroup, Alert, SearchField, MoneyField, QuantityField, `IsoDate`, `lineAmount`, DatePicker, DateRangePicker, Tabs, DescriptionList, Sheet, Collapsible, resep tabel baris, lokasi parser angka, versi `@internationalized/date` |
 | 0.2 | 2027-01-01 | Developer warehouse | Aturan tempel dan pecahan field angka (issue #179): tempel mengganti seluruh isi field; awalan `Rp.` di `MoneyField`; tempel ambigu `1250.125` ditolak `invalid` dan `formatQuantityInput(value)` tidak membulatkan nilai tersimpan di layar |
+| 0.3 | 2027-01-01 | Developer warehouse | `QuantityField`: Backspace tepat setelah `,` dan Delete tepat sebelum `,` hanya memindahkan caret selama masih ada digit pecahan, dan hapus kata atau baris ke kiri mempertahankan `,`, supaya pecahan tidak menyatu dengan bagian bulat |
 
 ---
 
@@ -203,6 +204,7 @@ export function normalizeDecimalString(value: string): string; // '002.500' -> '
 Aturan:
 - Tampilan id-ID: `.` ribuan, `,` desimal. Pengelompokan memakai `Intl.NumberFormat('id-ID', { maximumFractionDigits: 20 })` dengan **input string** (`format('1250.5')`), bukan `Number`, supaya tidak ada pembulatan float. Nilai dari luar tidak pernah dibulatkan di layar (`'2.5'` dengan `maxFractionDigits={0}` tetap tampil `2,5`); `maxFractionDigits` membatasi ketikan dan tempel saja. Nol di belakang pecahan tidak ditampilkan saat tidak fokus (`2.5000` tampil `2,5`), sama dengan `formatQuantity`.
 - Mengetik: `,` atau `.` (tombol desimal numpad menghasilkan `.`) memasukkan pemisah desimal `,` bila belum ada dan `maxFractionDigits > 0`; selain itu diabaikan. Digit pecahan melebihi `maxFractionDigits` dan digit bulat melebihi `QUANTITY_MAX_INTEGER_DIGITS` diabaikan, tanpa pembulatan. Bila nilai tersimpan sudah punya pecahan lebih panjang dari `maxFractionDigits`, digit yang ada tetap tampil dan dapat dihapus satu per satu, tanpa menambah digit pecahan baru. Teks `2,` tetap tampil selama fokus, `value` `'2'`.
+- Menghapus `,`: selama masih ada digit pecahan, Backspace dengan caret tunggal tepat setelah `,` hanya memindahkan caret ke kiri `,`, dan Delete tepat sebelum `,` memindahkannya ke kanan; teks dan `value` tidak berubah (`2,5555` tidak menjadi `25.555`). Tanpa digit pecahan (`2,`), `,` terhapus seperti biasa. Hapus kata atau hapus sampai awal baris (Option/Ctrl+Backspace, Cmd+Backspace) dengan caret di dalam pecahan menghapus semua digit di kiri caret, tetapi `,`, tanda minus, dan digit di kanan caret tetap (`2,|5555` menjadi `0,5555`). Seleksi yang memuat `,` tetap dihapus seperti biasa (bagian 5.1).
 - Tempel: dengan `,`, teks dibaca format id-ID (`.` ribuan). Tanpa `,`: lebih dari satu `.` berarti ribuan (`1.250.000`); satu `.` yang diikuti tepat tiga digit dan bagian bulatnya bukan all-zero berarti ribuan hanya bila bagian kirinya 1 sampai 3 digit (`1.250` = 1250), sedangkan dengan 4 digit atau lebih di kiri (`1250.125`) tempelan ditolak `invalid`; selain itu `.` adalah desimal (`2.5`, `0.250`, `12.75`, `1250.5`). Pecahan lebih dari `maxFractionDigits`: `fraction`. Selebihnya sama dengan `MoneyField` (`invalid`, `negative`, `tooLarge`).
 - Ketikan dan tempel sengaja berbeda untuk `1.250`: mengetik `1.250` (tombol `.` numpad) menghasilkan `'1.25'` (tampil `1,25`), sedangkan menempel `1.250` (format id-ID) menghasilkan `'1250'` (tampil `1.250`).
 - `value` selalu lewat `normalizeDecimalString`: tanpa pemisah ribuan, `.` desimal, tanpa nol di depan dan di belakang. Cocok dengan `decimalStringSchema` (`web-foundation.md` bagian 7.8).

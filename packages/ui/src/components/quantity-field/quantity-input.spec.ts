@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import cases from './quantity-input.fixtures.json';
 import {
+	caretAcrossComma,
+	deleteLeftKeepingComma,
 	formatQuantityInput,
 	formatQuantityTyping,
 	fractionDigitCount,
@@ -35,6 +37,43 @@ describe('quantity-input', () => {
 		expect(fractionDigitCount('1.250')).toBe(0);
 		expect(fractionDigitCount('2,')).toBe(0);
 		expect(fractionDigitCount('2,55')).toBe(2);
+	});
+
+	it('moves the caret across a comma that still has fraction digits', () => {
+		expect(caretAcrossComma('2,5555', 2, 2, 'deleteContentBackward')).toBe(1);
+		expect(caretAcrossComma('1.250,5', 5, 5, 'deleteContentForward')).toBe(6);
+	});
+
+	it('leaves other deletions to the browser', () => {
+		expect(caretAcrossComma('2,', 2, 2, 'deleteContentBackward')).toBeNull();
+		expect(caretAcrossComma('2,', 1, 1, 'deleteContentForward')).toBeNull();
+		expect(caretAcrossComma('2,5', 3, 3, 'deleteContentBackward')).toBeNull();
+		expect(caretAcrossComma('2,5', 0, 0, 'deleteContentForward')).toBeNull();
+		expect(caretAcrossComma('2,5', 1, 2, 'deleteContentBackward')).toBeNull();
+		expect(caretAcrossComma('2,5', 2, 2, 'insertText')).toBeNull();
+	});
+
+	it.each(['deleteWordBackward', 'deleteSoftLineBackward', 'deleteHardLineBackward'])(
+		'%s inside the fraction keeps the comma and the sign',
+		(inputType) => {
+			expect(deleteLeftKeepingComma('2,5555', 2, 2, inputType)).toEqual({
+				nextRaw: ',5555',
+				caret: 0
+			});
+			expect(deleteLeftKeepingComma('-1.250,57', 8, 8, inputType)).toEqual({
+				nextRaw: '-,7',
+				caret: 1
+			});
+		}
+	);
+
+	it('leaves deletions that do not merge the fraction to the browser', () => {
+		expect(deleteLeftKeepingComma('2,5', 3, 3, 'deleteWordBackward')).toBeNull();
+		expect(deleteLeftKeepingComma('2,5', 1, 1, 'deleteWordBackward')).toBeNull();
+		expect(deleteLeftKeepingComma('2,', 2, 2, 'deleteWordBackward')).toBeNull();
+		expect(deleteLeftKeepingComma('1.250', 3, 3, 'deleteWordBackward')).toBeNull();
+		expect(deleteLeftKeepingComma('2,55', 1, 3, 'deleteWordBackward')).toBeNull();
+		expect(deleteLeftKeepingComma('2,55', 2, 2, 'deleteContentBackward')).toBeNull();
 	});
 
 	it('normalizes decimal strings', () => {
