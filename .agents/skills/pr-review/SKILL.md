@@ -67,7 +67,7 @@ The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the 
 | Two or more `packages/go-core/modules/*` | Module boundaries and cross-module events |
 | More than 400 changed lines | Too much to hold for a lighter pass |
 
-Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author. Keep this table and `risk_of` in `scripts/review-scope.sh` in sync.
+Otherwise sonnet. Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author. Keep this table and `risk_of` in `scripts/lib/review-risk.sh` in sync.
 
 ## 3. Review Passes (in this order)
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
@@ -160,11 +160,18 @@ The hidden marker line is what the merge gate reads; keep its format exactly, an
 ## 8. Merge Gate (read by the `pull-request` skill)
 - Find the newest comment containing `<!-- pr-review:`. Merge only when its `sha` equals the PR's current `headRefOid` and `verdict=pass`.
 - `majors` above 0: merge only after the user explicitly accepts those majors in this conversation.
-- Any commit after the review (new head) needs a re-review first.
+- A new head after the review: run the carry check first. It decides, not the agent; never argue a `review` result down to a carry.
+  ```bash
+  scripts/review-carry.sh <N>          # current | carry | review, with the reason
+  scripts/review-carry.sh <N> --post   # on carry: posts the marker for the new head
+  ```
+  - `carry`: the last full review was a clean pass (0 blockers, 0 majors) and since then either only the base branch moved, or the PR content changed by at most 30 lines outside the high-risk areas and CI workflows. No re-review. The author's own session may run this.
+  - `review` (exit 3): re-review first (section 7).
+  - The change is measured from the last full review, never from a carried verdict, so small commits cannot add up unseen. Every CI check must still pass on the new head.
 
-**Exemption, tooling and docs only** (the user's standing rule): when every changed file is under `.agents/`, `.claude/`, `scripts/`, `docs/`, `.github/ISSUE_TEMPLATE/`, or is `AGENTS.md`, `CLAUDE.md`, `.github/labels.yml`, `.github/project.json`, or `.github/pull_request_template.md`, the PR may merge without a review when the user asks to merge it. Before merging, post a PR comment saying it was merged without `pr-review` under this exemption. Any other file (product code, migrations, `api-spec/`, `.github/workflows/`) means the review is required. Check with:
+**Exemption, tooling and docs only** (the user's standing rule): when every changed file is under `.agents/`, `.claude/`, `scripts/`, `docs/`, `.github/ISSUE_TEMPLATE/`, or is `AGENTS.md`, `CLAUDE.md`, `apps/*/AGENTS.md`, `.github/labels.yml`, `.github/project.json`, or `.github/pull_request_template.md`, the PR may merge without a review when the user asks to merge it. Before merging, post a PR comment saying it was merged without `pr-review` under this exemption. Any other file (product code, migrations, `api-spec/`, `.github/workflows/`) means the review is required. Check with:
 ```bash
-gh pr diff <N> --name-only | grep -vE '^(\.agents/|\.claude/|scripts/|docs/|\.github/ISSUE_TEMPLATE/)|^(AGENTS\.md|CLAUDE\.md|\.github/labels\.yml|\.github/project\.json|\.github/pull_request_template\.md)$'
+gh pr diff <N> --name-only | grep -vE '^(\.agents/|\.claude/|scripts/|docs/|\.github/ISSUE_TEMPLATE/)|^(AGENTS\.md|CLAUDE\.md|apps/[^/]+/AGENTS\.md|\.github/labels\.yml|\.github/project\.json|\.github/pull_request_template\.md)$'
 ```
 No output means the PR qualifies.
 

@@ -12,13 +12,15 @@
 # .agents/skills/pr-review/SKILL.md, section 2). Lenses with a checklist (.agents/skills/pr-review/
 # checklists/<lens>.md) print it instead of the skill list; the skills the changed files touch are
 # listed for on-demand reading (skills_for_file). It also suggests the model tier for the reviewer
-# (sonnet or opus, see risk_of below and the skill's "Reviewer model" table).
+# (sonnet or opus, see risk_of in lib/review-risk.sh and the skill's "Reviewer model" table).
 # Requires: bash 3.2+, git; gh for PR mode.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RULES_DIR="$ROOT/.agents/rules"
+# shellcheck source=lib/review-risk.sh
+. "$ROOT/scripts/lib/review-risk.sh"
 
 MODE="base"; PR=""; BASE="origin/main"; REPO=""; FILES=""
 while [ $# -gt 0 ]; do
@@ -110,19 +112,6 @@ skills_for_file() {
       case "$1" in *.svelte) echo "interaction-states" ;; esac
       case "$1" in apps/*/src/*.svelte) echo "ux-audit" ;; esac
       ;;
-  esac
-}
-
-# High-risk area of a file, where subtle bugs need the stronger reviewer model (empty when none).
-# Keep in sync with the "Reviewer model" table in .agents/skills/pr-review/SKILL.md.
-risk_of() {
-  case "$1" in
-    *.md) ;;
-    */migrations/*|migrations/*) echo "migrations" ;;
-    packages/go-core/platform/*) echo "platform (outbox, events, transactions, docnumber)" ;;
-    *money*|*pricing*|*tax*|*rounding*|*uom*|*conversion*) echo "money or quantity math" ;;
-    *powersync*|*sync*|*upload*|*offline*) echo "offline sync and upload idempotency" ;;
-    *auth*|*rbac*|*permission*|*middleware*|*jwt*|*session*) echo "auth, permissions, outlet scoping" ;;
   esac
 }
 
