@@ -10,12 +10,14 @@
 		onSelect = () => {},
 		disableEdit = false,
 		open = $bindable(false),
-		align = 'end'
+		align = 'end',
+		withHeader = false
 	}: {
 		onSelect?: (label: string) => void;
 		disableEdit?: boolean;
 		open?: boolean;
 		align?: 'start' | 'center' | 'end';
+		withHeader?: boolean;
 	} = $props();
 
 	let last = $state('');
@@ -33,7 +35,9 @@
 {#snippet edit()}<IconPencil class="size-4" />{/snippet}
 {#snippet remove()}<IconTrash class="size-4" />{/snippet}
 
-<DropdownMenu {items} bind:open {align}>
+{#snippet accountHeader()}<p>Yuli Mock</p>{/snippet}
+
+<DropdownMenu {items} bind:open {align} header={withHeader ? accountHeader : undefined}>
 	{#snippet trigger({ props })}
 		<Button {...props}>Aksi</Button>
 	{/snippet}
