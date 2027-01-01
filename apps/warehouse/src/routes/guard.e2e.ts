@@ -58,6 +58,10 @@ test('the shell has one main, a labelled navigation, and a sticky header', async
 	await expect(page.getByRole('navigation', { name: 'Navigasi utama' })).toBeVisible();
 	await expect(page.getByRole('banner')).toHaveCSS('position', 'sticky');
 	await expect(page.getByText('Data mock')).toBeVisible();
+	await expect(page).toHaveTitle('Warehouse App');
+	await expect(
+		page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Warehouse App')
+	).toBeVisible();
 });
 
 test('the menu offers Dashboard and Pengaturan and marks the current page', async ({ page }) => {

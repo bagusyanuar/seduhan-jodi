@@ -2,6 +2,7 @@ import { canAny, filterNav, type SessionProfile } from '@seduhan/web-core';
 import type { Breadcrumb, NavItem } from '@seduhan/ui';
 import IconHouse from '~icons/lucide/house';
 import IconSettings from '~icons/lucide/settings';
+import { APP_NAME } from './brand';
 
 export const SETTINGS_HREF = '/settings';
 
@@ -98,5 +99,5 @@ export function resolvePageMeta(pathname: string): PageMeta {
 	const match = PAGES.find(
 		(page) => path === page.path || (page.path !== '/' && path.startsWith(`${page.path}/`))
 	);
-	return match?.meta ?? { title: 'Yuli' };
+	return match?.meta ?? { title: APP_NAME };
 }
