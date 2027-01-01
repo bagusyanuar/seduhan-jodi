@@ -1,9 +1,11 @@
 ---
 description: PowerSync offline-first rules for the POS. Local-first writes, device bill ownership, idempotent uploads, scoped and safe sync rules.
 trigger: glob
-globs: "**/*.go,**/*.dart,**/powersync/**,**/sync-rules*"
+globs: "**/modules/sales/**,**/*sync*.go,**/*upload*.go,**/*.dart,**/powersync/**,**/sync-rules*"
 paths:
-  - "**/*.go"
+  - "**/modules/sales/**"
+  - "**/*sync*.go"
+  - "**/*upload*.go"
   - "**/*.dart"
   - "**/powersync/**"
   - "**/sync-rules*"
