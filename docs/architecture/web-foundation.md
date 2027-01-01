@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.24 |
+| **Versi** | 0.25 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -57,6 +57,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.22 | 2027-01-01 | Developer warehouse | Fokus field form memakai satu garis border dan glow (`FIELD_FOCUS_RING`, `FIELD_INVALID`, `CONTROL_FIELD_FOCUS_RING`, `CONTROL_FIELD_INVALID`) tanpa offset ring ganda (bagian 6.1) |
 | 0.23 | 2027-01-01 | Developer warehouse | `Combobox` mendapat prop `clearable` dan `labels.clear` untuk tombol hapus pilihan (bagian 6.3) |
 | 0.24 | 2027-01-01 | Developer warehouse | Nama yang tampil di aplikasi `warehouse` adalah "Warehouse App", bukan nama owner (keputusan user); selama logo dari client belum ada, sidebar dan halaman login memakai kotak berhuruf "W" (WF-Q1, bagian 13) |
+| 0.25 | 2027-01-01 | Developer warehouse | Splash screen awal di `app.html` sebelum JS aplikasi siap, logo sementara `static/logo.svg`, dan pembaruan status saat memeriksa sesi (#188) |
 
 ---
 
@@ -265,7 +266,7 @@ Radius dan shadow memakai skala bawaan Tailwind v4 (`rounded-md` kontrol, `round
 
 - `<html data-theme="light|dark">`. Preferensi user (`light`, `dark`, `system`) disimpan di `localStorage` kunci `seduhan.theme`; `system` mengikuti `prefers-color-scheme`.
 - `data-brand` bukan preferensi user: setiap aplikasi menulisnya statis di `<html>` pada `app.html` (`apps/warehouse`: `data-brand="warehouse"`, walau sudah brand default).
-- Script kecil inline di `app.html` menetapkan atribut `data-theme` sebelum render pertama (tanpa kedip). `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
+- Script kecil inline di `app.html` menetapkan atribut `data-theme` sebelum render pertama (tanpa kedip), sekaligus mewarnai splash screen awal `#splash` dengan token canvas terang/gelap sebelum CSS aplikasi termuat. `@seduhan/ui` menyediakan `ThemeToggle` (bagian 6.5) dan `theme.svelte.ts` (`getThemePreference`, `setThemePreference`).
 
 ### 5.6 Seed brand dan ramp
 
@@ -801,20 +802,24 @@ apps/warehouse/
   vitest.config.ts        # project server, client, contract
   playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
   .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1
+  static/
+    logo.svg              # logo sementara kotak "W" #155e75 (WF-Q1)
   src/
-    app.html              # script tema inline (bagian 5.5)
+    app.html              # script tema inline (bagian 5.5), splash screen awal (#splash), dan favicon
     app.css               # @import '@seduhan/ui/theme.css'; @source '../../../packages/ui/src'
-    lib/shared/infrastructure/
-      di/mock-config.ts   # MOCK_FLAGS
-      api.ts              # apiClient + session (bagian 7.4)
-      session-handlers.ts # onSessionEnded, onPasswordChangeRequired, retrySession, signOutAndRedirect (bagian 7.4)
-      nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
-      query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
-      brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
-    lib/shared/presentation/
-      AppBrand.svelte     # logo sementara "W" dan nama aplikasi (sidebar, halaman login)
-    lib/shared/forms/
-      apply-server-errors.ts # applyServerErrors (bagian 7.1)
+    lib/shared/
+      splash.ts           # setSplashStatus, removeSplash
+      infrastructure/
+        di/mock-config.ts   # MOCK_FLAGS
+        api.ts              # apiClient + session (bagian 7.4)
+        session-handlers.ts # onSessionEnded, onPasswordChangeRequired, retrySession, signOutAndRedirect (bagian 7.4)
+        nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
+        query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
+        brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
+      presentation/
+        AppBrand.svelte     # logo (static/logo.svg) dan nama aplikasi (sidebar, halaman login)
+      forms/
+        apply-server-errors.ts # applyServerErrors (bagian 7.1)
     features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
     features/user/        # #91: fitur contoh
     routes/
@@ -902,7 +907,7 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ca
 
 | # | Pertanyaan | Dampak | Sementara |
 |---|---|---|---|
-| WF-Q1 | Logo brand dari client (overview Q8, Q19). Warna utama `warehouse` sudah dipilih: petrol (K4, 2026-12-29) | Logo di sidebar dan halaman login | Kotak berhuruf "W" dan teks "Warehouse App" |
+| WF-Q1 | Logo brand dari client (overview Q8, Q19). Warna utama `warehouse` sudah dipilih: petrol (K4, 2026-12-29) | Logo di sidebar, halaman login, splash screen, dan favicon | Kotak berhuruf "W" (`static/logo.svg`) dan teks "Warehouse App" |
 | WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook. Aplikasi dan API wajib satu site karena cookie `SameSite=Strict` (bagian 7.3), dan origin aplikasi masuk `HTTP_ALLOWED_ORIGINS` | Lokal saja |
 | WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
 | WF-Q4 | Kapan upgrade dari Node 22 (EOL 2027-04-30) ke LTS berikutnya | `.nvmrc`, `engines.node`, CI, mesin developer | Node 22; upgrade lewat PR sendiri sebelum 2027-04-30 |
