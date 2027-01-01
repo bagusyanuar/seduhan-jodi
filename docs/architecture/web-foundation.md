@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.26 |
+| **Versi** | 0.27 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -59,6 +59,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.24 | 2027-01-01 | Developer warehouse | Nama yang tampil di aplikasi `warehouse` adalah "Warehouse App", bukan nama owner (keputusan user); selama logo dari client belum ada, sidebar dan halaman login memakai kotak berhuruf "W" (WF-Q1, bagian 13) |
 | 0.25 | 2027-01-01 | Developer warehouse | Splash screen awal di `app.html` sebelum JS aplikasi siap, logo sementara `static/logo.svg`, dan pembaruan status saat memeriksa sesi (#188) |
 | 0.26 | 2027-01-01 | Developer warehouse | `Combobox` mendapat `serverSearch`, `hasMore`, `isLoadingMore`, `onLoadMore`, `errorMessage`, `onRetry`, `onOpenChange`, serta `labels.loadingMore` dan `labels.retry` (bagian 6.3); `apps/warehouse` menambah `createLookup` untuk endpoint `/lookup` berpaginasi |
+| 0.27 | 2027-01-01 | Developer warehouse | `DataTableView` di `@seduhan/ui` membungkus empat state daftar (error, loading, empty, table + footer page size & pagination) untuk dipakai halaman daftar seperti `UserListPage` (bagian 6.4, #182) |
 
 ---
 
@@ -400,6 +401,7 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 | `DataTableColumnHeader` | `column`, `title: string`: tombol urut dengan ikon arah; kolom yang tidak bisa diurutkan hanya teks. Urutan pertama mengikuti TanStack (teks naik dulu, angka turun dulu) |
 | `DataTablePagination` | `table`, `labels?: { navigation, previous, next, page, status }` (teks Indonesia "Halaman x dari y", "Halaman x" selama total belum diketahui); `<nav>`, tombol halaman dengan `aria-current="page"`; truncation `buildPageRange` di `data-table.pagination.ts` |
 | `DataTablePageSize` | `table`, `options?: number[]` (default `[10, 20, 50, 100]`, sesuai batas `per_page` 100 di `common.yaml`), `labels?: { label }` (default "Baris per halaman"); mengganti ukuran dan kembali ke halaman 1 lewat updater pemanggil, tanpa state sendiri |
+| `DataTableView` | `table`, `isLoading?`, `isEmpty?`, `isFetching?`, `errorMessage?`, `onRetry?`, `empty: Snippet`, `labels?: { errorTitle, retry, loading }` (default "Gagal memuat data", "Coba lagi", "Memuat data"); merender salah satu dari error, skeleton 6 baris (`aria-busy`), snippet `empty`, atau `DataTable` dengan footer `DataTablePageSize` + `DataTablePagination` |
 
 ### 6.5 Shell (#90)
 

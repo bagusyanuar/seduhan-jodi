@@ -2,6 +2,7 @@ export { default as DataTable } from './DataTable.svelte';
 export { default as DataTableColumnHeader } from './DataTableColumnHeader.svelte';
 export { default as DataTablePageSize } from './DataTablePageSize.svelte';
 export { default as DataTablePagination } from './DataTablePagination.svelte';
+export { default as DataTableView } from './DataTableView.svelte';
 export {
 	createDataTable,
 	createDataTableColumnHelper,
@@ -23,6 +24,7 @@ export type {
 	DataTablePaginationLabels,
 	DataTablePaginationProps,
 	DataTableProps,
+	DataTableViewProps,
 	SortableColumn
 } from './data-table.types';
 

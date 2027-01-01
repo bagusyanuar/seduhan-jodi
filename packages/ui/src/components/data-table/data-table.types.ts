@@ -1,4 +1,5 @@
 import type { RowData } from '@tanstack/svelte-table';
+import type { Snippet } from 'svelte';
 import type { HTMLAttributes, HTMLTableAttributes } from 'svelte/elements';
 import type { DataTableColumn, DataTableInstance } from './data-table.features.svelte';
 
@@ -54,4 +55,19 @@ export type DataTablePageSizeProps<TData extends RowData> = Omit<
 	/** Default `[10, 20, 50, 100]`; 100 is the `per_page` limit of the API (`common.yaml`). */
 	options?: number[];
 	labels?: { label?: string };
+};
+
+export type DataTableViewProps<TData extends RowData> = Omit<
+	HTMLAttributes<HTMLDivElement>,
+	'children'
+> & {
+	table: DataTableInstance<TData>;
+	isLoading?: boolean;
+	isEmpty?: boolean;
+	isFetching?: boolean;
+	/** A message switches to the error state. */
+	errorMessage?: string;
+	onRetry?: () => void;
+	empty: Snippet;
+	labels?: { errorTitle?: string; retry?: string; loading?: string };
 };
