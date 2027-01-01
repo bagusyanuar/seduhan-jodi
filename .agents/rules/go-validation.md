@@ -1,9 +1,11 @@
 ---
 description: Request DTO validation with pkg/validator and response.ValidateOrFail (check !ok, never err).
 trigger: glob
-globs: "**/*.go"
+globs: "**/delivery/**/*.go,**/pkg/validator/**,**/pkg/response/**"
 paths:
-  - "**/*.go"
+  - "**/delivery/**/*.go"
+  - "**/pkg/validator/**"
+  - "**/pkg/response/**"
 ---
 
 # Validation Rules

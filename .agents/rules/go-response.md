@@ -1,9 +1,12 @@
 ---
 description: Standard JSON response envelope via pkg/response for every Fiber handler.
 trigger: glob
-globs: "**/*.go"
+globs: "**/delivery/**/*.go,**/pkg/response/**,packages/go-core/platform/*.go,**/platform/middleware/**"
 paths:
-  - "**/*.go"
+  - "**/delivery/**/*.go"
+  - "**/pkg/response/**"
+  - "packages/go-core/platform/*.go"
+  - "**/platform/middleware/**"
 ---
 
 # HTTP Response Guidelines
