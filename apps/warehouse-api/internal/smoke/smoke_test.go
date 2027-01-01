@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gofiber/fiber/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
@@ -95,7 +96,7 @@ func doJSONRequest(t *testing.T, app *platform.App, method, target, token string
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 
-	resp, err := app.HTTP.Test(req)
+	resp, err := app.HTTP.Test(req, fiber.TestConfig{Timeout: 10 * time.Second})
 	require.NoError(t, err)
 	defer func() { _ = resp.Body.Close() }()
 
