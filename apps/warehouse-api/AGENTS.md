@@ -16,7 +16,7 @@ make setup     # initial company, location, and owner
 make dev       # API with hot reload (.air.toml); also rebuilds on go-core edits
 ```
 
-`make` alone lists the other targets. `make dev` loads `.env` itself; restart it after editing `.env`.
+`make` alone lists the other targets. The targets that run the app load `.env`, which overrides variables exported in your shell; restart `make dev` after editing it. `make test` does not load `.env`: export `TEST_DATABASE_URL` to run the Postgres tests.
 
 Without `make`, from `apps/warehouse-api`:
 

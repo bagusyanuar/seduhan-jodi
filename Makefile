@@ -36,7 +36,7 @@ $(DIR)/.secrets/jwt.pem:
 	mkdir -p $(@D) && openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out $@
 
 dev: init
-	cd $(DIR) && air
+	cd $(DIR) && $(ENV) air
 
 run: init
 	cd $(DIR) && $(ENV) go run ./cmd/api
