@@ -7,6 +7,24 @@ import tseslint from 'typescript-eslint';
 /** Headless UI libraries that only `@seduhan/ui` may import (svelte-architecture.md section 6). */
 const HEADLESS_UI_LIBRARIES = ['bits-ui', '@tanstack/svelte-table', '@tanstack/table-core'];
 
+/** @type {import('eslint').Linter.Config} */
+const headlessUiRestriction = {
+	rules: {
+		'no-restricted-imports': [
+			'error',
+			{
+				patterns: [
+					{
+						group: HEADLESS_UI_LIBRARIES.flatMap((name) => [name, `${name}/*`]),
+						message:
+							'Import the component, helper, or type from @seduhan/ui. If it is missing, add it to packages/ui.'
+					}
+				]
+			}
+		]
+	}
+};
+
 /**
  * Shared ESLint flat config factory for Seduhan Jodi web packages.
  * @param {object} [options]
@@ -61,26 +79,7 @@ export function createConfig(options = {}) {
 				]
 			}
 		},
-		...(allowHeadlessUi
-			? []
-			: [
-					{
-						rules: {
-							'no-restricted-imports': [
-								'error',
-								{
-									patterns: [
-										{
-											group: HEADLESS_UI_LIBRARIES.flatMap((name) => [name, `${name}/*`]),
-											message:
-												'Import the component, helper, or type from @seduhan/ui. If it is missing, add it to packages/ui.'
-										}
-									]
-								}
-							]
-						}
-					}
-				]),
+		...(allowHeadlessUi ? [] : [headlessUiRestriction]),
 		...(useSvelte
 			? [
 					...svelte.configs['flat/recommended'],
