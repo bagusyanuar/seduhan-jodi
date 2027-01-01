@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.26 |
+| **Versi** | 0.27 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
