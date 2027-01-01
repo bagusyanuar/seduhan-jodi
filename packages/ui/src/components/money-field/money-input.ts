@@ -26,7 +26,7 @@ export function parseMoneyInput(
 	options: { allowNegative: boolean }
 ): MoneyParseResult {
 	let cleaned = text.trim().replace(/[ \u00A0]+/g, '');
-	cleaned = cleaned.replace(/^(?:rp|idr)/i, '').replace(/^(-)(?:rp|idr)/i, '$1');
+	cleaned = cleaned.replace(/^(?:rp\.?|idr)/i, '').replace(/^(-)(?:rp\.?|idr)/i, '$1');
 
 	if (cleaned === '') {
 		return { ok: true, value: null };

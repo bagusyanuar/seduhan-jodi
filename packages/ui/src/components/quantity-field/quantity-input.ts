@@ -27,13 +27,20 @@ export function normalizeDecimalString(value: string): string {
 	return isNegative ? `-${unsigned}` : unsigned;
 }
 
+/** Returns the number of fraction digits after `,` in a display string, or `0` without `,`. */
+export function fractionDigitCount(text: string): number {
+	const commaIdx = text.indexOf(',');
+	if (commaIdx === -1) return 0;
+	return text.length - commaIdx - 1;
+}
+
 /** Formats a canonical decimal string using `id-ID` grouping without float rounding. */
-export function formatQuantityInput(value: string, maxFractionDigits: number): string {
+export function formatQuantityInput(value: string): string {
 	const normalized = normalizeDecimalString(value);
 	if (normalized === '') return '';
 
 	const formatter = new Intl.NumberFormat('id-ID', {
-		maximumFractionDigits: maxFractionDigits
+		maximumFractionDigits: 20
 	});
 	return formatter.format(normalized as Intl.StringNumericLiteral);
 }
@@ -89,10 +96,13 @@ export function parseQuantityInput(
 			if (!DIGITS_RE.test(right)) {
 				return { ok: false, reason: 'invalid' };
 			}
-			if (left === '') {
-				intDigits = '0';
+			if (left === '' || /^0+$/.test(left)) {
+				intDigits = left === '' ? '0' : left;
 				fracDigits = right;
-			} else if (right.length === 3 && /^\d{1,3}$/.test(left) && !/^0+$/.test(left)) {
+			} else if (right.length === 3) {
+				if (!/^\d{1,3}$/.test(left)) {
+					return { ok: false, reason: 'invalid' };
+				}
 				intDigits = `${left}${right}`;
 			} else {
 				intDigits = left;
