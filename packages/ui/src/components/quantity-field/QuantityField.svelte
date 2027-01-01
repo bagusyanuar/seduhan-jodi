@@ -233,7 +233,20 @@
 		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
 	) {
 		oncompositionend?.(event);
-		await processTextInput(event.currentTarget);
+		const target = event.currentTarget;
+		const composed = event.data ?? '';
+		if (composed.includes('.') && clampedMaxFraction > 0) {
+			const caret = target.selectionStart ?? target.value.length;
+			const compStart = caret - composed.length;
+			if (compStart >= 0 && target.value.slice(compStart, caret) === composed) {
+				target.value =
+					target.value.slice(0, compStart) +
+					composed.replace(/\./g, ',') +
+					target.value.slice(caret);
+				target.setSelectionRange(caret, caret);
+			}
+		}
+		await processTextInput(target);
 	}
 
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {

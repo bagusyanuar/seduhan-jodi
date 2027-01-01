@@ -150,6 +150,26 @@ describe('QuantityField', () => {
 		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('12345');
 	});
 
+	it('M4: converts dot in IME compositionend data to decimal comma without touching existing thousand dots', async () => {
+		const screen = await render(QuantityFieldDemo);
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.value = '2.5';
+		input.setSelectionRange(3, 3);
+		input.dispatchEvent(
+			new InputEvent('input', {
+				inputType: 'insertCompositionText',
+				isComposing: true,
+				bubbles: true
+			})
+		);
+		input.dispatchEvent(new CompositionEvent('compositionend', { data: '2.5', bubbles: true }));
+
+		await expect.poll(() => input.value).toBe('2,5');
+		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('2.5');
+	});
+
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(QuantityFieldDemo, {
 			allowNegative: fixture.options.allowNegative,
