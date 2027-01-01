@@ -30,8 +30,17 @@ describe('AppShell', () => {
 		await page.viewport(500, 800);
 		const screen = await render(AppShellDemo);
 		await screen.getByRole('button', { name: 'Buka menu' }).click();
-		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
 		await page.getByRole('button', { name: 'Tutup menu' }).click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('closes the sheet when the viewport widens to lg', async () => {
+		await page.viewport(768, 1024);
+		const screen = await render(AppShellDemo);
+		await screen.getByRole('button', { name: 'Buka menu' }).click();
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await page.viewport(1024, 768);
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 	});
 

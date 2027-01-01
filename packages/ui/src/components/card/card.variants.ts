@@ -1,7 +1,19 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 
 /** Containers carry a hairline border and no shadow (svelte-tailwind.md section 4). */
-export const cardVariants = cva('border-line bg-surface text-ink flex flex-col rounded-lg border');
+export const cardVariants = cva('border-line bg-surface text-ink flex flex-col rounded-lg border', {
+	variants: {
+		interactive: {
+			true: 'hover:bg-surface-muted transition-colors',
+			false: ''
+		},
+		disabled: {
+			true: 'opacity-60',
+			false: ''
+		}
+	},
+	defaultVariants: { interactive: false, disabled: false }
+});
 
 export const cardBodyVariants = cva('flex-1', {
 	variants: {

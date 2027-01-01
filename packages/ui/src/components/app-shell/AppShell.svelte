@@ -2,11 +2,17 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
+	export type AppShellLabels = {
+		skipToContent: string;
+		closeSidebar: string;
+		sidebarTitle: string;
+	};
+
 	export type AppShellProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
 		sidebar: Snippet;
 		header: Snippet;
 		children?: Snippet;
-		labels?: { skipToContent: string; closeSidebar: string };
+		labels?: Partial<AppShellLabels>;
 	};
 </script>
 
@@ -17,19 +23,31 @@
 	import { FOCUS_RING } from '../../utils/interactive';
 	import { setAppShellContext } from './app-shell.context';
 
-	let {
-		sidebar,
-		header,
-		children,
-		labels = { skipToContent: 'Lewati ke konten', closeSidebar: 'Tutup menu' },
-		class: className,
-		...rest
-	}: AppShellProps = $props();
+	const DEFAULT_LABELS: AppShellLabels = {
+		skipToContent: 'Lewati ke konten',
+		closeSidebar: 'Tutup menu',
+		sidebarTitle: 'Menu'
+	};
 
+	let { sidebar, header, children, labels, class: className, ...rest }: AppShellProps = $props();
+
+	const text = $derived({ ...DEFAULT_LABELS, ...labels });
 	let sheetOpen = $state(false);
 	const mainId = $props.id();
 
 	setAppShellContext({ openSidebar: () => (sheetOpen = true) });
+
+	// The sheet is hidden with `lg:hidden`, so close it when the viewport reaches `lg` (64rem /
+	// 1024px) to clear bits-ui's body scroll lock and pointer-events block.
+	$effect(() => {
+		const mediaQuery = window.matchMedia('(min-width: 64rem)');
+		const sync = () => {
+			if (mediaQuery.matches) sheetOpen = false;
+		};
+		sync();
+		mediaQuery.addEventListener('change', sync);
+		return () => mediaQuery.removeEventListener('change', sync);
+	});
 
 	/** Following a link in the sheet leaves the page it was opened on, so close it. */
 	function closeOnNavigate(event: MouseEvent): void {
@@ -52,7 +70,7 @@
 			FOCUS_RING
 		)}
 	>
-		{labels.skipToContent}
+		{text.skipToContent}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
@@ -70,14 +88,14 @@
 				onclick={closeOnNavigate}
 				aria-describedby={undefined}
 			>
-				<DialogPrimitive.Title class="sr-only">{labels.closeSidebar}</DialogPrimitive.Title>
+				<DialogPrimitive.Title class="sr-only">{text.sidebarTitle}</DialogPrimitive.Title>
 				{@render sidebar()}
 				<DialogPrimitive.Close
 					class={cn(
 						'text-ink hover:bg-surface-muted absolute top-3 right-3 flex size-9 items-center justify-center rounded-md',
 						FOCUS_RING
 					)}
-					aria-label={labels.closeSidebar}
+					aria-label={text.closeSidebar}
 				>
 					<IconX class="size-4" aria-hidden="true" />
 				</DialogPrimitive.Close>
