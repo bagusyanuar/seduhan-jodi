@@ -6,7 +6,7 @@
 | **Kode ID** | `UI-FORMS` |
 | **Dipakai oleh** | `apps/warehouse` (form Fase 1: ITM, PRC, RCV, SOR, OPN), nanti `apps/cafe` |
 | **Status** | Draft |
-| **Versi** | 0.4 |
+| **Versi** | 0.6 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ui-slicing`; epic #105 |
@@ -36,6 +36,7 @@ Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang bar
 | 0.3 | 2027-01-01 | Developer warehouse | `QuantityField`: Backspace tepat setelah `,` dan Delete tepat sebelum `,` hanya memindahkan caret selama masih ada digit pecahan, dan hapus kata atau baris ke kiri mempertahankan `,`, supaya pecahan tidak menyatu dengan bagian bulat |
 | 0.4 | 2027-01-01 | Developer warehouse | Fokus `Textarea` memakai `CONTROL_FIELD_FOCUS_RING` dan `CONTROL_FIELD_INVALID` (issue #181, bagian 4.4) |
 | 0.5 | 2027-01-01 | Developer warehouse | `DatePicker` dan `DateRangePicker`: `preventDeselect={isRequired}`, catatan `onValueChange` per digit tahun harus di-debounce oleh filter halaman (review #192) |
+| 0.6 | 2027-01-01 | Developer warehouse | Tombol hapus `SearchField` 32px, issue #161 |
 
 ---
 
