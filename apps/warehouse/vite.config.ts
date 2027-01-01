@@ -20,6 +20,9 @@ export default defineConfig({
 		Icons({ compiler: 'svelte' })
 	],
 	optimizeDeps: {
+		// `@seduhan/ui` is excluded below, so Vite must pre-bundle its CJS/ESM dependency up front
+		// rather than discovering it mid-test and reloading the page.
+		include: ['@seduhan/ui > @internationalized/date'],
 		// Every dependency that ships Svelte components or runes goes here
 		// (svelte-best-practices.md section 7).
 		exclude: [
