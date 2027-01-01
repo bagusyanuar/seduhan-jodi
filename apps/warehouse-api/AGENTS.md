@@ -23,6 +23,16 @@ Other migration subcommands:
 - `go run ./cmd/migrate down <module> <steps>` (refused when `APP_ENV=production` unless `--yes-production` is passed)
 - `go run ./cmd/migrate force <module> <version>` (refused when `APP_ENV=production` unless `--yes-production` is passed)
 
+## Phase 0 Smoke Test
+
+Runs the end-to-end phase 0 flow against an isolated temporary PostgreSQL database (migrations, `org.RunSetup`, login, password change, `/auth/me`, paginated `/users`, and unauthenticated error shape). Skips automatically when `TEST_DATABASE_URL` is unset:
+
+```bash
+TEST_DATABASE_URL="postgres://user:pass@localhost:5432/postgres?sslmode=disable" go test -v ./internal/smoke/...
+```
+
+The role in `TEST_DATABASE_URL` must have `CREATEDB` privilege.
+
 ## Environment Variables
 
 Required: `APP_NAME`, `DATABASE_URL`.

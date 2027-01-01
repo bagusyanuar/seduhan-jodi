@@ -7,6 +7,7 @@ require github.com/bagusyanuar/seduhan-jodi/packages/go-core v0.0.0
 replace github.com/bagusyanuar/seduhan-jodi/packages/go-core => ../../packages/go-core
 
 require (
+	github.com/gofiber/fiber/v3 v3.7.0
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/zap v1.28.0
 	gorm.io/gorm v1.31.2
@@ -17,7 +18,6 @@ require (
 	github.com/go-playground/locales v0.14.2 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
 	github.com/go-playground/validator/v10 v10.30.6 // indirect
-	github.com/gofiber/fiber/v3 v3.7.0 // indirect
 	github.com/gofiber/schema v1.9.3 // indirect
 	github.com/gofiber/utils/v2 v2.6.4 // indirect
 	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
