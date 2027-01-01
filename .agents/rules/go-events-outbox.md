@@ -1,9 +1,15 @@
 ---
 description: Cross-module side effects via domain events and the transactional outbox. At-least-once delivery, idempotent consumers.
 trigger: glob
-globs: "**/*.go"
+globs: "**/usecase/**/*.go,**/domain/events.go,**/*consumer*.go,**/module.go,**/platform/outbox/**,**/platform/eventbus/**,**/platform/worker*.go"
 paths:
-  - "**/*.go"
+  - "**/usecase/**/*.go"
+  - "**/domain/events.go"
+  - "**/*consumer*.go"
+  - "**/module.go"
+  - "**/platform/outbox/**"
+  - "**/platform/eventbus/**"
+  - "**/platform/worker*.go"
 ---
 
 # Events & Transactional Outbox

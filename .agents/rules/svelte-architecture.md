@@ -14,6 +14,8 @@ paths:
 
 Decision: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md) and [ADR-0015](../../docs/architecture/adr/0015-hand-written-dto-and-contract-check.md), with one web app per system ([ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md)): `apps/warehouse` (Yuli) and `apps/cafe` (Seduhan Jodi). Recipe: `feature-architecture` skill. Paths below are relative to the app root (`apps/<app>/`) unless they start with `packages/`.
 
+Tests: read `svelte-testing.md` before adding or fixing one (the filename suffix picks the suite), and reproduce a reported bug with a failing test first.
+
 ## 1. SPA, Not SSR
 `adapter-static` with `fallback: 'index.html'` and `ssr = false` in the root `+layout.ts`. The Go API is the only server.
 - **Never create** `+page.server.ts`, `+layout.server.ts`, `hooks.server.ts`, or form actions. They never run.

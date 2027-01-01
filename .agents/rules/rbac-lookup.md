@@ -1,9 +1,13 @@
 ---
 description: RBAC with per-outlet roles and permission codes; admin endpoints decoupled from minimal /lookup endpoints; Fiber route order.
 trigger: glob
-globs: "**/*.go"
+globs: "**/delivery/**/*.go,**/domain/**/*.go,**/infrastructure/**/*.go,**/platform/middleware/**,**/migrations/**"
 paths:
-  - "**/*.go"
+  - "**/delivery/**/*.go"
+  - "**/domain/**/*.go"
+  - "**/infrastructure/**/*.go"
+  - "**/platform/middleware/**"
+  - "**/migrations/**"
 ---
 
 # RBAC & Lookup Endpoints

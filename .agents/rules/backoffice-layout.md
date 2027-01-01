@@ -1,10 +1,12 @@
 ---
 description: Backoffice app shell (sidebar, sticky header with outlet switcher), ERP navigation, content grid, cards, component reuse order, semantic HTML.
 trigger: glob
-globs: "apps/cafe/**,apps/warehouse/**"
+globs: "apps/warehouse/**/*.svelte,apps/cafe/**/*.svelte,apps/warehouse/**/nav.ts,apps/cafe/**/nav.ts"
 paths:
-  - "apps/cafe/**"
-  - "apps/warehouse/**"
+  - "apps/warehouse/**/*.svelte"
+  - "apps/cafe/**/*.svelte"
+  - "apps/warehouse/**/nav.ts"
+  - "apps/cafe/**/nav.ts"
 ---
 
 # Backoffice Layout & Page Slicing

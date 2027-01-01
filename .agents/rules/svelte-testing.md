@@ -1,13 +1,16 @@
 ---
 description: Frontend testing. Filename suffix picks the suite, inject fakes instead of module mocks, reproduce before fixing, e2e for guards.
 trigger: glob
-globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "**/*.spec.ts,**/*.test.ts,**/*.e2e.ts,**/*.stories.svelte,**/*.demo.svelte,**/vite.config.ts,**/vitest.config.ts,**/playwright.config.ts"
 paths:
-  - "apps/cafe/**"
-  - "apps/warehouse/**"
-  - "packages/web-core/**"
-  - "packages/domain/**"
-  - "packages/ui/**"
+  - "**/*.spec.ts"
+  - "**/*.test.ts"
+  - "**/*.e2e.ts"
+  - "**/*.stories.svelte"
+  - "**/*.demo.svelte"
+  - "**/vite.config.ts"
+  - "**/vitest.config.ts"
+  - "**/playwright.config.ts"
 ---
 
 # Testing Rules
