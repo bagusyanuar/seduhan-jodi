@@ -78,11 +78,65 @@ describe('DateRangePicker', () => {
 		for (const group of groups) {
 			expect(group.hasAttribute('aria-required')).toBe(false);
 		}
-		const startGroup = screen.container.querySelector('[aria-label="Tanggal mulai"]')!;
-		const endGroup = screen.container.querySelector('[aria-label="Tanggal akhir"]')!;
-		expect(startGroup.getAttribute('aria-describedby')).toContain('report-range-hint');
-		expect(startGroup.getAttribute('aria-describedby')).toContain('report-range-error');
-		expect(startGroup.getAttribute('aria-invalid')).toBe('true');
-		expect(endGroup.getAttribute('aria-invalid')).toBe('true');
+		const startGroup = screen.getByRole('group', { name: 'Tanggal mulai' });
+		const endGroup = screen.getByRole('group', { name: 'Tanggal akhir' });
+		await expect.element(startGroup).toBeVisible();
+		await expect.element(endGroup).toBeVisible();
+		expect(startGroup.element().getAttribute('aria-describedby')).toContain('report-range-hint');
+		expect(startGroup.element().getAttribute('aria-describedby')).toContain('report-range-error');
+		expect(startGroup.element().getAttribute('aria-invalid')).toBe('true');
+		expect(endGroup.element().getAttribute('aria-invalid')).toBe('true');
+	});
+
+	it('clears both start and end when clear button is clicked while the calendar is open', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(DateRangePickerDemo, {
+			start: '2026-12-10',
+			end: '2026-12-20',
+			onValueChange
+		});
+		await press(screen.getByRole('button', { name: 'Buka kalender' }).element());
+		await expect.element(page.getByRole('grid').first()).toBeVisible();
+		await screen.getByRole('button', { name: 'Hapus tanggal' }).click();
+		await expect.element(screen.getByTestId('echo-start')).toHaveTextContent('kosong');
+		await expect.element(screen.getByTestId('echo-end')).toHaveTextContent('kosong');
+		expect(onValueChange).toHaveBeenLastCalledWith({ start: '', end: '' });
+		const startGroup = screen.getByRole('group', { name: 'Tanggal mulai' }).element();
+		const firstSeg = startGroup.querySelector<HTMLElement>('[data-segment="day"]')!;
+		await expect.element(firstSeg).toHaveFocus();
+	});
+
+	it('clears start segment display when start is emptied externally while end remains set', async () => {
+		const screen = await render(DateRangePickerDemo, {
+			start: '2026-12-10',
+			end: '2026-12-20'
+		});
+		await screen.rerender({ start: '', end: '2026-12-20' });
+		const startGroup = screen.getByRole('group', { name: 'Tanggal mulai' }).element();
+		const endGroup = screen.getByRole('group', { name: 'Tanggal akhir' }).element();
+		expect(startGroup.querySelector('[data-segment="day"]')?.textContent?.trim()).toBe('hh');
+		expect(endGroup.querySelector('[data-segment="day"]')?.textContent?.trim()).toBe('20');
+	});
+
+	it('updates display when a preset sets empty start and non-empty end', async () => {
+		const presets = [{ label: 'Sampai 25 Des', start: '', end: '2026-12-25' }];
+		const screen = await render(DateRangePickerDemo, {
+			start: '2026-12-10',
+			end: '2026-12-20',
+			presets
+		});
+		await press(screen.getByRole('button', { name: 'Buka kalender' }).element());
+		await press(page.getByRole('button', { name: 'Sampai 25 Des' }).element());
+		await expect.element(screen.getByTestId('echo-start')).toHaveTextContent('kosong');
+		await expect.element(screen.getByTestId('echo-end')).toHaveTextContent('2026-12-25');
+		const startGroup = screen.getByRole('group', { name: 'Tanggal mulai' }).element();
+		const endGroup = screen.getByRole('group', { name: 'Tanggal akhir' }).element();
+		expect(startGroup.querySelector('[data-segment="day"]')?.textContent?.trim()).toBe('hh');
+		expect(endGroup.querySelector('[data-segment="day"]')?.textContent?.trim()).toBe('25');
+	});
+
+	it('exposes accessible group name from aria-label outside FormField', async () => {
+		const screen = await render(DateRangePickerDemo);
+		await expect.element(screen.getByRole('group', { name: 'Periode Laporan' })).toBeVisible();
 	});
 });

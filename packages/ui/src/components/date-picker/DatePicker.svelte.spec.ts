@@ -69,6 +69,38 @@ describe('DatePicker', () => {
 		await expect.element(firstSeg).toHaveFocus();
 	});
 
+	it('clears value when clear button is clicked while the calendar is open', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(DatePickerDemo, {
+			value: '2026-12-15',
+			onValueChange
+		});
+		await press(screen.getByRole('button', { name: 'Buka kalender' }).element());
+		await expect.element(page.getByRole('grid')).toBeVisible();
+		await screen.getByRole('button', { name: 'Hapus tanggal' }).click();
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('kosong');
+		expect(onValueChange).toHaveBeenLastCalledWith('');
+		const firstSeg = screen.container.querySelector<HTMLElement>('[data-segment="day"]')!;
+		await expect.element(firstSeg).toHaveFocus();
+	});
+
+	it('exposes accessible group name from aria-label outside FormField', async () => {
+		const screen = await render(DatePickerDemo);
+		await expect.element(screen.getByRole('group', { name: 'Tanggal PO' })).toBeVisible();
+	});
+
+	it('keeps selected value when clicking the same date in calendar if required', async () => {
+		const screen = await render(DatePickerDemo, {
+			value: '2026-12-15',
+			required: true
+		});
+		await press(screen.getByRole('button', { name: 'Buka kalender' }).element());
+		const day15 = page.getByRole('button', { name: /15.*Desember.*2026/i });
+		await expect.element(day15).toBeVisible();
+		await press(day15.element());
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('2026-12-15');
+	});
+
 	it('hides clear button when required, disabled, or readonly', async () => {
 		const req = await render(DatePickerDemo, { value: '2026-12-15', required: true });
 		expect(req.getByRole('button', { name: 'Hapus tanggal' }).elements()).toHaveLength(0);

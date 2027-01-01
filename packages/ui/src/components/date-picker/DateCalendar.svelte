@@ -30,7 +30,7 @@
 			INSET_FOCUS_RING,
 			'data-today:border-line-strong data-today:border data-today:font-semibold',
 			'data-outside-month:text-ink-subtle',
-			'not-data-disabled:not-data-selected:hover:bg-surface-muted',
+			'not-data-disabled:not-data-unavailable:not-data-selected:hover:bg-surface-muted',
 			mode === 'range'
 				? 'data-highlighted:bg-brand-surface data-highlighted:text-ink data-selected:bg-brand-surface data-selected:text-ink data-selection-start:bg-brand-solid data-selection-start:text-brand-fg data-selection-end:bg-brand-solid data-selection-end:text-brand-fg'
 				: 'data-selected:bg-brand-solid data-selected:text-brand-fg data-selected:border-transparent',

@@ -5,6 +5,7 @@
 <script lang="ts">
 	import type { DateValue } from '@internationalized/date';
 	import { DatePicker as DatePickerPrimitive } from 'bits-ui';
+	import { tick } from 'svelte';
 	import IconCalendar from '~icons/lucide/calendar';
 	import IconX from '~icons/lucide/x';
 	import { cn } from '../../utils/cn';
@@ -18,6 +19,12 @@
 	import DateCalendar from './DateCalendar.svelte';
 	import type { DatePickerProps } from './date-picker.types';
 	import { fromDateValue, toCalendarDate } from './date-value';
+
+	const SEGMENT_LABELS: Record<string, string> = {
+		day: 'Hari',
+		month: 'Bulan',
+		year: 'Tahun'
+	};
 
 	let {
 		value = $bindable(''),
@@ -33,6 +40,7 @@
 		onValueChange,
 		labels,
 		class: className,
+		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabelledBy,
 		'aria-describedby': ariaDescribedBy,
 		...rest
@@ -74,15 +82,16 @@
 		}
 	}
 
-	function handleClear(): void {
+	async function handleClear(): Promise<void> {
 		if (!canClear) return;
 		open = false;
 		if (value !== '') {
 			value = '';
 			onValueChange?.('');
 		}
+		await tick();
 		const firstSegment = anchor?.querySelector<HTMLElement>(
-			'[data-segment]:not([data-segment="literal"])'
+			'[data-segment]:not([data-segment="literal"]):not([data-segment="trigger"])'
 		);
 		firstSegment?.focus();
 	}
@@ -97,7 +106,8 @@
 	isDateUnavailable={isDateUnavailable ? (d) => isDateUnavailable(fromDateValue(d)) : undefined}
 	{disabled}
 	{readonly}
-	required={isRequired}
+	preventDeselect={isRequired}
+	calendarLabel="Kalender"
 	locale="id-ID"
 	weekStartsOn={1}
 	weekdayFormat="short"
@@ -121,6 +131,7 @@
 		<DatePickerPrimitive.Input
 			id={id ?? field?.id}
 			{name}
+			aria-label={ariaLabel}
 			aria-labelledby={labelledBy}
 			aria-describedby={describedBy}
 			aria-invalid={hasError || undefined}
@@ -131,11 +142,17 @@
 					{#if part === 'literal'}
 						<span class="text-ink-subtle px-0.5 select-none" aria-hidden="true">{segValue}</span>
 					{:else}
-						<DatePickerPrimitive.Segment
-							{part}
-							class="data-placeholder:text-ink-subtle focus:bg-brand-solid focus:text-brand-fg rounded-sm px-0.5 tabular-nums outline-none aria-[disabled=true]:cursor-not-allowed"
-						>
-							{segValue}
+						<DatePickerPrimitive.Segment {part}>
+							{#snippet child({ props })}
+								<span
+									{...props}
+									aria-label={SEGMENT_LABELS[part] ??
+										(typeof props['aria-label'] === 'string' ? props['aria-label'] : undefined)}
+									class="data-placeholder:text-ink-subtle focus:bg-brand-solid focus:text-brand-fg rounded-sm px-0.5 tabular-nums outline-none aria-[disabled=true]:cursor-not-allowed"
+								>
+									{segValue}
+								</span>
+							{/snippet}
 						</DatePickerPrimitive.Segment>
 					{/if}
 				{/each}
