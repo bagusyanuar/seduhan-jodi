@@ -29,7 +29,7 @@ Usecases depend only on interfaces, so tests pass in-memory fakes. No mock gener
 * A `fakeTx` whose `Execute` just calls `fn(ctx)`.
 * One `setupTestService(t)` helper that seeds data, injects a fixed `Now`, and returns the service with the fakes to assert on.
 * `require` for preconditions, `assert` for the behavior under test.
-* Name tests after the business rule when there is one (`TestBR_CORE_ORG_024_OwnerOnlyGrants`).
+* Test names name the business rule (`TestBR_CORE_ORG_024_OwnerOnlyGrants`) when there is one, otherwise `Test<Struct>_<Method>_<Scenario>`.
 
 ### 2.1 Table-Driven Usecase Test
 
@@ -111,7 +111,7 @@ go tool cover -html=coverage.out -o coverage.html
 ## 5. Testing Checklist
 
 Before completing any test task:
-- [ ] Are test functions named `Test<Struct>_<Method>_<Scenario>`?
+- [ ] Do test names name the business rule (`TestBR_CORE_ORG_024_OwnerOnlyGrants`) when there is one, otherwise `Test<Struct>_<Method>_<Scenario>`?
 - [ ] Are tests isolated (no shared mutable state across test cases)?
 - [ ] Are errors asserted using `assert.ErrorIs(t, err, domain.ErrExpected)` instead of checking raw error strings?
 - [ ] Is logger instantiated with `zap.NewNop()` for fast, clutter-free test output?

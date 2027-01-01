@@ -1,20 +1,27 @@
 # Review Checklist: go lens
 
-Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-generator`, `rbac-lookup`, and `observability-health`. The matched rules (`go-*`, `rbac-lookup`) and the robustness hunt in `SKILL.md` section 4 still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
+Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-generator`, `rbac-lookup`, and `observability-health`. This is also the Go part of the robustness hunt (`SKILL.md` section 4). The matched rules (`go-*`, `rbac-lookup`) still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
 
-## Database and GORM (`go-best-practices`, `go-query-optimization.md`)
-- Queries start from `trx.GetDB(ctx, r.db)`; no `context.Background()` inside request paths.
-- No query or write inside a loop: batch fetch (`WHERE id IN ?`), `CreateInBatches`, batch upsert with `clause.OnConflict`.
-- Selective `Select` on wide tables; new filters and sorts backed by an index in the migration, scope column first.
-- Transactions opened in the use case (`pkg/trx`), short, without HTTP or slow calls inside; errors returned so nothing partial commits.
-- `SELECT ... FOR UPDATE` only after read-only data is prefetched; multi-row locks taken in a deterministic order (sorted IDs).
-- Document numbers from `platform/docnumber`, never `MAX()+1`.
+## Queries (`go-query-optimization.md`)
+- No repository or DB call inside a loop: batch fetch (`WHERE id IN ?`), `CreateInBatches`, batch upsert with `clause.OnConflict`. No `Preload` across modules.
+- List endpoints paginated; no unbounded `Find`; selective `Select` on wide tables; new filters and sorts backed by an index in the migration, scope column first.
+- Every query filters by company, and by outlet or location where the data has it; `sort_by` allowlisted.
 - No `PerPage: 10000`-style limit hacks for cross-module filters: `SearchIDs`/`Pluck`, then enrich only the paginated slice.
+- Queries start from `trx.GetDB(ctx, r.db)`.
 
-## Go code (`go-best-practices`)
-- Every spawned goroutine has a stop path and `defer recover()`; fan-out with `errgroup`; channel operations have timeouts or `ctx.Done()`.
+## Races and transactions (`go-best-practices`)
+- No check-then-act without a lock or unique constraint (read stock, then decrement); read-modify-write uses `SELECT ... FOR UPDATE`, an atomic `UPDATE ... SET x = x - ?`, or a `version` check; no lost updates on concurrent edits; double submit stopped by an idempotency key or unique constraint.
+- `FOR UPDATE` only after read-only data is prefetched; multi-row locks in sorted ID order.
+- State change, outbox event, and audit row in one transaction opened by the use case (`pkg/trx`), never by a repository; no HTTP or slow call inside; no swallowed error that lets a partial write commit.
+- Document numbers from `platform/docnumber`, never `MAX()+1`.
+- Event consumers idempotent; a publisher never touches another module's tables.
+
+## Concurrency, resources, precision (`go-best-practices`)
+- Every goroutine has a stop path and `defer recover()`; fan-out with `errgroup`; channel operations have a timeout or `ctx.Done()`; shared maps and slices synchronized.
+- `ctx` propagated, never replaced by `context.Background()` in a request path; outbound calls have timeouts.
+- `rows.Close` and response bodies closed; no `defer` inside loops; no connection held long enough to drain the pool.
 - Errors wrapped with `%w` and mapped to domain sentinel errors; none swallowed.
-- Money with `money.Money`, quantities with `decimal.Decimal`; never `float64`.
+- Money with `money.Money`, quantities with `decimal.Decimal`, never `float64`; rounding taken from the PRD.
 
 ## Security (`go-security-audit`)
 - Scope from the token on every query; no client-supplied scope ID without an access check.
@@ -35,7 +42,7 @@ Distilled from the skills `go-best-practices`, `go-security-audit`, `go-test-gen
 - `/metrics` not exposed publicly.
 
 ## Tests (`go-test-generator`)
-- Names `Test<Struct>_<Method>_<Scenario>`, table-driven, isolated cases, hand-written mocks.
+- Test names name the business rule (`TestBR_CORE_ORG_024_OwnerOnlyGrants`) when there is one, otherwise `Test<Struct>_<Method>_<Scenario>`; table-driven, isolated cases, hand-written mocks.
 - Errors asserted with `assert.ErrorIs` against sentinels, not strings; logger `zap.NewNop()`.
 - Integration tests skip cleanly without `TEST_DATABASE_URL`; risky paths have a test that fails without the fix; `go test -race` green in CI.
 - Handler error tests assert `error.code` from the envelope, not only the HTTP status (#138, #140).

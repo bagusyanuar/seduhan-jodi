@@ -1,6 +1,6 @@
 # Review Checklist: svelte lens
 
-Distilled from the skills `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, and `cva-tailwind`. The matched rules (`svelte-*`, `design-system`, `backoffice-layout`) still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
+Distilled from the skills `svelte-runes`, `feature-architecture`, `api-integration`, `tanstack-svelte`, `superforms`, `interaction-states`, and `cva-tailwind`. This is also the Svelte part of the robustness hunt (`pr-review` section 4). The matched rules (`svelte-*`, `design-system`, `backoffice-layout`) still apply in full and win on conflict. Open a skill only when an item below needs its detail to confirm a finding. When a skill changes a rule that is checked here, update this file in the same PR.
 
 ## Runes (`svelte-runes`)
 - No Svelte 4 syntax: `export let`, `on:event`, `<slot>`, `$:`, `svelte/store`, `createEventDispatcher`.
@@ -13,6 +13,9 @@ Distilled from the skills `svelte-runes`, `feature-architecture`, `api-integrati
 - Shared state classes: private fields plus getters; setters only for fields a page hook binds to. Session-like state is tri-state, one-time hydration single-flight.
 - Prefer `$effect` with cleanup over `onMount`/`onDestroy`; intervals and subscriptions cleaned up.
 - A new dependency that ships Svelte components or runes is in `optimizeDeps.exclude`.
+
+## Robustness
+- Stale responses never overwrite newer ones (abort or request guard); double submit blocked while pending; no unbounded list without pagination or virtualization.
 
 ## Feature layering (`feature-architecture`)
 - Files sit in their layer and filename from the skill's table (`domain`, `infrastructure`, `application`, `presentation`).

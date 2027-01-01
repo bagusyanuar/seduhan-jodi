@@ -8,11 +8,10 @@
 #   Options: --repo owner/name (default: current repo, PR mode only)
 #
 # Rules are matched through the `paths:` list in each .agents/rules/*.md frontmatter; rules with
-# `trigger: always_on` always apply. Lenses and their skills are mapped below (keep in sync with
-# .agents/skills/pr-review/SKILL.md, section 2). Lenses with a checklist (.agents/skills/pr-review/
+# `trigger: always_on` always apply. Lenses and their skills are mapped below. Lenses with a checklist (.agents/skills/pr-review/
 # checklists/<lens>.md) print it instead of the skill list; the skills the changed files touch are
 # listed for on-demand reading (skills_for_file). It also suggests the model tier for the reviewer
-# (sonnet or opus, see risk_of in lib/review-risk.sh and the skill's "Reviewer model" table).
+# (sonnet or opus, see risk_of in lib/review-risk.sh).
 # Requires: bash 3.2+, git; gh for PR mode.
 
 set -euo pipefail
@@ -82,7 +81,7 @@ skills_of() {
     flutter) echo "flutter-feature-testing, offline-schema-and-sync (synced tables), flutter-api-integration, flutter-build-check" ;;
     docs) echo "new-prd, new-adr, new-user-story (structure and IDs)" ;;
     ci) echo "none: check bash 3.2 compatibility, that every action tag exists, pinned tool versions" ;;
-    agents) echo "none: keep AGENTS.md, .agents/ and the dual rule frontmatter in sync" ;;
+    agents) echo "none: keep AGENTS.md, .agents/ and the dual rule frontmatter in sync, symlinks untouched" ;;
     *) echo "none" ;;
   esac
 }
