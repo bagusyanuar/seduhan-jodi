@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id" data-brand="warehouse">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Yuli</title>
+		<script>
+			// Sets data-theme before the first render so the page never flashes the wrong theme
+			// (docs/architecture/web-foundation.md section 5.5). Keep the key in sync with
+			// THEME_STORAGE_KEY in @seduhan/ui.
+			(function () {
+				var preference = 'system';
+				try {
+					var stored = localStorage.getItem('seduhan.theme');
+					if (stored === 'light' || stored === 'dark' || stored === 'system') preference = stored;
+				} catch (_) {}
+				var dark =
+					preference === 'dark' ||
+					(preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

@@ -1,0 +1,4 @@
+@import '@seduhan/ui/theme.css';
+
+/* Tailwind scans the shared components too: their classes must end up in this build. */
+@source '../../../packages/ui/src';

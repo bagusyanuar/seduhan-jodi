@@ -1,0 +1,57 @@
+<script lang="ts">
+	import { page } from '$app/state';
+	import { AppShell, Button, EmptyState, Header, MockBadge, Sidebar } from '@seduhan/ui';
+	import { hasActiveMock, ServerError } from '@seduhan/web-core';
+	import type { Snippet } from 'svelte';
+	import { handlers, session } from '$lib/shared/infrastructure/api';
+	import { MOCK_FLAGS } from '$lib/shared/infrastructure/di/mock-config';
+	import { resolvePageMeta, visibleNavItems } from '$lib/shared/infrastructure/nav';
+
+	let { children }: { children: Snippet } = $props();
+
+	const profile = $derived(session.profile);
+	const navItems = $derived(visibleNavItems(profile));
+	const meta = $derived(resolvePageMeta(page.url.pathname));
+	const bootError = $derived(session.bootError);
+	const requestId = $derived(bootError instanceof ServerError ? bootError.requestId : null);
+</script>
+
+{#if session.status === 'authenticated' && profile}
+	<AppShell>
+		{#snippet sidebar()}
+			<Sidebar items={navItems} currentPath={page.url.pathname}>
+				{#snippet brand()}
+					<!-- Text stands in for the logo until the client provides it (WF-Q1). -->
+					<span class="text-ink text-lg font-semibold tracking-tight">Yuli</span>
+				{/snippet}
+			</Sidebar>
+		{/snippet}
+		{#snippet header()}
+			<Header
+				title={meta.title}
+				breadcrumbs={meta.breadcrumbs}
+				user={{ name: profile.user.name, companyName: profile.company.name }}
+				onLogout={() => void handlers.signOutAndRedirect()}
+			>
+				{#snippet actions()}
+					<MockBadge active={hasActiveMock(MOCK_FLAGS)} />
+				{/snippet}
+			</Header>
+		{/snippet}
+		{@render children()}
+	</AppShell>
+{:else if session.status === 'unknown' && bootError}
+	<main class="flex min-h-dvh items-center justify-center p-6">
+		<EmptyState title="Sesi tidak bisa dimuat" class="w-full max-w-md">
+			{#snippet description()}
+				<p>{bootError.message}</p>
+				{#if requestId}
+					<p class="text-ink-muted">Kode: {requestId}</p>
+				{/if}
+			{/snippet}
+			{#snippet action()}
+				<Button variant="primary" onclick={() => void session.retryInit()}>Coba lagi</Button>
+			{/snippet}
+		</EmptyState>
+	</main>
+{/if}
