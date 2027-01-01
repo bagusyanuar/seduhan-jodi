@@ -133,6 +133,7 @@ describe('DateRangePicker', () => {
 		const endGroup = screen.getByRole('group', { name: 'Tanggal akhir' }).element();
 		expect(startGroup.querySelector('[data-segment="day"]')?.textContent?.trim()).toBe('hh');
 		expect(endGroup.querySelector('[data-segment="day"]')?.textContent?.trim()).toBe('25');
+		await expect.element(screen.getByRole('button', { name: 'Buka kalender' })).toHaveFocus();
 	});
 
 	it('exposes accessible group name from aria-label outside FormField', async () => {

@@ -163,16 +163,19 @@
 		firstSegment?.focus();
 	}
 
-	function selectPreset(preset: DateRangePreset): void {
+	async function selectPreset(preset: DateRangePreset): Promise<void> {
+		const remounted = preset.start === '' && preset.end !== '';
 		syncedStart = preset.start;
 		syncedEnd = preset.end;
 		start = preset.start;
 		end = preset.end;
 		open = false;
-		if (preset.start === '' && preset.end !== '') {
-			rootKey += 1;
-		}
 		onValueChange?.({ start: preset.start, end: preset.end });
+		if (remounted) {
+			rootKey += 1;
+			await tick();
+			anchor?.querySelector<HTMLButtonElement>('[data-popover-trigger]')?.focus();
+		}
 	}
 </script>
 
