@@ -5,7 +5,7 @@
 | **Kode ID** | `WRH-OFC-USR` |
 | **PRD fitur** | [prd.md](./prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Terakhir diperbarui** | 2027-01-01 |
 
@@ -413,8 +413,8 @@ Username, email, dan role hanya bisa diubah admin.
 **Skenario 2: Isian lain hanya bisa dibaca**
 
 - **Diberikan** user membuka profilnya
-- **Ketika** ia melihat username, email, dan role
-- **Maka** ketiganya tampil tanpa bisa diubah
+- **Ketika** ia melihat username dan email
+- **Maka** keduanya tampil tanpa bisa diubah
 
 #### Catatan UI/UX
 
