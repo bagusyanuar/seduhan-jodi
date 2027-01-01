@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import FormFieldDemo from './FormField.demo.svelte';
+import FormFieldLabelIdDemo from './FormFieldLabelId.demo.svelte';
 
 describe('FormField', () => {
 	it('links the control to the label, hint, and error', async () => {
@@ -68,5 +69,14 @@ describe('FormField', () => {
 		await expect.element(box).toHaveClass('border-danger-line');
 		// Hover must not hide the invalid border.
 		expect((box.element() as HTMLElement).className).not.toContain('hover:border-ink-subtle');
+	});
+
+	it('gives the label id "<for>-label" and exposes labelId in context', async () => {
+		const screen = await render(FormFieldLabelIdDemo);
+		const label = screen.container.querySelector('label');
+		expect(label?.getAttribute('id')).toBe('payment-method-label');
+		await expect
+			.element(screen.getByTestId('context-probe'))
+			.toHaveAttribute('data-label-id', 'payment-method-label');
 	});
 });
