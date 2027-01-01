@@ -120,11 +120,11 @@
 					aria-label={clearLabel}
 					onclick={handleClear}
 					class={cn(
-						'text-ink-muted hover:text-ink flex size-5 cursor-pointer items-center justify-center rounded-sm transition-colors',
+						'text-ink-muted hover:bg-surface-muted hover:text-ink -mr-3 inline-flex size-8 cursor-pointer items-center justify-center rounded-md transition-colors',
 						INSET_FOCUS_RING
 					)}
 				>
-					<IconX class="size-3.5" aria-hidden="true" />
+					<IconX class="size-4" aria-hidden="true" />
 				</button>
 			{/if}
 		{/snippet}
