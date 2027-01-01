@@ -78,7 +78,7 @@ export interface MenuItemRepository {
 export type MenuItemListParams = ListParams<'name' | 'created_at'>;
 ```
 
-Outlet scope is not a parameter here when it comes from the active-outlet store; the API client adds it.
+For outlet-level data (cafe), the repository sends the active outlet; the API client does not add it yet.
 
 ### 3. Form schema (`domain/<feature>.schema.ts`)
 Pinned with `satisfies`; Indonesian messages. See `svelte-type-safety.md`.
@@ -117,7 +117,7 @@ export function mapMenuItemInputToDto(input: MenuItemInput): MenuItemRequestDto 
 Call → validate with the feature's Zod response schema → map, inside `safeApiCall`. Details in `api-integration`.
 
 ### 6. Mock (`infrastructure/<feature>.repository.mock.ts`)
-Same behavioral contract as the real one (fails where it fails, filters/sorts/paginates the same way), with `delay()` so loading states show.
+Same behavioral contract as the real one (fails where it fails, filters/sorts/paginates the same way), with `delay()` so loading states show. Validate mock seeds with the same Zod schemas, and update the mock whenever the repository's params or return shape change.
 
 ### 7. `MOCK_FLAGS` + container
 Add the feature to `src/lib/shared/infrastructure/di/mock-config.ts`, resolve it only in `application/<feature>.container.ts`.
