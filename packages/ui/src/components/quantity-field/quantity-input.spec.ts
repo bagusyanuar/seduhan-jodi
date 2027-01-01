@@ -63,6 +63,9 @@ describe('quantity-input', () => {
 		{ name: 'digit inserted', steps: ['1.250', '19.250'], typed: '19.250' },
 		{ name: 'last digit replaced', steps: ['1.250', '1.25', '1.259'], typed: '1.259' },
 		{ name: 'selection replaced', steps: ['1.250', '1', '1.', '1.5'], typed: '1,5' },
+		{ name: 'dot before an existing comma', steps: ['12,5', '1.2,5'], typed: '1.2,5' },
+		{ name: 'comma before an existing comma', steps: ['12,5', '1,2,5'], typed: '1.2,5' },
+		{ name: 'dot replacing the comma', steps: ['12,5', '12.5'], typed: '12,5' },
 		{ name: 'decimal deleted again', steps: ['2', '2.', '2', '25'], typed: '25' }
 	])('tracks composed decimals: $name', ({ steps, typed }) => {
 		const [first = '', ...rest] = steps;

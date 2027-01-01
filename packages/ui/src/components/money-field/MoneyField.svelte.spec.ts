@@ -172,6 +172,27 @@ describe('MoneyField', () => {
 		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('12345');
 	});
 
+	it('keeps caret when a composed digit exceeds the digit limit', async () => {
+		const screen = await render(MoneyFieldDemo, { value: 123456789012345 });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.setSelectionRange(3, 3);
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.value = '1239.456.789.012.345';
+		input.dispatchEvent(
+			new InputEvent('input', {
+				inputType: 'insertCompositionText',
+				isComposing: true,
+				bubbles: true
+			})
+		);
+		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+
+		await expect.poll(() => input.selectionStart).toBe(3);
+		expect(input.value).toBe('123.456.789.012.345');
+		expect(screen.getByTestId('echo').element().textContent).toBe('123456789012345');
+	});
+
 	it.each(moneyCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(MoneyFieldDemo, {
 			allowNegative: fixture.options.allowNegative,

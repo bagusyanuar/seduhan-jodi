@@ -231,6 +231,7 @@ export function quantityCaretPosition(
  * Follows one step of an IME composition, where `beforeinput` cannot turn a typed `.` into `,`.
  * `typed` is `previous` with its decimal dots already turned into `,` (same length). Only dots
  * inserted between `previous` and `next` become `,`, so existing thousand separators stay.
+ * When the kept text already has a `,`, an inserted separator becomes `.`, which formatting drops.
  */
 export function trackComposedDecimal(previous: string, typed: string, next: string): string {
 	const shortest = Math.min(previous.length, next.length);
@@ -245,9 +246,8 @@ export function trackComposedDecimal(previous: string, typed: string, next: stri
 		suffix++;
 	}
 
-	return (
-		typed.slice(0, prefix) +
-		next.slice(prefix, next.length - suffix).replace(/\./g, ',') +
-		typed.slice(typed.length - suffix)
-	);
+	const before = typed.slice(0, prefix);
+	const after = typed.slice(typed.length - suffix);
+	const separator = before.includes(',') || after.includes(',') ? '.' : ',';
+	return before + next.slice(prefix, next.length - suffix).replace(/[.,]/g, separator) + after;
 }

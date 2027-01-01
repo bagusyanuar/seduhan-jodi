@@ -50,6 +50,7 @@
 		'aria-describedby': ariaDescribedBy,
 		oninput,
 		onbeforeinput,
+		oncompositionstart,
 		oncompositionend,
 		onfocus,
 		onblur,
@@ -237,9 +238,18 @@
 	function trackComposition(next: string): string {
 		const previous = composition ?? { raw: displayText, typed: displayText };
 		const typed =
-			clampedMaxFraction > 0 ? trackComposedDecimal(previous.raw, previous.typed, next) : next;
+			clampedMaxFraction > 0
+				? trackComposedDecimal(previous.raw, previous.typed, next)
+				: next.replace(/,/g, '.');
 		composition = { raw: next, typed };
 		return typed;
+	}
+
+	function handleCompositionStart(
+		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
+	) {
+		oncompositionstart?.(event);
+		lastCaret = event.currentTarget.selectionStart ?? event.currentTarget.value.length;
 	}
 
 	async function handleCompositionEnd(
@@ -294,6 +304,7 @@
 		)}
 		onbeforeinput={handleBeforeInput}
 		oninput={handleInput}
+		oncompositionstart={handleCompositionStart}
 		oncompositionend={handleCompositionEnd}
 		onfocus={handleFocus}
 		onblur={handleBlur}

@@ -51,6 +51,7 @@
 		'aria-describedby': ariaDescribedBy,
 		oninput,
 		onbeforeinput,
+		oncompositionstart,
 		oncompositionend,
 		onfocus,
 		onblur,
@@ -201,6 +202,13 @@
 		await processTextInput(event.currentTarget);
 	}
 
+	function handleCompositionStart(
+		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
+	) {
+		oncompositionstart?.(event);
+		lastCaret = event.currentTarget.selectionStart ?? event.currentTarget.value.length;
+	}
+
 	async function handleCompositionEnd(
 		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
 	) {
@@ -253,6 +261,7 @@
 		)}
 		onbeforeinput={handleBeforeInput}
 		oninput={handleInput}
+		oncompositionstart={handleCompositionStart}
 		oncompositionend={handleCompositionEnd}
 		onfocus={handleFocus}
 		onblur={handleBlur}

@@ -199,6 +199,39 @@ describe('QuantityField', () => {
 		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe(testCase.value);
 	});
 
+	it('keeps caret when a composed digit exceeds the fraction limit', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '1.2345' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.setSelectionRange(3, 3);
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.value = '1,26345';
+		input.dispatchEvent(
+			new InputEvent('input', {
+				inputType: 'insertCompositionText',
+				isComposing: true,
+				bubbles: true
+			})
+		);
+		input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+
+		await expect.poll(() => input.selectionStart).toBe(3);
+		expect(input.value).toBe('1,2345');
+		expect(screen.getByTestId('echo').element().textContent).toBe('1.2345');
+	});
+
+	it('ignores a composed decimal separator when maxFractionDigits is 0', async () => {
+		const screen = await render(QuantityFieldDemo, { maxFractionDigits: 0 });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		input.focus();
+		input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		input.value = '2,5';
+		input.dispatchEvent(new CompositionEvent('compositionend', { data: '2,5', bubbles: true }));
+
+		await expect.poll(() => input.value).toBe('25');
+		expect(screen.getByTestId('echo').element().textContent).toBe('25');
+	});
+
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(QuantityFieldDemo, {
 			allowNegative: fixture.options.allowNegative,
