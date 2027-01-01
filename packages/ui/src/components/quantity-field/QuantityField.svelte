@@ -19,6 +19,7 @@
 	import {
 		formatQuantityInput,
 		formatQuantityTyping,
+		fractionDigitCount,
 		parseQuantityInput,
 		quantityCaretPosition,
 		trackComposedDecimal,
@@ -73,24 +74,27 @@
 	let lastCaret = 0;
 	let isDispatchingSyntheticInput = false;
 	let composition: { raw: string; typed: string } | null = null;
+	const typingFractionLimit = $derived(
+		Math.max(clampedMaxFraction, fractionDigitCount(displayText))
+	);
 
 	$effect(() => {
 		const external = value;
 		if (isFocused) {
 			const parsed = parseQuantityInput(displayText, {
 				allowNegative,
-				maxFractionDigits: clampedMaxFraction
+				maxFractionDigits: typingFractionLimit
 			});
 			if (parsed.ok && parsed.value === external) return;
 			if (displayText.endsWith(',')) {
 				const withoutComma = parseQuantityInput(displayText.slice(0, -1), {
 					allowNegative,
-					maxFractionDigits: clampedMaxFraction
+					maxFractionDigits: typingFractionLimit
 				});
 				if (withoutComma.ok && withoutComma.value === external) return;
 			}
 		}
-		displayText = formatQuantityInput(external, clampedMaxFraction);
+		displayText = formatQuantityInput(external);
 	});
 
 	function dispatchSyntheticInput(target: HTMLInputElement) {
@@ -113,7 +117,7 @@
 	async function applyFormatted(rawText: string, rawCaret: number, emitInput = false) {
 		const formatted = formatQuantityTyping(rawText, {
 			allowNegative,
-			maxFractionDigits: clampedMaxFraction
+			maxFractionDigits: typingFractionLimit
 		});
 		if (!formatted) {
 			if (inputEl) {
@@ -184,7 +188,7 @@
 			}
 			rejectMessage = '';
 			value = parsed.value;
-			const nextDisplay = formatQuantityInput(parsed.value, clampedMaxFraction);
+			const nextDisplay = formatQuantityInput(parsed.value);
 			displayText = nextDisplay;
 			target.value = nextDisplay;
 			dispatchSyntheticInput(target);
@@ -238,7 +242,7 @@
 	function trackComposition(next: string): string {
 		const previous = composition ?? { raw: displayText, typed: displayText };
 		const typed =
-			clampedMaxFraction > 0
+			typingFractionLimit > 0
 				? trackComposedDecimal(previous.raw, previous.typed, next)
 				: next.replace(/,/g, '.');
 		composition = { raw: next, typed };
@@ -269,7 +273,7 @@
 
 	function handleBlur(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
 		isFocused = false;
-		displayText = formatQuantityInput(value, clampedMaxFraction);
+		displayText = formatQuantityInput(value);
 		onblur?.(event);
 	}
 </script>

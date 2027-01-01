@@ -39,6 +39,7 @@
 <Story name="Kosong" args={{ value: '' }} />
 <Story name="Dengan satuan" args={{ unit: 'kg' }} />
 <Story name="Bilangan bulat" args={{ value: '12000', maxFractionDigits: 0, unit: 'pcs' }} />
+<Story name="Pecahan tersimpan" args={{ value: '2.5', maxFractionDigits: 0, unit: 'pcs' }} />
 <Story name="Invalid" args={{ invalid: true, unit: 'kg' }} />
 <Story name="Disabled" args={{ disabled: true, unit: 'kg' }} />
 <Story name="Readonly" args={{ readonly: true, unit: 'kg' }} />

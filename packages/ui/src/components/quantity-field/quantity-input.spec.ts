@@ -6,6 +6,7 @@ import cases from './quantity-input.fixtures.json';
 import {
 	formatQuantityInput,
 	formatQuantityTyping,
+	fractionDigitCount,
 	normalizeDecimalString,
 	parseQuantityInput,
 	quantityCaretPosition,
@@ -18,13 +19,22 @@ describe('quantity-input', () => {
 		expect(result).toEqual(fixture.expected);
 
 		if (fixture.expected.ok && fixture.display !== undefined) {
-			const formatted = formatQuantityInput(
-				fixture.expected.value,
-				fixture.options.maxFractionDigits
-			);
+			const formatted = formatQuantityInput(fixture.expected.value);
 			expect(formatted).toBe(fixture.display);
 			expect(parseQuantityInput(formatted, fixture.options)).toEqual(fixture.expected);
 		}
+	});
+
+	it('formats stored fractions without rounding', () => {
+		expect(formatQuantityInput('2.5')).toBe('2,5');
+		expect(formatQuantityInput('0.12345')).toBe('0,12345');
+	});
+
+	it('counts fraction digits in display text', () => {
+		expect(fractionDigitCount('')).toBe(0);
+		expect(fractionDigitCount('1.250')).toBe(0);
+		expect(fractionDigitCount('2,')).toBe(0);
+		expect(fractionDigitCount('2,55')).toBe(2);
 	});
 
 	it('normalizes decimal strings', () => {

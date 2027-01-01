@@ -6,9 +6,9 @@
 | **Kode ID** | `UI-FORMS` |
 | **Dipakai oleh** | `apps/warehouse` (form Fase 1: ITM, PRC, RCV, SOR, OPN), nanti `apps/cafe` |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-30 |
+| **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ui-slicing`; epic #105 |
 
 ## Daftar Isi
@@ -32,6 +32,7 @@ Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang bar
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-30 | Developer warehouse | Draft awal (issue #106): Label, HelperText, FormField dengan `labelId`, Textarea, Switch, RadioGroup, Alert, SearchField, MoneyField, QuantityField, `IsoDate`, `lineAmount`, DatePicker, DateRangePicker, Tabs, DescriptionList, Sheet, Collapsible, resep tabel baris, lokasi parser angka, versi `@internationalized/date` |
+| 0.2 | 2027-01-01 | Developer warehouse | Aturan tempel dan pecahan field angka (issue #179): tempel mengganti seluruh isi field; awalan `Rp.` di `MoneyField`; tempel ambigu `1250.125` ditolak `invalid` dan `formatQuantityInput(value)` tidak membulatkan nilai tersimpan di layar |
 
 ---
 
@@ -149,7 +150,7 @@ Pemakaian: pencarian daftar (nilai diteruskan ke `ListParams.search` dan URL). `
 - Logika di file `.ts` murni; komponen hanya menghubungkan event. `utils/number-input.ts` berisi `countDigitsBefore(text: string, caret: number): number` dan `caretAfterDigits(text: string, digits: number): number` (posisi tepat setelah digit ke-n, tanda minus dihitung sebagai digit pertama bila ada).
 - **Mengetik:** setiap event `input` mengambil teks dan `selectionStart`, menghitung digit di kiri caret, membuang karakter yang tidak diizinkan, memformat ulang, lalu memasang caret setelah jumlah digit yang sama. Selama komposisi IME (`isComposing`) tidak ada format ulang.
 - **Menghapus pemisah:** `beforeinput` `deleteContentBackward` dengan caret tunggal tepat setelah `.` ribuan menghapus digit di kiri pemisah itu; `deleteContentForward` dengan caret tepat sebelum `.` menghapus digit di kanannya. Seleksi yang dihapus memakai perilaku biasa lalu diformat ulang.
-- **Menempel:** `beforeinput` `insertFromPaste` (atau `insertFromDrop`) mem-parse seluruh teks hasil tempel dengan parser field (bagian 5.2 dan 5.3). Gagal: event dibatalkan, nilai lama tetap, alasan diumumkan lewat live region tersembunyi di dalam komponen (`aria-live="polite"`) dengan teks dari `labels`, dan `onReject?(reason)` dipanggil supaya pemanggil bisa menampilkan toast.
+- **Menempel:** `beforeinput` `insertFromPaste` (atau `insertFromDrop`) mem-parse seluruh teks hasil tempel dengan parser field (bagian 5.2 dan 5.3) dan mengganti seluruh isi field, berapa pun posisi caret atau seleksi. Gagal: event dibatalkan, nilai lama tetap, alasan diumumkan lewat live region tersembunyi di dalam komponen (`aria-live="polite"`) dengan teks dari `labels`, dan `onReject?(reason)` dipanggil supaya pemanggil bisa menampilkan toast.
 - **Minus:** hanya dengan `allowNegative` (default `false`). Tombol `-` di posisi mana pun membalik tanda; tanpa `allowNegative` diabaikan. `-0` menjadi `0`. Saat blur, teks `-` saja dikosongkan.
 - **Keyboard mobile:** `inputmode="numeric"` untuk `MoneyField` dan `inputmode="decimal"` untuk `QuantityField`; dengan `allowNegative`, keduanya `inputmode="text"`, karena keypad angka iOS dan sebagian Android tidak punya tombol minus.
 - **Nilai dari luar** (reset form, isi awal dari DTO) memformat ulang teks. Selama input fokus dan nilai dari luar sama dengan hasil parse teks saat ini, teks tidak diganti (supaya `2,` yang sedang diketik tidak hilang).
@@ -172,7 +173,7 @@ export function parseMoneyInput(text: string, options: { allowNegative: boolean 
 ```
 
 Aturan `parseMoneyInput` (dipakai untuk tempel; ketikan memakai aturan yang sama per karakter):
-- Dibuang dulu: awalan `Rp` atau `IDR` (huruf besar kecil bebas), spasi, dan NBSP.
+- Dibuang dulu: awalan `Rp`, `Rp.`, atau `IDR` (huruf besar kecil bebas), spasi, dan NBSP.
 - `,` adalah pemisah desimal (id-ID). Lebih dari satu `,` ditolak `invalid`. Pecahan yang semuanya nol (`1.250.000,00`) diterima sebagai `1250000`; pecahan bukan nol ditolak `fraction`, tanpa pembulatan (pembulatan hanya dari aturan PRD, `money-precision.md`). Akibatnya teks format en-US `1,250,000` ditolak `invalid`, dan `1,25` ditolak `fraction`.
 - Pada bagian bulat (sebelum `,`): `.` hanya diterima sebagai pemisah ribuan bila grup pertama 1 sampai 3 digit dan setiap grup setelahnya tepat 3 digit (`^\d{1,3}(\.\d{3})*$`), atau tidak ada `.` sama sekali (`^\d+$`). Bila tidak memenuhi: jika tanpa `,` dan cocok pola `^\d+\.\d{1,2}$` dengan pecahan bukan nol (`1250.50`, `1.25`) ditolak `fraction`; selain itu ditolak `invalid` (termasuk `14250.00` dan `1.2.3`), sehingga nominal tidak pernah berubah 100× diam-diam.
 - Selain digit, satu `-` di awal, dan yang di atas: `invalid`. `-` tanpa `allowNegative`: `negative`.
@@ -194,15 +195,15 @@ Teks `labels` bawaan: `fraction` "Nominal harus rupiah bulat", `invalid` "Teks y
 export type QuantityRejectReason = 'fraction' | 'invalid' | 'tooLarge' | 'negative';
 export type QuantityParseResult = { ok: true; value: string } | { ok: false; reason: QuantityRejectReason };
 export const QUANTITY_MAX_INTEGER_DIGITS = 10; // NUMERIC(14,4)
-export function formatQuantityInput(value: string, maxFractionDigits: number): string; // '1250.5' -> '1.250,5', '' -> ''
+export function formatQuantityInput(value: string): string; // '1250.5' -> '1.250,5', '' -> ''
 export function parseQuantityInput(text: string, options: { allowNegative: boolean; maxFractionDigits: number }): QuantityParseResult;
 export function normalizeDecimalString(value: string): string; // '002.500' -> '2.5', '-0' -> '0', '.5' -> '0.5'
 ```
 
 Aturan:
-- Tampilan id-ID: `.` ribuan, `,` desimal. Pengelompokan memakai `Intl.NumberFormat('id-ID', { maximumFractionDigits })` dengan **input string** (`format('1250.5')`), bukan `Number`, supaya tidak ada pembulatan float. Nol di belakang pecahan tidak ditampilkan saat tidak fokus (`2.5000` tampil `2,5`), sama dengan `formatQuantity`.
-- Mengetik: `,` atau `.` (tombol desimal numpad menghasilkan `.`) memasukkan pemisah desimal `,` bila belum ada dan `maxFractionDigits > 0`; selain itu diabaikan. Digit pecahan melebihi `maxFractionDigits` dan digit bulat melebihi `QUANTITY_MAX_INTEGER_DIGITS` diabaikan, tanpa pembulatan. Teks `2,` tetap tampil selama fokus, `value` `'2'`.
-- Tempel: dengan `,`, teks dibaca format id-ID (`.` ribuan). Tanpa `,`: lebih dari satu `.` berarti ribuan (`1.250.000`); satu `.` yang diikuti tepat tiga digit dan bagian bulatnya bukan `0` berarti ribuan (`1.250` = 1250); selain itu `.` adalah desimal (`2.5`, `0.250`, `12.75`). Pecahan lebih dari `maxFractionDigits`: `fraction`. Selebihnya sama dengan `MoneyField` (`invalid`, `negative`, `tooLarge`).
+- Tampilan id-ID: `.` ribuan, `,` desimal. Pengelompokan memakai `Intl.NumberFormat('id-ID', { maximumFractionDigits: 20 })` dengan **input string** (`format('1250.5')`), bukan `Number`, supaya tidak ada pembulatan float. Nilai dari luar tidak pernah dibulatkan di layar (`'2.5'` dengan `maxFractionDigits={0}` tetap tampil `2,5`); `maxFractionDigits` membatasi ketikan dan tempel saja. Nol di belakang pecahan tidak ditampilkan saat tidak fokus (`2.5000` tampil `2,5`), sama dengan `formatQuantity`.
+- Mengetik: `,` atau `.` (tombol desimal numpad menghasilkan `.`) memasukkan pemisah desimal `,` bila belum ada dan `maxFractionDigits > 0`; selain itu diabaikan. Digit pecahan melebihi `maxFractionDigits` dan digit bulat melebihi `QUANTITY_MAX_INTEGER_DIGITS` diabaikan, tanpa pembulatan. Bila nilai tersimpan sudah punya pecahan lebih panjang dari `maxFractionDigits`, digit yang ada tetap tampil dan dapat dihapus satu per satu, tanpa menambah digit pecahan baru. Teks `2,` tetap tampil selama fokus, `value` `'2'`.
+- Tempel: dengan `,`, teks dibaca format id-ID (`.` ribuan). Tanpa `,`: lebih dari satu `.` berarti ribuan (`1.250.000`); satu `.` yang diikuti tepat tiga digit dan bagian bulatnya bukan all-zero berarti ribuan hanya bila bagian kirinya 1 sampai 3 digit (`1.250` = 1250), sedangkan dengan 4 digit atau lebih di kiri (`1250.125`) tempelan ditolak `invalid`; selain itu `.` adalah desimal (`2.5`, `0.250`, `12.75`, `1250.5`). Pecahan lebih dari `maxFractionDigits`: `fraction`. Selebihnya sama dengan `MoneyField` (`invalid`, `negative`, `tooLarge`).
 - Ketikan dan tempel sengaja berbeda untuk `1.250`: mengetik `1.250` (tombol `.` numpad) menghasilkan `'1.25'` (tampil `1,25`), sedangkan menempel `1.250` (format id-ID) menghasilkan `'1250'` (tampil `1.250`).
 - `value` selalu lewat `normalizeDecimalString`: tanpa pemisah ribuan, `.` desimal, tanpa nol di depan dan di belakang. Cocok dengan `decimalStringSchema` (`web-foundation.md` bagian 7.8).
 
@@ -215,7 +216,10 @@ Teks `labels` bawaan: `fraction` "Maksimal {n} angka di belakang koma" (`{n}` di
 | Field | Input | Hasil |
 |---|---|---|
 | Money | `Rp 1.250.000` | `1250000`, tampil `1.250.000` |
+| Money | `Rp. 1.250.000` | `1250000`, tampil `1.250.000` |
+| Money | `Rp.1.250.000,00` | `1250000` |
 | Money | `Rp1.250.000,00` | `1250000` |
+| Money | `-Rp. 5.000` dengan `allowNegative` | `-5000` |
 | Money | `1.250.000,50` | tolak `fraction` |
 | Money | `1,250,000` | tolak `invalid` |
 | Money | `1250.50` | tolak `fraction` |
@@ -229,6 +233,8 @@ Teks `labels` bawaan: `fraction` "Maksimal {n} angka di belakang koma" (`{n}` di
 | Quantity | `1.250,5` | `'1250.5'`, tampil `1.250,5` |
 | Quantity | `2.5` | `'2.5'` |
 | Quantity | `1.250` | `'1250'` |
+| Quantity | `1250.125` | tolak `invalid` |
+| Quantity | `1250.5` | `'1250.5'` |
 | Quantity | `0.250` | `'0.25'` |
 | Quantity | `0,12345` (max 4) | tolak `fraction` |
 | Quantity | `,5` | `'0.5'` |

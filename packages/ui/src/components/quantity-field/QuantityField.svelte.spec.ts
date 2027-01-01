@@ -232,6 +232,105 @@ describe('QuantityField', () => {
 		expect(screen.getByTestId('echo').element().textContent).toBe('25');
 	});
 
+	it('paste replaces the whole field regardless of caret position', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '5000' });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('5.000');
+
+		input.focus();
+		input.setSelectionRange(1, 1); // 5|.000
+		dispatchPaste(input, '200');
+
+		expect(input.value).toBe('200');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('200');
+	});
+
+	it('shows stored fraction longer than maxFractionDigits without rounding and allows editing', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '2.5', maxFractionDigits: 0 });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+
+		expect(input.value).toBe('2,5');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('2.5');
+
+		input.focus();
+		await expect.poll(() => input.value).toBe('2,5');
+		expect(screen.getByTestId('echo').element().textContent).toBe('2.5');
+
+		input.blur();
+		await expect.poll(() => input.value).toBe('2,5');
+		expect(screen.getByTestId('echo').element().textContent).toBe('2.5');
+
+		// Typing 7 at the end of 2,5 is ignored
+		input.focus();
+		input.setSelectionRange(3, 3);
+		await userEvent.keyboard('7');
+		expect(input.value).toBe('2,5');
+		expect(screen.getByTestId('echo').element().textContent).toBe('2.5');
+
+		// Typing 3 before the comma gives '23.5'
+		input.setSelectionRange(1, 1); // 2|,5
+		await userEvent.keyboard('3');
+		expect(input.value).toBe('23,5');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('23.5');
+
+		// Backspace at the end of 23,5 gives 23, then 23
+		input.setSelectionRange(4, 4);
+		await userEvent.keyboard('{Backspace}');
+		expect(input.value).toBe('23,');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('23');
+
+		await userEvent.keyboard('{Backspace}');
+		expect(input.value).toBe('23');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('23');
+	});
+
+	it('allows deleting stored fraction digits one by one when longer than maxFractionDigits', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '2.5555', maxFractionDigits: 2 });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('2,5555');
+
+		input.focus();
+		input.setSelectionRange(6, 6);
+		await userEvent.keyboard('{Backspace}{Backspace}');
+
+		expect(input.value).toBe('2,55');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('2.55');
+	});
+
+	it('keeps stored fraction when editing before comma via IME with maxFractionDigits 0', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '2.5', maxFractionDigits: 0 });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('2,5');
+
+		input.focus();
+		input.dispatchEvent(new CompositionEvent('compositionstart', { data: '2,5', bubbles: true }));
+		input.value = '23,5';
+		input.dispatchEvent(
+			new InputEvent('input', {
+				inputType: 'insertCompositionText',
+				isComposing: true,
+				bubbles: true
+			})
+		);
+		input.dispatchEvent(new CompositionEvent('compositionend', { data: '23,5', bubbles: true }));
+
+		await expect.poll(() => input.value).toBe('23,5');
+		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('23.5');
+	});
+
+	it('keeps trailing zero in display after one Backspace on stored 2.5505 with maxFractionDigits 2', async () => {
+		const screen = await render(QuantityFieldDemo, { value: '2.5505', maxFractionDigits: 2 });
+		const input = screen.getByRole('textbox').element() as HTMLInputElement;
+		expect(input.value).toBe('2,5505');
+
+		input.focus();
+		input.setSelectionRange(6, 6);
+		await userEvent.keyboard('{Backspace}');
+
+		expect(input.value).toBe('2,550');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('2.55');
+	});
+
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(QuantityFieldDemo, {
 			allowNegative: fixture.options.allowNegative,

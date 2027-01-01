@@ -193,6 +193,19 @@ describe('MoneyField', () => {
 		expect(screen.getByTestId('echo').element().textContent).toBe('123456789012345');
 	});
 
+	it('paste replaces the whole field regardless of caret position', async () => {
+		const screen = await render(MoneyFieldDemo, { value: 5000 });
+		const input = screen.getByRole('textbox', { name: 'Harga' }).element() as HTMLInputElement;
+		expect(input.value).toBe('5.000');
+
+		input.focus();
+		input.setSelectionRange(1, 1); // 5|.000
+		dispatchPaste(input, '200');
+
+		expect(input.value).toBe('200');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('200');
+	});
+
 	it.each(moneyCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(MoneyFieldDemo, {
 			allowNegative: fixture.options.allowNegative,

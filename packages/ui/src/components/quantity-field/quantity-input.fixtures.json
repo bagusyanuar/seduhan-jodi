@@ -18,6 +18,17 @@
 		"display": "1.250"
 	},
 	{
+		"input": "1250.125",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": false, "reason": "invalid" }
+	},
+	{
+		"input": "1250.5",
+		"options": { "allowNegative": false, "maxFractionDigits": 4 },
+		"expected": { "ok": true, "value": "1250.5" },
+		"display": "1.250,5"
+	},
+	{
 		"input": "0.250",
 		"options": { "allowNegative": false, "maxFractionDigits": 4 },
 		"expected": { "ok": true, "value": "0.25" },
