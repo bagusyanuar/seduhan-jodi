@@ -6,7 +6,7 @@
 	<!-- A letter box stands in for the logo until the client provides one (WF-Q1). -->
 	<span
 		aria-hidden="true"
-		class="bg-brand-solid text-brand-fg flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-bold"
+		class="bg-brand-solid text-brand-fg flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-semibold"
 	>
 		W
 	</span>

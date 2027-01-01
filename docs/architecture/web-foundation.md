@@ -7,7 +7,6 @@
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
 | **Versi** | 0.24 |
-| 0.24 | 2027-01-01 | Developer warehouse | Nama yang tampil di aplikasi `warehouse` adalah "Warehouse App", bukan nama owner (keputusan user); selama logo dari client belum ada, sidebar dan halaman login memakai kotak berhuruf "W" (WF-Q1, bagian 13) |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -57,6 +56,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.21 | 2027-01-01 | Developer warehouse | Menyusulkan perubahan dari perbaikan review PR #149: `Card` punya `interactive` dan `disabled` (bagian 6.2); `labels` `AppShell` punya `sidebarTitle` dan semuanya opsional, dan sheet menutup sendiri saat layar mencapai `lg` (bagian 6.5); tombol "Coba lagi" memakai `retrySession` yang mengarahkan hasil `anonymous` ke `/login` (bagian 7.4, 9.1) |
 | 0.22 | 2027-01-01 | Developer warehouse | Fokus field form memakai satu garis border dan glow (`FIELD_FOCUS_RING`, `FIELD_INVALID`, `CONTROL_FIELD_FOCUS_RING`, `CONTROL_FIELD_INVALID`) tanpa offset ring ganda (bagian 6.1) |
 | 0.23 | 2027-01-01 | Developer warehouse | `Combobox` mendapat prop `clearable` dan `labels.clear` untuk tombol hapus pilihan (bagian 6.3) |
+| 0.24 | 2027-01-01 | Developer warehouse | Nama yang tampil di aplikasi `warehouse` adalah "Warehouse App", bukan nama owner (keputusan user); selama logo dari client belum ada, sidebar dan halaman login memakai kotak berhuruf "W" (WF-Q1, bagian 13) |
 
 ---
 
@@ -810,6 +810,9 @@ apps/warehouse/
       session-handlers.ts # onSessionEnded, onPasswordChangeRequired, retrySession, signOutAndRedirect (bagian 7.4)
       nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
       query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
+      brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
+    lib/shared/presentation/
+      AppBrand.svelte     # logo sementara "W" dan nama aplikasi (sidebar, halaman login)
     lib/shared/forms/
       apply-server-errors.ts # applyServerErrors (bagian 7.1)
     features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
