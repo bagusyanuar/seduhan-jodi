@@ -39,6 +39,7 @@ describe('IsoDate helpers and schemas', () => {
 			const res = isoDateSchema.safeParse(bad);
 			expect(res.success).toBe(false);
 			if (!res.success) {
+				expect(res.error.issues).toHaveLength(1);
 				expect(res.error.issues[0]?.message).toBe('Tanggal tidak valid');
 			}
 		}

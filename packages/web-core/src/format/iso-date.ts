@@ -45,11 +45,7 @@ export function isIsoDate(value: unknown): value is IsoDate {
 const zodIsoDate = z.iso.date({ error: 'Tanggal tidak valid' });
 
 /** DTO dan field form wajib. '' -> "Wajib diisi", format atau tanggal salah -> "Tanggal tidak valid". Tetap string, tanpa transform. */
-export const isoDateSchema: z.ZodType<IsoDate> = z
-	.string()
-	.min(1, 'Wajib diisi')
-	.pipe(zodIsoDate)
-	.refine(isIsoDate, { error: 'Tanggal tidak valid' });
+export const isoDateSchema: z.ZodType<IsoDate> = z.string().min(1, 'Wajib diisi').pipe(zodIsoDate);
 
 /** Field form opsional: '' atau IsoDate. Mapper input ke DTO mengubah '' menjadi null. */
 export const optionalIsoDateSchema: z.ZodType<IsoDate> = z.union([z.literal(''), isoDateSchema]);
