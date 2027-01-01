@@ -6,6 +6,7 @@
 	import { Combobox as ComboboxPrimitive } from 'bits-ui';
 	import IconCheck from '~icons/lucide/check';
 	import IconChevronDown from '~icons/lucide/chevron-down';
+	import IconX from '~icons/lucide/x';
 	import { cn } from '../../utils/cn';
 	import { FLOATING_ITEM, FLOATING_SURFACE } from '../../utils/floating';
 	import { FIELD_FOCUS_RING, FIELD_INVALID, INSET_FOCUS_RING } from '../../utils/interactive';
@@ -23,6 +24,7 @@
 		invalid,
 		disabled = false,
 		required = false,
+		clearable = false,
 		id,
 		name,
 		onValueChange,
@@ -40,6 +42,7 @@
 	const isRequired = $derived(required || (field?.required ?? false));
 	const describedBy = $derived(joinIds(ariaDescribedBy, field?.describedBy));
 	const visible = $derived(filterComboboxItems(items, inputValue));
+	const canClear = $derived(clearable && value !== '' && !disabled && !rest.readonly);
 	/** Label of the last choice, for server search where `items` no longer holds it. */
 	let chosen = $state<{ value: string; label: string } | undefined>();
 	const selectedLabel = $derived(
@@ -89,6 +92,17 @@
 		inputValue = '';
 		onValueChange?.(next);
 	}
+
+	/** The button removes itself, so focus goes back to the input. */
+	function handleClear(): void {
+		open = false;
+		value = '';
+		chosen = undefined;
+		inputValue = '';
+		displayText = '';
+		onValueChange?.('');
+		anchor?.querySelector('input')?.focus();
+	}
 </script>
 
 <ComboboxPrimitive.Root
@@ -125,6 +139,19 @@
 			oninput={handleInput}
 			class="placeholder:text-ink-subtle px-control-x h-full min-w-0 flex-1 bg-transparent outline-none disabled:cursor-not-allowed"
 		/>
+		{#if canClear}
+			<button
+				type="button"
+				aria-label={labels?.clear ?? 'Hapus pilihan'}
+				onclick={handleClear}
+				class={cn(
+					'text-ink-muted hover:text-ink inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md transition-colors',
+					INSET_FOCUS_RING
+				)}
+			>
+				<IconX class="size-4" aria-hidden="true" />
+			</button>
+		{/if}
 		<ComboboxPrimitive.Trigger
 			aria-label={labels?.toggle ?? 'Tampilkan pilihan'}
 			class={cn(

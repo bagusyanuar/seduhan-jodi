@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../theme.css';
@@ -156,5 +156,73 @@ describe('Combobox', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.element(screen.getByTestId('echo')).toHaveTextContent('sup-1');
 		await expect.element(input).toHaveValue('CV Kopi Nusantara');
+	});
+
+	it('has no clear button unless clearable, and none without a value', async () => {
+		const plain = await render(ComboboxDemo, { value: 'sup-1' });
+		expect(plain.getByRole('button', { name: 'Hapus pilihan' }).elements()).toHaveLength(0);
+		await plain.unmount();
+		const empty = await render(ComboboxDemo, { clearable: true });
+		expect(empty.getByRole('button', { name: 'Hapus pilihan' }).elements()).toHaveLength(0);
+	});
+
+	it('clears the value and text, reports it, and returns focus to the input', async () => {
+		const onValueChange = vi.fn();
+		const screen = await render(ComboboxDemo, {
+			clearable: true,
+			value: 'sup-1',
+			name: 'supplier',
+			onValueChange
+		});
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await screen.getByRole('button', { name: 'Hapus pilihan' }).click();
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('kosong');
+		await expect.element(input).toHaveValue('');
+		await expect.element(input).toHaveFocus();
+		expect(onValueChange.mock.calls).toEqual([['']]);
+		const hidden = screen.container.querySelector<HTMLInputElement>('input[name="supplier"]');
+		expect(hidden?.value ?? '').toBe('');
+		expect(screen.getByRole('button', { name: 'Hapus pilihan' }).elements()).toHaveLength(0);
+	});
+
+	it('clears from the keyboard, also on a required field and with a custom label', async () => {
+		const screen = await render(ComboboxDemo, {
+			clearable: true,
+			required: true,
+			value: 'sup-2',
+			labels: { clear: 'Hapus supplier' }
+		});
+		const clear = screen.getByRole('button', { name: 'Hapus supplier' });
+		(clear.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(screen.getByTestId('echo')).toHaveTextContent('kosong');
+		await expect.element(screen.getByRole('combobox', { name: 'Supplier' })).toHaveValue('');
+	});
+
+	it('closes an open list and resets the search when cleared', async () => {
+		const screen = await render(ComboboxDemo, { clearable: true, value: 'sup-1' });
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await input.fill('gula');
+		await expect.element(page.getByRole('listbox')).toBeVisible();
+		await screen.getByRole('button', { name: 'Hapus pilihan' }).click();
+		await expect.element(input).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(input).toHaveValue('');
+		await expect.element(screen.getByTestId('query')).toHaveTextContent('');
+	});
+
+	it('has no clear button when disabled or read only', async () => {
+		const disabled = await render(ComboboxDemo, {
+			clearable: true,
+			value: 'sup-1',
+			disabled: true
+		});
+		expect(disabled.getByRole('button', { name: 'Hapus pilihan' }).elements()).toHaveLength(0);
+		await disabled.unmount();
+		const readOnly = await render(ComboboxDemo, {
+			clearable: true,
+			value: 'sup-1',
+			readonly: true
+		});
+		expect(readOnly.getByRole('button', { name: 'Hapus pilihan' }).elements()).toHaveLength(0);
 	});
 });

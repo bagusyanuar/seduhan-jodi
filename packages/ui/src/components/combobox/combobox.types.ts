@@ -16,9 +16,11 @@ export type ComboboxProps = Omit<HTMLInputAttributes, 'value' | 'children' | 'ty
 	invalid?: boolean;
 	disabled?: boolean;
 	required?: boolean;
+	/** Shows a button that empties the selection, also on a required field. */
+	clearable?: boolean;
 	id?: string;
 	/** Name of the hidden input that carries the value in a form. */
 	name?: string;
 	onValueChange?: (value: string) => void;
-	labels?: { empty?: string; loading?: string; toggle?: string };
+	labels?: { empty?: string; loading?: string; toggle?: string; clear?: string };
 };

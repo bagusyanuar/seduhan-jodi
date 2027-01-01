@@ -16,6 +16,7 @@
 			invalid: false,
 			disabled: false,
 			required: false,
+			clearable: false,
 			name: 'supplier',
 			labels: { empty: 'Tidak ada hasil', loading: 'Memuat' },
 			onValueChange: fn()
@@ -28,6 +29,7 @@
 			invalid: { control: 'boolean' },
 			disabled: { control: 'boolean' },
 			required: { control: 'boolean' },
+			clearable: { control: 'boolean' },
 			name: { control: 'text' },
 			labels: { control: 'object' }
 		}
@@ -40,6 +42,7 @@
 
 <Story name="Playground" />
 <Story name="Terpilih" args={{ value: 'sup-2' }} />
+<Story name="Bisa dihapus" args={{ value: 'sup-2', clearable: true }} />
 <Story name="Loading" args={{ isLoading: true }} />
 <Story name="Daftar kosong" args={{ items: [] }} />
 <Story name="Disabled" args={{ value: 'sup-1', disabled: true }} />
