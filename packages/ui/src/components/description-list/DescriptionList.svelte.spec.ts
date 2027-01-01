@@ -31,4 +31,17 @@ describe('DescriptionList', () => {
 		expect(totalDd.classList.contains('tabular-nums')).toBe(true);
 		expect(totalDd.classList.contains('break-words')).toBe(true);
 	});
+
+	it('renders items with duplicate labels without throwing', async () => {
+		const screen = await render(DescriptionListDemo, {
+			items: [
+				{ label: 'Kontak', value: '0811-1111-1111' },
+				{ label: 'Kontak', value: '0822-2222-2222' }
+			]
+		});
+		const terms = screen.container.querySelectorAll('dt');
+		expect(terms).toHaveLength(2);
+		await expect.element(screen.getByText('0811-1111-1111')).toBeVisible();
+		await expect.element(screen.getByText('0822-2222-2222')).toBeVisible();
+	});
 });

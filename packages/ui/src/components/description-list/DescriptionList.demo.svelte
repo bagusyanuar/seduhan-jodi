@@ -3,12 +3,7 @@
 	import DescriptionList from './DescriptionList.svelte';
 	import type { DescriptionListItem, DescriptionListProps } from './description-list.types';
 
-	let {
-		columns = 2,
-		labels,
-		items,
-		...props
-	}: Partial<DescriptionListProps> = $props();
+	let { columns = 2, labels, items, ...props }: Partial<DescriptionListProps> = $props();
 
 	const defaultItems: DescriptionListItem[] = $derived([
 		{ label: 'Nomor PO', value: 'PO-2026-0142' },

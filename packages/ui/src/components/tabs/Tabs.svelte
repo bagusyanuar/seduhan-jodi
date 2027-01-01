@@ -18,12 +18,23 @@
 		class: className,
 		...rest
 	}: TabsProps = $props();
+
+	const activeValue = $derived(
+		items.some((item) => item.value === value)
+			? value
+			: (items.find((item) => !item.disabled)?.value ?? items[0]?.value ?? '')
+	);
+
+	function handleValueChange(next: string): void {
+		value = next;
+		onValueChange?.(next);
+	}
 </script>
 
 <TabsPrimitive.Root
 	{...rest}
-	bind:value
-	{onValueChange}
+	value={activeValue}
+	onValueChange={handleValueChange}
 	activationMode="automatic"
 	class={cn('flex flex-col', className)}
 >
@@ -52,8 +63,8 @@
 	</TabsPrimitive.List>
 
 	{#each items as item (item.value)}
-		{#if value === item.value}
-			<TabsPrimitive.Content value={item.value} class="pt-loose outline-none">
+		{#if activeValue === item.value}
+			<TabsPrimitive.Content value={item.value} class={cn('pt-loose rounded-sm', FOCUS_RING)}>
 				{@render children(item.value)}
 			</TabsPrimitive.Content>
 		{/if}

@@ -30,9 +30,15 @@ describe('Sheet', () => {
 		await expect.element(trigger).toHaveFocus();
 	});
 
-	it('disables the close button with closeDisabled', async () => {
-		await render(SheetDemo, { open: true, closeDisabled: true });
+	it('disables the close button and ignores Escape and overlay clicks with closeDisabled', async () => {
+		const screen = await render(SheetDemo, { open: true, closeDisabled: true });
 		await expect.element(page.getByRole('button', { name: 'Tutup' })).toBeDisabled();
+
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+
+		await press(overlay());
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
 	});
 
 	it('applies side and size variants', async () => {

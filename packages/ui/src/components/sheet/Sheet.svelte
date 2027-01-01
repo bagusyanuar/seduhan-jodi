@@ -23,6 +23,8 @@
 		onOpenChange,
 		onInteractOutside,
 		closeDisabled = false,
+		escapeKeydownBehavior = 'close',
+		interactOutsideBehavior = 'close',
 		labels,
 		class: className,
 		...rest
@@ -37,10 +39,14 @@
 		<DialogPrimitive.Overlay class="bg-overlay fixed inset-0 z-50" />
 		<DialogPrimitive.Content
 			{...rest}
+			escapeKeydownBehavior={closeDisabled ? 'ignore' : escapeKeydownBehavior}
+			interactOutsideBehavior={closeDisabled ? 'ignore' : interactOutsideBehavior}
 			onInteractOutside={guardToasterInteractOutside(onInteractOutside)}
 			class={cn(sheetVariants({ side, size }), className)}
 		>
-			<div class="border-line gap-cozy p-surface flex shrink-0 items-start justify-between border-b">
+			<div
+				class="border-line gap-cozy p-surface flex shrink-0 items-start justify-between border-b"
+			>
 				<div class="flex min-w-0 flex-col gap-1">
 					<DialogPrimitive.Title class="text-ink text-lg font-medium">
 						{title}

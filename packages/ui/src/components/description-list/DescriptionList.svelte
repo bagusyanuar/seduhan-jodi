@@ -10,15 +10,12 @@
 <script lang="ts">
 	import { cn } from '../../utils/cn';
 	import type { DescriptionListProps, DescriptionListSpan } from './description-list.types';
-	import { descriptionListSpanVariants, descriptionListVariants } from './description-list.variants';
+	import {
+		descriptionListSpanVariants,
+		descriptionListVariants
+	} from './description-list.variants';
 
-	let {
-		items,
-		columns = 2,
-		labels,
-		class: className,
-		...rest
-	}: DescriptionListProps = $props();
+	let { items, columns = 2, labels, class: className, ...rest }: DescriptionListProps = $props();
 
 	const emptyLabel = $derived(labels?.empty ?? '-');
 
@@ -29,7 +26,7 @@
 </script>
 
 <dl class={cn(descriptionListVariants({ columns }), className)} {...rest}>
-	{#each items as item (item.label)}
+	{#each items as item, index (index)}
 		<div class={descriptionListSpanVariants({ span: resolveSpan(item.span) })}>
 			<dt class="text-ink-muted text-sm">{item.label}</dt>
 			<dd class={cn('text-ink min-w-0 text-sm break-words', item.numeric && 'tabular-nums')}>
