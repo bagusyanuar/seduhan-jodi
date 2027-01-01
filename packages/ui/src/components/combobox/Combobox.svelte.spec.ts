@@ -281,9 +281,45 @@ describe('Combobox', () => {
 		expect(onRetry).toHaveBeenCalledTimes(2);
 	});
 
-	it('calls onLoadMore once when scrolled to the end, and not while loading, errored, or without hasMore', async () => {
+	it('does not call onLoadMore while isLoadingMore, errored, or without hasMore', async () => {
 		const onLoadMore = vi.fn();
 		const manyItems = Array.from({ length: 20 }, (_, i) => ({
+			value: `item-${i + 1}`,
+			label: `Supplier ${i + 1}`
+		}));
+		const waitFrames = () =>
+			new Promise<void>((resolve) =>
+				requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+			);
+
+		const screen = await render(ComboboxDemo, {
+			items: manyItems,
+			hasMore: true,
+			isLoadingMore: true,
+			onLoadMore
+		});
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		const listbox = page.getByRole('listbox').element() as HTMLElement;
+		const scroller = listbox.querySelector<HTMLElement>('[data-combobox-viewport]') ?? listbox;
+		await expect.poll(() => scroller.scrollHeight > scroller.clientHeight).toBe(true);
+		scroller.scrollTop = scroller.scrollHeight;
+		await waitFrames();
+		expect(onLoadMore).not.toHaveBeenCalled();
+
+		await screen.rerender({ isLoadingMore: false, errorMessage: 'Gagal' });
+		scroller.scrollTop = scroller.scrollHeight;
+		await waitFrames();
+		expect(onLoadMore).not.toHaveBeenCalled();
+
+		await screen.rerender({ errorMessage: undefined, hasMore: false });
+		scroller.scrollTop = scroller.scrollHeight;
+		await waitFrames();
+		expect(onLoadMore).not.toHaveBeenCalled();
+	});
+
+	it('scrolls the list and loads more when navigating with ArrowDown', async () => {
+		const onLoadMore = vi.fn();
+		const manyItems = Array.from({ length: 12 }, (_, i) => ({
 			value: `item-${i + 1}`,
 			label: `Supplier ${i + 1}`
 		}));
@@ -292,20 +328,32 @@ describe('Combobox', () => {
 			hasMore: true,
 			onLoadMore
 		});
-		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		await screen.getByRole('combobox', { name: 'Supplier' }).click();
+		for (let i = 0; i < 12; i++) {
+			await userEvent.keyboard('{ArrowDown}');
+		}
 		const listbox = page.getByRole('listbox').element() as HTMLElement;
-		await expect.poll(() => listbox.scrollHeight > listbox.clientHeight).toBe(true);
-		expect(onLoadMore).not.toHaveBeenCalled();
-
-		listbox.scrollTop = listbox.scrollHeight;
+		const scroller = listbox.querySelector<HTMLElement>('[data-combobox-viewport]') ?? listbox;
+		expect(scroller.scrollTop).toBeGreaterThan(0);
 		await expect.poll(() => onLoadMore.mock.calls.length).toBe(1);
+	});
 
-		// Does not call while isLoadingMore, errorMessage, or !hasMore
-		await screen.rerender({ isLoadingMore: true });
-		await expect.element(page.getByRole('status')).toHaveTextContent('Memuat lagi');
-		await screen.rerender({ isLoadingMore: false, errorMessage: 'Gagal' });
-		await screen.rerender({ errorMessage: undefined, hasMore: false });
-		expect(onLoadMore).toHaveBeenCalledTimes(1);
+	it('returns focus to the input after clicking retry', async () => {
+		const onRetry = vi.fn();
+		const screen = await render(ComboboxDemo, {
+			items: [],
+			errorMessage: 'Gagal memuat data',
+			onRetry
+		});
+		const input = screen.getByRole('combobox', { name: 'Supplier' });
+		await screen.getByRole('button', { name: 'Tampilkan pilihan' }).click();
+		await page.getByRole('button', { name: 'Coba lagi' }).click();
+		expect(onRetry).toHaveBeenCalledTimes(2);
+		await screen.rerender({
+			items: [{ value: 'sup-1', label: 'CV Kopi Nusantara' }],
+			errorMessage: undefined
+		});
+		await expect.element(input).toHaveFocus();
 	});
 
 	it('triggers onLoadMore again when items grow on a short page', async () => {
@@ -343,7 +391,8 @@ describe('Combobox', () => {
 		await userEvent.keyboard('{ArrowDown}');
 
 		const listbox = page.getByRole('listbox').element() as HTMLElement;
-		listbox.scrollTop = 120;
+		const scroller = listbox.querySelector<HTMLElement>('[data-combobox-viewport]') ?? listbox;
+		scroller.scrollTop = 120;
 		const highlightedBefore = page
 			.getByRole('option', { name: 'Supplier 3' })
 			.element()
@@ -364,6 +413,6 @@ describe('Combobox', () => {
 			.element()
 			.getAttribute('data-highlighted');
 		expect(highlightedAfter).not.toBeNull();
-		expect(listbox.scrollTop).toBe(120);
+		expect(scroller.scrollTop).toBe(120);
 	});
 });

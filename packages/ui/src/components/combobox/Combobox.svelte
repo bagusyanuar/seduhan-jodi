@@ -10,6 +10,7 @@
 	import { cn } from '../../utils/cn';
 	import { FLOATING_ITEM, FLOATING_SURFACE } from '../../utils/floating';
 	import { FIELD_FOCUS_RING, FIELD_INVALID, INSET_FOCUS_RING } from '../../utils/interactive';
+	import { Button } from '../button';
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import IconLoader from '~icons/lucide/loader-circle';
 	import { filterComboboxItems } from './combobox.filter';
@@ -153,7 +154,27 @@
 		onValueChange?.('');
 		anchor?.querySelector('input')?.focus();
 	}
+
+	/** Clicking retry removes the button from DOM, so focus returns to the input. */
+	function handleRetry(): void {
+		onRetry?.();
+		anchor?.querySelector('input')?.focus();
+	}
 </script>
+
+{#snippet errorBanner(withDivider: boolean)}
+	<div
+		class={cn(
+			'gap-cozy flex items-center justify-between px-2 py-1.5 text-sm',
+			withDivider && 'border-line mt-1 border-t'
+		)}
+	>
+		<span class="text-danger-text min-w-0 flex-1">{errorMessage}</span>
+		<Button variant="secondary" size="sm" onclick={handleRetry}>
+			{retryLabel}
+		</Button>
+	</div>
+{/snippet}
 
 <ComboboxPrimitive.Root
 	type="single"
@@ -215,83 +236,55 @@
 	<span class="sr-only" role="status">{statusText}</span>
 	<ComboboxPrimitive.Portal>
 		<ComboboxPrimitive.Content
-			bind:ref={listEl}
 			customAnchor={anchor}
 			sideOffset={4}
 			aria-busy={isLoading || isLoadingMore || undefined}
-			class={cn(
-				FLOATING_SURFACE,
-				'z-50 max-h-72 w-(--bits-combobox-anchor-width) min-w-40 overflow-y-auto p-1 outline-none'
-			)}
+			class={cn(FLOATING_SURFACE, 'z-50 w-(--bits-combobox-anchor-width) min-w-40 outline-none')}
 		>
-			{#if isLoading}
-				<div
-					class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
-					aria-hidden="true"
-				>
-					<IconLoader class="size-4 animate-spin" />
-					{loadingLabel}
-				</div>
-			{:else if visible.length === 0 && errorMessage}
-				<div class="gap-cozy flex items-center justify-between px-2 py-1.5 text-sm">
-					<span class="text-danger-text min-w-0 flex-1">{errorMessage}</span>
-					<button
-						type="button"
-						onclick={() => onRetry?.()}
-						class={cn(
-							'border-line text-ink hover:bg-surface-muted shrink-0 cursor-pointer rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-							INSET_FOCUS_RING
-						)}
-					>
-						{retryLabel}
-					</button>
-				</div>
-			{:else if visible.length === 0}
-				<div class="text-ink-muted px-2 py-1.5 text-sm" aria-hidden="true">{emptyLabel}</div>
-			{:else}
-				{#each visible as item (item.value)}
-					<ComboboxPrimitive.Item
-						value={item.value}
-						label={item.label}
-						disabled={item.disabled}
-						class={FLOATING_ITEM}
-					>
-						{#snippet children({ selected })}
-							<span class="min-w-0 flex-1 truncate">{item.label}</span>
-							{#if selected}
-								<IconCheck class="text-ink size-4 shrink-0" aria-hidden="true" />
-							{/if}
-						{/snippet}
-					</ComboboxPrimitive.Item>
-				{/each}
-				{#if isLoadingMore}
+			<ComboboxPrimitive.Viewport bind:ref={listEl} class="max-h-72 overflow-y-auto p-1">
+				{#if isLoading}
 					<div
 						class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
 						aria-hidden="true"
 					>
 						<IconLoader class="size-4 animate-spin" />
-						{loadingMoreLabel}
+						{loadingLabel}
 					</div>
-				{:else if errorMessage}
-					<div
-						class="gap-cozy border-line mt-1 flex items-center justify-between border-t px-2 py-1.5 text-sm"
-					>
-						<span class="text-danger-text min-w-0 flex-1">{errorMessage}</span>
-						<button
-							type="button"
-							onclick={() => onRetry?.()}
-							class={cn(
-								'border-line text-ink hover:bg-surface-muted shrink-0 cursor-pointer rounded-md border px-2 py-1 text-xs font-medium transition-colors',
-								INSET_FOCUS_RING
-							)}
+				{:else if visible.length === 0 && errorMessage}
+					{@render errorBanner(false)}
+				{:else if visible.length === 0}
+					<div class="text-ink-muted px-2 py-1.5 text-sm" aria-hidden="true">{emptyLabel}</div>
+				{:else}
+					{#each visible as item (item.value)}
+						<ComboboxPrimitive.Item
+							value={item.value}
+							label={item.label}
+							disabled={item.disabled}
+							class={FLOATING_ITEM}
 						>
-							{retryLabel}
-						</button>
-					</div>
-				{:else if hasMore}
-					<div bind:this={sentinelEl} class="h-px w-full shrink-0" aria-hidden="true"></div>
+							{#snippet children({ selected })}
+								<span class="min-w-0 flex-1 truncate">{item.label}</span>
+								{#if selected}
+									<IconCheck class="text-ink size-4 shrink-0" aria-hidden="true" />
+								{/if}
+							{/snippet}
+						</ComboboxPrimitive.Item>
+					{/each}
+					{#if isLoadingMore}
+						<div
+							class="gap-cozy text-ink-muted flex items-center px-2 py-1.5 text-sm"
+							aria-hidden="true"
+						>
+							<IconLoader class="size-4 animate-spin" />
+							{loadingMoreLabel}
+						</div>
+					{:else if errorMessage}
+						{@render errorBanner(true)}
+					{:else if hasMore}
+						<div bind:this={sentinelEl} class="h-px w-full shrink-0" aria-hidden="true"></div>
+					{/if}
 				{/if}
-			{/if}
+			</ComboboxPrimitive.Viewport>
 		</ComboboxPrimitive.Content>
 	</ComboboxPrimitive.Portal>
 </ComboboxPrimitive.Root>
