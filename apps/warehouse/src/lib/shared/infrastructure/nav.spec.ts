@@ -55,6 +55,6 @@ describe('resolvePageMeta', () => {
 
 	it('tolerates a trailing slash and falls back to the app name', () => {
 		expect(resolvePageMeta('/settings/').title).toBe('Pengaturan');
-		expect(resolvePageMeta('/nowhere').title).toBe('Yuli');
+		expect(resolvePageMeta('/nowhere').title).toBe('Warehouse App');
 	});
 });

@@ -5,6 +5,7 @@
 	import { safeRedirectTarget } from '@seduhan/web-core';
 	import { loginWithMock } from '$features/auth/application/auth.container';
 	import { session } from '$lib/shared/infrastructure/api';
+	import AppBrand from '$lib/shared/presentation/AppBrand.svelte';
 
 	let isSubmitting = $state(false);
 	let errorMessage = $state<string | null>(null);
@@ -28,7 +29,8 @@
 	}
 </script>
 
-<main class="flex min-h-dvh items-center justify-center p-6">
+<main class="gap-surface flex min-h-dvh flex-col items-center justify-center p-6">
+	<AppBrand />
 	<Card class="w-full max-w-sm">
 		{#snippet header()}
 			<Typography variant="heading" as="h1">Masuk</Typography>

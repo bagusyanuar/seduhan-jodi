@@ -6,6 +6,7 @@
 	import { handlers, session } from '$lib/shared/infrastructure/api';
 	import { MOCK_FLAGS } from '$lib/shared/infrastructure/di/mock-config';
 	import { resolvePageMeta, visibleNavItems } from '$lib/shared/infrastructure/nav';
+	import AppBrand from '$lib/shared/presentation/AppBrand.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -33,8 +34,7 @@
 		{#snippet sidebar()}
 			<Sidebar items={navItems} currentPath={page.url.pathname}>
 				{#snippet brand()}
-					<!-- Text stands in for the logo until the client provides it (WF-Q1). -->
-					<span class="text-ink text-lg font-semibold tracking-tight">Yuli</span>
+					<AppBrand />
 				{/snippet}
 			</Sidebar>
 		{/snippet}
