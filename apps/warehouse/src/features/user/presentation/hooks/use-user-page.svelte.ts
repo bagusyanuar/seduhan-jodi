@@ -1,15 +1,7 @@
-import {
-	createDataTable,
-	type PaginationState,
-	type SortingState
-} from '@seduhan/ui';
+import { createDataTable, type PaginationState, type SortingState } from '@seduhan/ui';
 import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 import type { User, UserStatus } from '../../domain/user.entity';
-import type {
-	UserListFilters,
-	UserListParams,
-	UserSortField
-} from '../../domain/user.repository';
+import type { UserListFilters, UserListParams, UserSortField } from '../../domain/user.repository';
 import { userUseCases, type UserUseCases } from '../../application/user.use-cases';
 import { userColumns } from '../components/user-table/user-table.columns';
 import { userKeys } from './user.query-keys';

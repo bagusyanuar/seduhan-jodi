@@ -90,7 +90,10 @@ const SEED_RECORDS: readonly SeedRecord[] = SEED_NAMES.map(([name, username], in
 
 export const MOCK_USER_SEEDS: readonly UserListItemDto[] = SEED_RECORDS.map((r) => r.dto);
 
-function compareNullableTimestamp(a: string | null | undefined, b: string | null | undefined): number {
+function compareNullableTimestamp(
+	a: string | null | undefined,
+	b: string | null | undefined
+): number {
 	const ta = a ? Date.parse(a) : -1;
 	const tb = b ? Date.parse(b) : -1;
 	return ta - tb;

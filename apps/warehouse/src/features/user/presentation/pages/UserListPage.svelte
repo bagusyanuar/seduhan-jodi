@@ -49,7 +49,8 @@
 				items={statusItems}
 				value={page.statusFilter}
 				onValueChange={(value) => {
-					page.statusFilter = value === 'active' || value === 'inactive' ? (value as UserStatus) : '';
+					page.statusFilter =
+						value === 'active' || value === 'inactive' ? (value as UserStatus) : '';
 				}}
 			/>
 		</div>
@@ -71,9 +72,7 @@
 			{/each}
 		</div>
 	{:else if page.isEmpty}
-		<EmptyState
-			title={page.hasActiveFilters ? 'User tidak ditemukan' : 'Belum ada user'}
-		>
+		<EmptyState title={page.hasActiveFilters ? 'User tidak ditemukan' : 'Belum ada user'}>
 			{#snippet description()}
 				<p>
 					{page.hasActiveFilters

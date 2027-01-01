@@ -24,9 +24,9 @@ describe('UserRepositoryMock', () => {
 		expect(
 			byUsername.success && byUsername.data.items.some((u) => u.username === 'budi.santoso')
 		).toBe(true);
-		expect(
-			byEmail.success && byEmail.data.items.some((u) => u.username === 'fajar.maulana')
-		).toBe(true);
+		expect(byEmail.success && byEmail.data.items.some((u) => u.username === 'fajar.maulana')).toBe(
+			true
+		);
 	});
 
 	it('filters by status', async () => {
@@ -57,9 +57,9 @@ describe('UserRepositoryMock', () => {
 			expect(page2.data.meta.totalData).toBe(35);
 			expect(page2.data.meta.totalPages).toBe(4);
 			expect(page2.data.items[0]?.id).not.toBe(page1.data.items[9]?.id);
-			expect(page2.data.items[0]?.name.localeCompare(page1.data.items[9]!.name, 'id')).toBeGreaterThan(
-				0
-			);
+			expect(
+				page2.data.items[0]?.name.localeCompare(page1.data.items[9]!.name, 'id')
+			).toBeGreaterThan(0);
 		}
 	});
 
