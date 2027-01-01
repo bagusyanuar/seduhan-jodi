@@ -6,7 +6,7 @@
 | **Kode ID** | `UI-FORMS` |
 | **Dipakai oleh** | `apps/warehouse` (form Fase 1: ITM, PRC, RCV, SOR, OPN), nanti `apps/cafe` |
 | **Status** | Draft |
-| **Versi** | 0.3 |
+| **Versi** | 0.4 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ui-slicing`; epic #105 |
@@ -34,6 +34,7 @@ Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang bar
 | 0.1 | 2026-12-30 | Developer warehouse | Draft awal (issue #106): Label, HelperText, FormField dengan `labelId`, Textarea, Switch, RadioGroup, Alert, SearchField, MoneyField, QuantityField, `IsoDate`, `lineAmount`, DatePicker, DateRangePicker, Tabs, DescriptionList, Sheet, Collapsible, resep tabel baris, lokasi parser angka, versi `@internationalized/date` |
 | 0.2 | 2027-01-01 | Developer warehouse | Aturan tempel dan pecahan field angka (issue #179): tempel mengganti seluruh isi field; awalan `Rp.` di `MoneyField`; tempel ambigu `1250.125` ditolak `invalid` dan `formatQuantityInput(value)` tidak membulatkan nilai tersimpan di layar |
 | 0.3 | 2027-01-01 | Developer warehouse | `QuantityField`: Backspace tepat setelah `,` dan Delete tepat sebelum `,` hanya memindahkan caret selama masih ada digit pecahan, dan hapus kata atau baris ke kiri mempertahankan `,`, supaya pecahan tidak menyatu dengan bagian bulat |
+| 0.4 | 2027-01-01 | Developer warehouse | Fokus `Textarea` memakai `CONTROL_FIELD_FOCUS_RING` dan `CONTROL_FIELD_INVALID` (issue #181, bagian 4.4) |
 
 ---
 
