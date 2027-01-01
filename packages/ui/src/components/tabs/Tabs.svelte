@@ -5,7 +5,7 @@
 <script lang="ts">
 	import { Tabs as TabsPrimitive } from 'bits-ui';
 	import { cn } from '../../utils/cn';
-	import { DISABLED_STATE, FOCUS_RING } from '../../utils/interactive';
+	import { DISABLED_STATE, FOCUS_RING, INSET_FOCUS_RING } from '../../utils/interactive';
 	import { Badge } from '../badge';
 	import type { TabsProps } from './tabs.types';
 
@@ -19,6 +19,8 @@
 		...rest
 	}: TabsProps = $props();
 
+	let listRef = $state<HTMLElement | null>(null);
+
 	const activeValue = $derived(
 		items.some((item) => item.value === value)
 			? value
@@ -29,6 +31,25 @@
 		value = next;
 		onValueChange?.(next);
 	}
+
+	$effect(() => {
+		const list = listRef;
+		const current = activeValue;
+		if (!list || !current) return;
+
+		const triggers = list.querySelectorAll<HTMLElement>('[role="tab"]');
+		const activeTrigger = Array.from(triggers).find((el) => el.dataset.value === current);
+		if (!activeTrigger) return;
+
+		const listRect = list.getBoundingClientRect();
+		const triggerRect = activeTrigger.getBoundingClientRect();
+
+		if (triggerRect.left < listRect.left) {
+			list.scrollLeft += Math.floor(triggerRect.left - listRect.left);
+		} else if (triggerRect.right > listRect.right) {
+			list.scrollLeft += Math.ceil(triggerRect.right - listRect.right);
+		}
+	});
 </script>
 
 <TabsPrimitive.Root
@@ -38,18 +59,20 @@
 	class={cn('flex flex-col', className)}
 >
 	<TabsPrimitive.List
+		bind:ref={listRef}
 		aria-label={labels?.list}
-		class="border-line gap-loose flex items-center border-b"
+		class="border-line gap-loose flex items-center overflow-x-auto border-b"
 	>
 		{#each items as item (item.value)}
 			<TabsPrimitive.Trigger
 				value={item.value}
 				disabled={item.disabled}
 				class={cn(
-					'gap-tight py-control-y text-ink-muted relative inline-flex cursor-pointer items-center rounded-sm text-sm font-medium whitespace-nowrap transition-colors',
+					'gap-tight py-control-y text-ink-muted relative inline-flex shrink-0 cursor-pointer items-center rounded-sm text-sm font-medium whitespace-nowrap transition-colors',
 					'data-[state=active]:text-ink not-disabled:data-[state=inactive]:hover:text-ink',
-					'after:bg-brand-solid after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:opacity-0 data-[state=active]:after:opacity-100',
-					FOCUS_RING,
+					'after:bg-brand-solid after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:opacity-0 data-[state=active]:after:opacity-100',
+					INSET_FOCUS_RING,
+					'focus-visible:ring-inset',
 					DISABLED_STATE
 				)}
 			>

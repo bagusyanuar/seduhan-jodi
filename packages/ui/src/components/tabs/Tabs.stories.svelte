@@ -37,4 +37,21 @@
 		]
 	}}
 />
+<Story
+	name="BanyakTabDiWadahSempit"
+	args={{
+		value: 'riwayat',
+		class: 'w-80',
+		items: [
+			{ value: 'ringkasan', label: 'Ringkasan Dokumen' },
+			{ value: 'penerimaan', label: 'Penerimaan Barang', count: 4 },
+			{ value: 'faktur', label: 'Faktur Pembelian' },
+			{ value: 'retur', label: 'Retur Pemasok' },
+			{ value: 'pembayaran', label: 'Pembayaran' },
+			{ value: 'pengiriman', label: 'Pengiriman' },
+			{ value: 'lampiran', label: 'Lampiran', count: 2 },
+			{ value: 'riwayat', label: 'Riwayat Aktivitas' }
+		]
+	}}
+/>
 <Story name="Gelap" globals={{ theme: 'Gelap' }} />

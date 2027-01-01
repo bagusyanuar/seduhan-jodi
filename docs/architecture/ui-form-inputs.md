@@ -6,7 +6,7 @@
 | **Kode ID** | `UI-FORMS` |
 | **Dipakai oleh** | `apps/warehouse` (form Fase 1: ITM, PRC, RCV, SOR, OPN), nanti `apps/cafe` |
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [`web-foundation.md`](./web-foundation.md) bagian 2, 3, 4, 6, 7.1, 7.8; [spek `procurement`](./modules/procurement.md) BR-CORE-PROCUREMENT-012; rule `design-system.md`, `svelte-tailwind.md`, `money-precision.md`; skill `superforms`, `feature-architecture`, `interaction-states`, `ui-slicing`; epic #105 |
@@ -37,6 +37,7 @@ Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, lalu baca rentang bar
 | 0.4 | 2027-01-01 | Developer warehouse | Fokus `Textarea` memakai `CONTROL_FIELD_FOCUS_RING` dan `CONTROL_FIELD_INVALID` (issue #181, bagian 4.4) |
 | 0.5 | 2027-01-01 | Developer warehouse | `DatePicker` dan `DateRangePicker`: `preventDeselect={isRequired}`, catatan `onValueChange` per digit tahun harus di-debounce oleh filter halaman (review #192) |
 | 0.6 | 2027-01-01 | Developer warehouse | Tombol hapus `SearchField` 32px, issue #161 |
+| 0.7 | 2027-01-01 | Developer warehouse | `Tabs`: daftar tab bisa digeser horizontal (`overflow-x-auto`, `shrink-0`), fokus pakai `INSET_FOCUS_RING` + `focus-visible:ring-inset`, garis bawah `after:bottom-0`, dan `scrollLeft` otomatis ke tab aktif (issue #200, bagian 7.1) |
 
 ---
 
@@ -316,7 +317,7 @@ export function sumLineAmounts(amounts: (number | null)[]): number | null;
 
 | Props | Catatan |
 |---|---|
-| `value` (bindable, `string`), `items: { value: string; label: string; disabled?: boolean; count?: number }[]`, `children: Snippet<[value: string]>`, `onValueChange?`, `labels?: { list }` (`aria-label` daftar tab, wajib bila halaman punya lebih dari satu `Tabs`) | Membungkus `bits-ui` Tabs, `activationMode: 'automatic'` (panah memilih langsung). Satu gaya: garis bawah. Daftar tab `border-b border-line gap-loose`; tab `text-sm font-medium text-ink-muted` dengan `py-control-y`, aktif `text-ink` dan garis bawah 2px `bg-brand-solid`, hover hanya pada tab aktif yang belum terpilih. `count` tampil sebagai `Badge` `neutral` di kanan label. Hanya panel aktif yang di-mount (`role="tabpanel"`, `aria-labelledby` ke tab-nya); `children` menerima `value` aktif dan merender isinya |
+| `value` (bindable, `string`), `items: { value: string; label: string; disabled?: boolean; count?: number }[]`, `children: Snippet<[value: string]>`, `onValueChange?`, `labels?: { list }` (`aria-label` daftar tab, wajib bila halaman punya lebih dari satu `Tabs`) | Membungkus `bits-ui` Tabs, `activationMode: 'automatic'` (panah memilih langsung). Satu gaya: garis bawah. Daftar tab `border-b border-line gap-loose overflow-x-auto`; setiap tab `shrink-0`, `text-sm font-medium text-ink-muted` dengan `py-control-y`, fokus `INSET_FOCUS_RING` + `focus-visible:ring-inset`, aktif `text-ink` dan garis bawah 2px `bg-brand-solid` di `after:bottom-0` (agar tidak terpotong kontainer gulir atau memicu scrollbar vertikal), hover hanya pada tab aktif yang belum terpilih. Saat `activeValue` berubah atau pada render awal, daftar menyesuaikan `scrollLeft`-nya sendiri agar tab aktif masuk area terlihat tanpa memanggil `scrollIntoView`. `count` tampil sebagai `Badge` `neutral` di kanan label. Hanya panel aktif yang di-mount (`role="tabpanel"`, `aria-labelledby` ke tab-nya); `children` menerima `value` aktif dan merender isinya |
 
 Pemakaian: halaman detail dengan bagian setara (PO: Ringkasan, Penerimaan, Riwayat). Pemanggil menyinkronkan `value` ke query URL `?tab=` bila tab perlu bisa dibagikan. Form tidak dipecah ke dalam tab, karena error di tab tersembunyi tidak terlihat; bagian form opsional memakai `Collapsible`.
 
