@@ -81,9 +81,7 @@
 	});
 	const hasError = $derived(isInvalid || hasOutOfRangeValue);
 
-	const canClear = $derived(
-		(start !== '' || end !== '') && !isRequired && !disabled && !readonly
-	);
+	const canClear = $derived((start !== '' || end !== '') && !isRequired && !disabled && !readonly);
 	const triggerLabel = $derived(labels?.trigger ?? 'Buka kalender');
 	const clearLabel = $derived(labels?.clear ?? 'Hapus tanggal');
 	const previousMonthLabel = $derived(labels?.previousMonth ?? 'Bulan sebelumnya');
@@ -280,13 +278,7 @@
 
 				<DateRangePickerPrimitive.Calendar>
 					{#snippet children({ months, weekdays })}
-						<DateCalendar
-							mode="range"
-							{months}
-							{weekdays}
-							{previousMonthLabel}
-							{nextMonthLabel}
-						/>
+						<DateCalendar mode="range" {months} {weekdays} {previousMonthLabel} {nextMonthLabel} />
 					{/snippet}
 				</DateRangePickerPrimitive.Calendar>
 			</div>

@@ -177,13 +177,7 @@
 		>
 			<DatePickerPrimitive.Calendar>
 				{#snippet children({ months, weekdays })}
-					<DateCalendar
-						mode="single"
-						{months}
-						{weekdays}
-						{previousMonthLabel}
-						{nextMonthLabel}
-					/>
+					<DateCalendar mode="single" {months} {weekdays} {previousMonthLabel} {nextMonthLabel} />
 				{/snippet}
 			</DatePickerPrimitive.Calendar>
 		</DatePickerPrimitive.Content>

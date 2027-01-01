@@ -42,9 +42,7 @@ describe('DateRangePicker', () => {
 			end: ''
 		});
 		await press(screen.getByRole('button', { name: 'Buka kalender' }).element());
-		const day10 = document.querySelector<HTMLElement>(
-			'[data-value="2026-12-10"][data-bits-day]'
-		);
+		const day10 = document.querySelector<HTMLElement>('[data-value="2026-12-10"][data-bits-day]');
 		// Clicking an earlier date (2026-12-10) while start is 2026-12-15 orders the range
 		// as 2026-12-10..2026-12-15 so end < start is never produced by the calendar.
 		expect(day10).not.toBeNull();

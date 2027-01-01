@@ -22,13 +22,7 @@
 		nextMonthLabel: string;
 	}
 
-	let {
-		mode,
-		months,
-		weekdays,
-		previousMonthLabel,
-		nextMonthLabel
-	}: DateCalendarProps = $props();
+	let { mode, months, weekdays, previousMonthLabel, nextMonthLabel }: DateCalendarProps = $props();
 
 	const dayClasses = $derived(
 		cn(
@@ -41,7 +35,7 @@
 				? 'data-highlighted:bg-brand-surface data-highlighted:text-ink data-selected:bg-brand-surface data-selected:text-ink data-selection-start:bg-brand-solid data-selection-start:text-brand-fg data-selection-end:bg-brand-solid data-selection-end:text-brand-fg'
 				: 'data-selected:bg-brand-solid data-selected:text-brand-fg data-selected:border-transparent',
 			'data-disabled:cursor-not-allowed data-disabled:opacity-50',
-			'data-unavailable:cursor-not-allowed data-unavailable:opacity-50 data-unavailable:line-through'
+			'data-unavailable:cursor-not-allowed data-unavailable:line-through data-unavailable:opacity-50'
 		)
 	);
 
