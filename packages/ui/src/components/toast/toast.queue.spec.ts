@@ -82,11 +82,66 @@ describe('ToastQueue', () => {
 	it('gives each toast a new id', () => {
 		expect(queue.push('info', 'a')).not.toBe(queue.push('info', 'b'));
 	});
+
+	it('stores optional description, action, and persistent fields', () => {
+		const onClick = vi.fn();
+		queue.push('info', 'Judul', {
+			description: 'Keterangan',
+			action: { label: 'Urungkan', onClick },
+			persistent: true
+		});
+		expect(seen[0]).toMatchObject({
+			message: 'Judul',
+			description: 'Keterangan',
+			persistent: true
+		});
+		expect(seen[0]?.action?.label).toBe('Urungkan');
+	});
+
+	it('keeps warning and action toasts for 8 s', () => {
+		queue.push('warning', 'peringatan');
+		queue.push('info', 'dengan aksi', { action: { label: 'Buka', onClick: vi.fn() } });
+		vi.advanceTimersByTime(5000);
+		expect(seen).toHaveLength(2);
+		vi.advanceTimersByTime(3000);
+		expect(seen).toEqual([]);
+	});
+
+	it('never removes persistent toasts by timer, limit, or resume, but clear() removes them', () => {
+		queue.push('warning', 'tetap', { persistent: true });
+		queue.push('info', 'satu');
+		queue.push('info', 'dua');
+		queue.push('info', 'tiga');
+		queue.push('info', 'empat');
+		expect(seen.map((item) => item.message)).toEqual(['tetap', 'dua', 'tiga', 'empat']);
+
+		queue.pause();
+		queue.resume();
+		vi.advanceTimersByTime(60_000);
+		expect(seen.map((item) => item.message)).toEqual(['tetap']);
+
+		queue.clear();
+		expect(seen).toEqual([]);
+	});
+
+	it('respects max of 1 and 5 for timed toasts', () => {
+		queue.setMax(1);
+		queue.push('info', 'satu');
+		queue.push('info', 'dua');
+		expect(seen.map((item) => item.message)).toEqual(['dua']);
+
+		queue.setMax(5);
+		for (const m of ['a', 'b', 'c', 'd', 'e']) queue.push('info', m);
+		expect(seen.map((item) => item.message)).toEqual(['a', 'b', 'c', 'd', 'e']);
+	});
 });
 
 describe('toastDuration', () => {
-	it('is 8000 ms for error and 5000 ms otherwise', () => {
+	it('is 8000 ms for error, warning, or action toasts, and 5000 ms otherwise', () => {
 		expect(toastDuration('error')).toBe(8000);
+		expect(toastDuration('warning')).toBe(8000);
+		expect(toastDuration('info', true)).toBe(8000);
+		expect(toastDuration('success', true)).toBe(8000);
 		expect(toastDuration('success')).toBe(5000);
 		expect(toastDuration('info')).toBe(5000);
 	});

@@ -97,4 +97,53 @@ describe('Toaster', () => {
 			vi.useRealTimers();
 		}
 	});
+
+	it('renders toast.warning as role="alert"', async () => {
+		await render(ToasterDemo);
+		toast.warning('Stok menipis');
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Stok menipis');
+	});
+
+	it('renders description under a medium-weight title', async () => {
+		await render(ToasterDemo);
+		toast.success('Stok diperbarui', { description: 'Gudang utama kini mencatat 24 dus.' });
+		const title = page.getByText('Stok diperbarui');
+		const description = page.getByText('Gudang utama kini mencatat 24 dus.');
+		await expect.element(title).toHaveClass('font-medium');
+		await expect.element(description).toHaveClass('text-ink-muted');
+	});
+
+	it('runs the action once when clicked and closes the toast', async () => {
+		await render(ToasterDemo);
+		const onClick = vi.fn();
+		toast.info('Item dihapus', { action: { label: 'Urungkan', onClick } });
+		await page.getByRole('button', { name: 'Urungkan' }).click();
+		expect(onClick).toHaveBeenCalledTimes(1);
+		await expect.element(page.getByText('Item dihapus')).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['top-left', ['top-4', 'left-4', 'flex-col-reverse']],
+		['top-center', ['top-4', 'left-1/2', '-translate-x-1/2', 'flex-col-reverse']],
+		['top-right', ['top-4', 'right-4', 'flex-col-reverse']],
+		['bottom-left', ['bottom-4', 'left-4', 'flex-col']],
+		['bottom-center', ['bottom-4', 'left-1/2', '-translate-x-1/2', 'flex-col']],
+		['bottom-right', ['bottom-4', 'right-4', 'flex-col']]
+	] as const)('positions the region at %s', async (position, expectedClasses) => {
+		await render(ToasterDemo, { position });
+		const region = page.getByRole('region', { name: 'Notifikasi' });
+		for (const cls of expectedClasses) {
+			await expect.element(region).toHaveClass(cls);
+		}
+	});
+
+	it('respects the max prop without an effect loop', async () => {
+		await render(ToasterDemo, { max: 2 });
+		toast.info('Satu');
+		toast.info('Dua');
+		toast.info('Tiga');
+		await expect.element(page.getByText('Satu')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Dua')).toBeVisible();
+		await expect.element(page.getByText('Tiga')).toBeVisible();
+	});
 });
