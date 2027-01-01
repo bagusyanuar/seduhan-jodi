@@ -6,9 +6,9 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.19 |
+| **Versi** | 0.20 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-30 |
+| **Terakhir diperbarui** | 2027-01-01 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
 
 ## Daftar Isi
@@ -52,6 +52,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.17 | 2026-12-30 | Developer warehouse | Kontras fill status (temuan test a11y #86): `<tone>-fg` putih di atas `<tone>-solid` di bawah 4.5:1 untuk success terang (3.27:1) dan danger, success, info gelap (3.82, 2.25, 3.71). `danger-solid` gelap red.600, `success-solid` green.700 di kedua mode, `info-solid` gelap blue.600; build sekarang memeriksa `<tone>-fg` terhadap `<tone>-solid` (bagian 5.3, 5.7) |
 | 0.18 | 2026-12-30 | Developer warehouse | Temuan #89: `createDataTable` menerima `data`, `rowCount`, dan slice `state` sebagai getter beserta updater `on*Change`; clamp halaman dilewati selama tabel manual belum punya `rowCount`; meta kolom `align` dan `numeric` (`DataTableColumnMeta`) dibaca `DataTable` untuk head dan sel; `DataTableColumnHeader` memasang tombol urut dan `aria-sort` dipasang `DataTable` di `<th>`; saat `isFetching` hanya body yang redup (header muted di bawah `opacity-60` gagal kontras); `DataTablePageSize` kembali ke halaman 1 lewat updater pemanggil; tipe `ColumnDef<TData, TValue>` sudah terikat ke feature set; `@tanstack/svelte-store` (state tabel dalam runes) ikut `optimizeDeps.exclude` (bagian 6.4, 9.1) |
 | 0.19 | 2026-12-30 | Developer warehouse | Perbaikan review PR #126: tambah `scripts/bundle-spec.mjs` ke path filter CI (bagian 11), dan lengkapi daftar pola tidak didukung di contract check (kunci JSON Schema tidak dikenal, properti `allOf` bentrok, `$ref` rekursif, `type` array, tuple Zod, `nullable` di samping `$ref`, `.default()`/`.prefault()`/`.catch()` di DTO; bagian 8.4) |
+| 0.20 | 2027-01-01 | Developer warehouse | Temuan #90: SvelteKit 3.7 menolak `svelte.config.js`, jadi konfigurasi (adapter, `alias`, preprocess) ada di `sveltekit({...})` pada `vite.config.ts`, dan `tsconfig.json` memperluas `$app/tsconfig` (bagian 9.1). `$lib` dihapus dan `alias` deprecated di SvelteKit 3; `$lib` dan `$features` tetap dipakai lewat `alias` sampai ada perubahan terpisah ke subpath imports (`#lib`, `#features`). `DropdownMenu` menerima `header?: Snippet` untuk isi baca-saja di atas item (menu profil, bagian 6.3). Bagian 6.5: `AppShell` membuka sidebar sebagai sheet lewat context yang dibaca `Header`, `Sidebar` memakai item berisi `children` sebagai grup, dan `ThemeToggle` berdiri sendiri di sebelah menu profil |
 
 ---
 
@@ -375,7 +376,7 @@ Semua membungkus komponen `bits-ui` dengan nama yang sama dan meneruskan prop ak
 | `Toast` | `Toaster` dipasang sekali di layout (`labels?: { region, close }`); API `toast.success(message)`, `toast.error(message)`, `toast.info(message)`, `toast.dismiss(id)`, `toast.clear()` dari `toast.svelte.ts` | Maksimal 3 tampil (toast keempat menggeser yang terlama), hilang setelah 5 detik (error 8 detik) dan berhenti menghitung selama pointer atau fokus ada di toast, `role="status"` atau `role="alert"` untuk error, tombol tutup "Tutup", region `<section aria-label="Notifikasi" aria-live="polite">` yang ada sebelum toast pertama. Aturan antrean di `toast.queue.ts` |
 | `Select` | `value` (bindable), `items: { value: string; label: string; disabled?: boolean }[]`, `placeholder?` (default "Pilih"), `invalid?`, `disabled?`, `required?`, `id`, `name`, `onValueChange?` | Untuk pilihan statis yang pendek. Seperti `TextField`, mengambil id, `aria-describedby`, `aria-invalid`, dan `aria-required` dari `FormField`; `name` mengisi input tersembunyi |
 | `Combobox` | `value` (bindable), `items`, `inputValue` (bindable, untuk pencarian ke server), `isLoading?`, `placeholder?`, `labels?: { empty, loading, toggle }`, `invalid?`, `disabled?`, `id`, `name` | Untuk endpoint `/lookup`; pemanggil yang men-debounce `inputValue`. Filter lokal `filterComboboxItems` (substring label, tanpa beda huruf besar kecil). Daftar terbuka saat ada input; `inputValue` dikosongkan setelah memilih dan saat daftar ditutup. Saat daftar tertutup, input selalu menampilkan label `value` (juga setelah Escape tanpa memilih, dan saat `value` diubah dari luar); label pilihan terakhir disimpan untuk pencarian server yang mengganti `items`. Memilih item yang sama tidak mengosongkan `value`; mengosongkan teks langsung mengosongkan `value` bila field tidak `required` (memilih item yang sama sesudahnya menjadi pilihan baru). Di form edit dengan pencarian server, pemanggil memasukkan item terpilih (dari DTO detail) ke `items` saat form dibuka, supaya labelnya tampil. "Memuat" dan "Tidak ada hasil" diumumkan lewat live region di luar listbox |
-| `DropdownMenu` | `trigger: Snippet<[{ props }]>`, `items: { label: string; onSelect: () => void; tone?: 'default' \| 'danger'; disabled?: boolean; icon?: Snippet }[]`, `align?` (default `end`) | `trigger` me-render elemen fokusnya sendiri dan men-spread `props` ke elemen itu (`<Button {...props}>`), sehingga ARIA dan keyboard menu terpasang tanpa tombol pembungkus. Item `danger` memakai `text-danger-text`. `class` dan prop lain diteruskan ke panel menu |
+| `DropdownMenu` | `trigger: Snippet<[{ props }]>`, `items: { label: string; onSelect: () => void; tone?: 'default' \| 'danger'; disabled?: boolean; icon?: Snippet }[]`, `header?: Snippet` (isi baca-saja di atas item, bukan item menu), `align?` (default `end`) | `trigger` me-render elemen fokusnya sendiri dan men-spread `props` ke elemen itu (`<Button {...props}>`), sehingga ARIA dan keyboard menu terpasang tanpa tombol pembungkus. Item `danger` memakai `text-danger-text`. `class` dan prop lain diteruskan ke panel menu |
 | `Tooltip` | `content: string`, `children: Snippet<[{ props }]>`, `side?: 'top' \| 'right' \| 'bottom' \| 'left'` | Delay 300 ms (`TOOLTIP_DELAY_MS`); `children` men-spread `props` ke pemicunya seperti `DropdownMenu`; konten terhubung lewat `aria-describedby`; `class` dan prop lain diteruskan ke panel; bukan satu-satunya tempat informasi penting |
 
 ### 6.4 Tabel (#89)
@@ -398,13 +399,13 @@ Mengikuti skill `tanstack-svelte`: `@tanstack/svelte-table` v9, feature set teta
 
 | Komponen | Props utama | Catatan |
 |---|---|---|
-| `AppShell` | `sidebar: Snippet`, `header: Snippet`, `children` | `<main>` memegang padding halaman `p-6 lg:p-8`; di layar kecil sidebar menjadi sheet |
-| `Sidebar` | `items: NavItem[]` (dari `web-core`, sudah difilter permission), `currentPath: string`, `brand: Snippet` | `<nav aria-label="Navigasi utama">`; grup dengan label, ikon dan teks per item, `aria-current="page"` |
-| `Header` | `title: string`, `breadcrumbs?: { label: string; href?: string }[]`, `actions?: Snippet`, `user: { name: string; companyName: string }`, `onLogout: () => void`, `onChangePassword?: () => void` | Sticky; menu profil (`DropdownMenu`) berisi nama, company, ganti password, tema, dan keluar. Tanpa outlet switcher di warehouse |
-| `ThemeToggle` | - | Pilihan Terang, Gelap, Ikuti sistem (bagian 5.5) |
+| `AppShell` | `sidebar: Snippet`, `header: Snippet`, `children`, `labels?: { skipToContent, closeSidebar }` | `<main>` memegang padding halaman `p-6 lg:p-8`; tautan "Lewati ke konten" mengarah ke `<main>`. Mulai `lg` sidebar tetap di kiri (16rem); di bawahnya sidebar menjadi sheet (`Dialog` `bits-ui`: fokus terkunci, Escape menutup, klik tautan menutup). `AppShell` menyediakan context (`getAppShellContext`) yang dibaca `Header` untuk tombol "Buka menu" |
+| `Sidebar` | `items: NavItem[]` (dari `web-core`, sudah difilter permission), `currentPath: string`, `brand: Snippet`, `labels?: { navigation }` | `<nav aria-label="Navigasi utama">`; item tanpa `children` tampil rata di atas, item dengan `children` menjadi grup berlabel (label = `label` item, `href`-nya tidak dirender); ikon dan teks per item; `aria-current="page"` pada item yang `href`-nya sama dengan `currentPath` atau induknya (`/` hanya cocok dengan `/`) |
+| `Header` | `title: string`, `breadcrumbs?: { label: string; href?: string }[]`, `actions?: Snippet`, `user: { name: string; companyName: string }`, `onLogout: () => void`, `onChangePassword?: () => void`, `labels?` | Sticky; `title` adalah satu-satunya `<h1>` halaman (isi halaman mulai dari `<h2>`); breadcrumb di `<nav aria-label="Jejak halaman">`. Menu profil (`DropdownMenu` dengan `header`) berisi nama dan company, lalu "Ganti password" (hanya bila `onChangePassword` diberikan) dan "Keluar". Tanpa outlet switcher di warehouse |
+| `ThemeToggle` | `labels?` | Menu ikon dengan pilihan Terang, Gelap, Ikuti sistem (bagian 5.5); dipasang `Header` di sebelah menu profil |
 | `MockBadge` | `active: boolean` | Badge `warning` "Data mock" di header saat ada `MOCK_FLAGS` yang `true` |
 
-`NavItem` didefinisikan di `@seduhan/ui` (presentasi) dan diisi aplikasi: `{ label: string; href: string; icon?: Component; permission?: string; children?: NavItem[] }`. Filter permission ada di `web-core` (bagian 7.6); `@seduhan/ui` hanya merender.
+`NavItem` didefinisikan di `@seduhan/ui` (presentasi) dan diisi aplikasi: `{ label: string; href: string; icon?: Component; permission?: string; children?: NavItem[] }`. Filter permission ada di `web-core` (bagian 7.6); `@seduhan/ui` hanya merender. Izin "salah satu dari beberapa kode" (menu Pengaturan, bagian 9.2) tidak bisa ditulis di satu `permission`, jadi aplikasi menyaringnya dengan `canAny` sebelum memanggil `filterNav` (`visibleNavItems` di `nav.ts`).
 
 ### 6.6 Storybook (#83 dan setiap task komponen)
 
@@ -643,7 +644,7 @@ export function createSessionStore(deps: { refresher: TokenRefresher; repository
 
 - `meDto` (`org/auth#Me`) dan `accessTokenDto` (`org/auth#AccessToken`) ada di `session/me.dto.ts` dan didaftarkan ke contract. Mapper `mapMeDtoToProfile` mengubah `permissions` menjadi `Set`.
 - **Wiring di aplikasi** (`src/lib/shared/infrastructure/api.ts`): `apiClient = createApiClient({ getAccessToken: () => session.accessToken, setAccessToken: (t) => session.setAccessToken(t), onSessionEnded, onPasswordChangeRequired })`, lalu `session = createSessionStore({ refresher: MOCK_FLAGS.auth ? mockRefresher : apiClient, repository: authRepository })`. Supaya tidak saling menunggu saat dibuat, `getAccessToken` dan `setAccessToken` membaca variabel `session` lewat closure yang diisi setelah keduanya dibuat.
-- **Navigasi** ada di aplikasi, bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` hanya bertindak bila `session.status === 'authenticated'` (selain itu diabaikan); bila ya, memanggil `session.end()` lalu `goto('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `goto('/account/password')` (halamannya dibuat epic #78). `signOut()` diikuti `goto('/login', { replaceState: true })` dan `queryClient.clear()`.
+- **Navigasi** ada di aplikasi, bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` hanya bertindak bila `session.status === 'authenticated'` (selain itu diabaikan); bila ya, memanggil `session.end()`, `queryClient.clear()`, lalu `goto('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `goto('/account/password')` (halamannya dibuat epic #78). `signOut()` diikuti `goto('/login', { replaceState: true })` dan `queryClient.clear()`.
 
 ### 7.5 Guard (#88)
 
@@ -791,8 +792,8 @@ Semua pasangan diuji ulang dengan target `openapi-3.0` dan hasilnya sama. Temuan
 ```
 apps/warehouse/
   package.json            # @seduhan/warehouse
-  svelte.config.js        # adapter-static, fallback 'index.html', alias $features -> src/features
-  vite.config.ts          # tailwindcss(), sveltekit(), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store', '@tanstack/svelte-query', 'sveltekit-superforms']
+  vite.config.ts          # tailwindcss(), sveltekit({ preprocess, adapter: adapter-static (fallback 'index.html'), alias $lib, $features }), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store', '@tanstack/svelte-query', 'sveltekit-superforms']
+  tsconfig.json           # extends @seduhan/config/tsconfig.base.json dan $app/tsconfig (dibuat `svelte-kit sync`); types memuat $app/types
   vitest.config.ts        # project server, client, contract
   playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
   .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1
@@ -802,7 +803,8 @@ apps/warehouse/
     lib/shared/infrastructure/
       di/mock-config.ts   # MOCK_FLAGS
       api.ts              # apiClient + session (bagian 7.4)
-      nav.ts              # NAV_ITEMS
+      session-handlers.ts # onSessionEnded, onPasswordChangeRequired, signOutAndRedirect (bagian 7.4)
+      nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
       query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
     lib/shared/forms/
       apply-server-errors.ts # applyServerErrors (bagian 7.1)
@@ -818,6 +820,8 @@ apps/warehouse/
       (app)/settings/+page.svelte        # hub pengaturan (kartu sesuai permission)
       (app)/settings/users/+page.svelte  # #91
 ```
+
+SvelteKit 3 menolak `svelte.config.js` (`config_file_unsupported`), menghapus modul `$lib`, dan menandai opsi `alias` deprecated (pengganti: subpath imports `#lib`, `#features` di `package.json`). Aplikasi tetap memakai `$lib` dan `$features` lewat `alias` karena rule, skill, dan plan task lain menulis keduanya; pindah ke subpath imports adalah perubahan sendiri untuk semua aplikasi web.
 
 ### 9.2 Navigasi fase 0
 

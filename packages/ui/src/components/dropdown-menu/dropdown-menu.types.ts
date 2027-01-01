@@ -22,6 +22,8 @@ export type TriggerProps = Record<string, unknown>;
 export type DropdownMenuProps = Omit<DropdownMenuPrimitive.ContentProps, 'children' | 'child'> & {
 	trigger: Snippet<[{ props: TriggerProps }]>;
 	items: DropdownMenuItem[];
+	/** Read-only content above the items (who is signed in, for example). Not focusable. */
+	header?: Snippet;
 	open?: boolean;
 	align?: 'start' | 'center' | 'end';
 };

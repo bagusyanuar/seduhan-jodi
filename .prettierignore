@@ -23,3 +23,5 @@ dist/
 storybook-static/
 coverage/
 packages/ui/src/theme.generated.css
+test-results/
+playwright-report/

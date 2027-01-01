@@ -32,6 +32,8 @@ dist/
 .turbo/
 storybook-static/
 .vitest/
+test-results/
+playwright-report/
 api-spec/.bundled/
 
 # Go

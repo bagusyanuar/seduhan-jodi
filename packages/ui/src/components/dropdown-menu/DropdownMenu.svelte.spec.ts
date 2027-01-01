@@ -50,4 +50,11 @@ describe('DropdownMenu', () => {
 			.element(page.getByRole('menuitem', { name: 'Hapus' }))
 			.toHaveClass('text-danger-text');
 	});
+
+	it('renders the header above the items without making it a menu item', async () => {
+		const screen = await render(DropdownMenuDemo, { withHeader: true });
+		await screen.getByRole('button', { name: 'Aksi' }).click();
+		await expect.element(page.getByText('Yuli Mock')).toBeVisible();
+		await expect.element(page.getByRole('menuitem', { name: 'Yuli Mock' })).not.toBeInTheDocument();
+	});
 });

@@ -7,6 +7,8 @@
 		header?: Snippet;
 		footer?: Snippet;
 		padding?: CardPadding;
+		interactive?: boolean;
+		disabled?: boolean;
 		children?: Snippet;
 	};
 </script>
@@ -15,10 +17,23 @@
 	import { cn } from '../../utils/cn';
 	import { cardBodyVariants, cardEdgeVariants, cardVariants } from './card.variants';
 
-	let { header, footer, padding, class: className, children, ...rest }: CardProps = $props();
+	let {
+		header,
+		footer,
+		padding,
+		interactive = false,
+		disabled = false,
+		class: className,
+		children,
+		...rest
+	}: CardProps = $props();
 </script>
 
-<div class={cn(cardVariants(), className)} {...rest}>
+<div
+	class={cn(cardVariants({ interactive, disabled }), className)}
+	aria-disabled={disabled || undefined}
+	{...rest}
+>
 	{#if header}
 		<div class={cn(cardEdgeVariants({ padding }), 'border-line border-b')}>{@render header()}</div>
 	{/if}

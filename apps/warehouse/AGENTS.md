@@ -2,7 +2,7 @@
 
 SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod) for the **Yuli system** (B2B distributor): warehouse stock, purchasing from suppliers, Distribution (customers, sales orders, shipments, invoices, receivables), and Finance. It talks only to the Yuli deployment of the Go API, which has its own database (ADR-0010). Built first. Root instructions: [`../../AGENTS.md`](../../AGENTS.md). Decisions: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md), [ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md).
 
-> **Not scaffolded yet.** This file exists so agents pick up web app conventions as soon as code lands. Check that files exist before referencing them.
+> **Skeleton only.** The app shell (`@seduhan/ui` `AppShell`, `Sidebar`, `Header`), the `(app)` route group guarded by `web-core`, and a temporary mock login (`/login`, epic #78 builds the real one) exist. The first feature (user list, #91) and every other screen do not. Check that files exist before referencing them.
 
 ## Essentials
 - **SPA only** (`adapter-static`, `ssr = false`). Never create `+page.server.ts`, `hooks.server.ts`, or form actions. `+page.ts`/`+layout.ts` only guard and redirect.
@@ -19,10 +19,19 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 ## Skills
 `feature-architecture` (new feature), `api-integration` (wiring endpoints), `superforms` (forms), `tanstack-svelte` (tables), `svelte-runes`, `cva-tailwind` (component variants), `interaction-states`, `ux-heuristics-slicing`, `visual-hierarchy-scale`, `layout-composition`, `ux-audit`.
 
-## Commands (once scaffolded)
+## Layout
+- `src/routes/`: `+layout.ts` (`ssr = false`), `login/`, and the guarded `(app)/` group (shell, dashboard, `settings/` hub). Routes only guard and compose; screens live in `src/features/<feature>/presentation/pages/`.
+- `src/lib/shared/infrastructure/`: `api.ts` (api client + session wiring), `session-handlers.ts` (navigation on session end), `nav.ts` (menu, settings hub cards, page titles), `query-client.ts`, `di/mock-config.ts` (`MOCK_FLAGS`).
+- `src/lib/shared/forms/apply-server-errors.ts`: puts backend field errors on a superforms form.
+- `src/features/auth/`: auth repository (real and mock) and the temporary login page. `MOCK_FLAGS.auth` stays `true` until epic #78.
+- Configuration is in `vite.config.ts`: SvelteKit 3 rejects a `svelte.config.js`. `$lib` and `$features` are `alias` entries there (deprecated in SvelteKit 3, kept because the contract and rules use them).
+
+## Commands
 ```sh
-pnpm --filter @seduhan/warehouse run dev
+pnpm --filter @seduhan/warehouse run dev        # mock login; needs no API
 pnpm --filter @seduhan/warehouse run check      # svelte-check, zero errors
 pnpm --filter @seduhan/warehouse run lint
 pnpm --filter @seduhan/warehouse exec vitest run --project server
+pnpm --filter @seduhan/warehouse run e2e        # builds, serves `vite preview` on 4173, runs Playwright
 ```
+Mock sessions live in memory: a page reload signs you out, and every e2e test signs in itself.

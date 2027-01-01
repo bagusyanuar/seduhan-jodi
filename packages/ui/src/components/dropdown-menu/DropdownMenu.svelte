@@ -12,6 +12,7 @@
 	let {
 		trigger,
 		items,
+		header,
 		open = $bindable(false),
 		align = 'end',
 		class: className,
@@ -32,6 +33,11 @@
 			sideOffset={4}
 			class={cn(FLOATING_SURFACE, 'z-50 min-w-44 p-1 outline-none', className)}
 		>
+			{#if header}
+				<div role="presentation" class="border-line mb-1 border-b px-2 py-1.5">
+					{@render header()}
+				</div>
+			{/if}
 			{#each items as item, index (index)}
 				<DropdownMenuPrimitive.Item
 					textValue={item.label}
