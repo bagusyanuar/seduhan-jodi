@@ -33,8 +33,7 @@
 
 <TabsPrimitive.Root
 	{...rest}
-	value={activeValue}
-	onValueChange={handleValueChange}
+	bind:value={() => activeValue, handleValueChange}
 	activationMode="automatic"
 	class={cn('flex flex-col', className)}
 >

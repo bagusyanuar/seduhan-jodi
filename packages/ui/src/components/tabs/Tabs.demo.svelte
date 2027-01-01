@@ -13,11 +13,20 @@
 		value = $bindable('ringkasan'),
 		items = DEFAULT_ITEMS,
 		labels = { list: 'Bagian dokumen' },
+		rejectChange = false,
+		onValueChange,
 		...props
-	}: Partial<TabsProps> = $props();
+	}: Partial<TabsProps> & { rejectChange?: boolean } = $props();
+
+	function handleValueChange(next: string): void {
+		onValueChange?.(next);
+		if (rejectChange) {
+			value = 'ringkasan';
+		}
+	}
 </script>
 
-<Tabs bind:value {items} {labels} {...props}>
+<Tabs bind:value {items} {labels} onValueChange={handleValueChange} {...props}>
 	{#snippet children(active)}
 		<div class="text-ink text-sm" data-testid="tab-panel-content">
 			Konten untuk tab: {active}

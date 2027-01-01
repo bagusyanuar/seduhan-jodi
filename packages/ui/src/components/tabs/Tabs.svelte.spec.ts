@@ -53,4 +53,17 @@ describe('Tabs', () => {
 			.element(page.getByTestId('tab-panel-content'))
 			.toHaveTextContent('Konten untuk tab: ringkasan');
 	});
+
+	it('keeps bits-ui in sync when onValueChange reverts value', async () => {
+		await render(TabsDemo, { rejectChange: true });
+		const firstTab = page.getByRole('tab', { name: 'Ringkasan' });
+		const secondTab = page.getByRole('tab', { name: /Penerimaan/ });
+
+		await secondTab.click();
+		await expect.element(firstTab).toHaveAttribute('aria-selected', 'true');
+		await expect.element(secondTab).toHaveAttribute('aria-selected', 'false');
+		await expect
+			.element(page.getByTestId('tab-panel-content'))
+			.toHaveTextContent('Konten untuk tab: ringkasan');
+	});
 });
