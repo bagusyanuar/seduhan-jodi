@@ -26,7 +26,7 @@ describe('createUserUseCases', () => {
 		};
 		const useCases = createUserUseCases(repo);
 
-		const result = await useCases.list({ page: 1, perPage: 10 });
+		const result = await useCases.listUsers({ page: 1, perPage: 10 });
 
 		expect(result).toEqual(ok(payload));
 	});
@@ -42,7 +42,7 @@ describe('createUserUseCases', () => {
 		};
 		const useCases = createUserUseCases(repo);
 
-		const result = await useCases.list({ page: 1, perPage: 10 });
+		const result = await useCases.listUsers({ page: 1, perPage: 10 });
 
 		expect(result.success).toBe(false);
 		if (!result.success) {

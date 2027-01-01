@@ -1,7 +1,8 @@
 import { isErrorCode } from '@seduhan/web-core';
 import { describe, expect, it } from 'vitest';
 import { userListItemDto } from './user.dto';
-import { MOCK_USER_SEEDS, UserRepositoryMock } from './user.repository.mock';
+import { UserRepositoryMock } from './user.repository.mock';
+import { MOCK_USER_SEEDS } from './user.seed';
 
 describe('UserRepositoryMock', () => {
 	const repo = new UserRepositoryMock();
@@ -44,6 +45,26 @@ describe('UserRepositoryMock', () => {
 
 		expect(asc.success && asc.data.items[0]?.name).toBe('Adi Nugroho');
 		expect(desc.success && desc.data.items[0]?.name).toBe('Siti Rahayu');
+	});
+
+	it('sorts last_login_at with nulls last on asc and nulls first on desc', async () => {
+		const asc = await repo.list({
+			page: 1,
+			perPage: 35,
+			sortBy: 'last_login_at',
+			sortOrder: 'asc'
+		});
+		const desc = await repo.list({
+			page: 1,
+			perPage: 35,
+			sortBy: 'last_login_at',
+			sortOrder: 'desc'
+		});
+
+		expect(asc.success && asc.data.items[0]?.lastLoginAt).not.toBeNull();
+		expect(asc.success && asc.data.items.at(-1)?.lastLoginAt).toBeNull();
+		expect(desc.success && desc.data.items[0]?.lastLoginAt).toBeNull();
+		expect(desc.success && desc.data.items.at(-1)?.lastLoginAt).not.toBeNull();
 	});
 
 	it('paginates page 2 of 10 with items 11 to 20 and totalPages 4', async () => {

@@ -65,7 +65,7 @@
 				<Button variant="primary" onclick={() => void page.query.refetch()}>Coba lagi</Button>
 			{/snippet}
 		</EmptyState>
-	{:else if page.query.isPending}
+	{:else if page.isInitialOrEmptyPlaceholder}
 		<div class="gap-tight flex flex-col" aria-busy="true" aria-label="Memuat daftar user">
 			{#each Array.from({ length: 6 }, (_, idx) => idx) as idx (idx)}
 				<Skeleton class="h-10 w-full" />

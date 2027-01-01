@@ -42,7 +42,7 @@ export function useUserPage(getUseCases: () => UserUseCases = () => userUseCases
 	const query = createQuery(() => ({
 		queryKey: userKeys.list(listParams, filters),
 		queryFn: async () => {
-			const result = await getUseCases().list(listParams, filters);
+			const result = await getUseCases().listUsers(listParams, filters);
 			if (!result.success) throw result.error;
 			return result.data;
 		},
@@ -55,7 +55,7 @@ export function useUserPage(getUseCases: () => UserUseCases = () => userUseCases
 			return query.data?.items ?? [];
 		},
 		get rowCount() {
-			return query.data?.meta.totalData ?? 0;
+			return query.data?.meta.totalData;
 		},
 		manualSorting: true,
 		manualPagination: true,
@@ -77,7 +77,13 @@ export function useUserPage(getUseCases: () => UserUseCases = () => userUseCases
 	});
 
 	const isEmpty = $derived(
-		!query.isError && !query.isPending && (query.data?.items.length ?? 0) === 0
+		!query.isError &&
+			!query.isPending &&
+			!query.isPlaceholderData &&
+			(query.data?.items.length ?? 0) === 0
+	);
+	const isInitialOrEmptyPlaceholder = $derived(
+		query.isPending || (query.isPlaceholderData && (query.data?.items.length ?? 0) === 0)
 	);
 	const hasActiveFilters = $derived(debouncedSearch !== '' || statusFilter !== '');
 
@@ -114,6 +120,9 @@ export function useUserPage(getUseCases: () => UserUseCases = () => userUseCases
 		resetFilters,
 		get isEmpty() {
 			return isEmpty;
+		},
+		get isInitialOrEmptyPlaceholder() {
+			return isInitialOrEmptyPlaceholder;
 		},
 		get hasActiveFilters() {
 			return hasActiveFilters;
