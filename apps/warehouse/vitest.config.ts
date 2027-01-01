@@ -31,6 +31,14 @@ export default mergeConfig(
 						name: 'client',
 						include: ['src/**/*.svelte.spec.ts'],
 						browser: browser()
+					},
+					optimizeDeps: {
+						include: [
+							'@seduhan/web-core > axios',
+							'@seduhan/ui > class-variance-authority',
+							'@seduhan/ui > clsx',
+							'@seduhan/ui > tailwind-merge'
+						]
 					}
 				},
 				{
