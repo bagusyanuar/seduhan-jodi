@@ -9,13 +9,10 @@
 <script lang="ts">
 	import {
 		Button,
-		DataTable,
-		DataTablePageSize,
-		DataTablePagination,
+		DataTableView,
 		EmptyState,
 		SearchField,
 		Select,
-		Skeleton,
 		Typography,
 		type SelectItem
 	} from '@seduhan/ui';
@@ -56,41 +53,34 @@
 		</div>
 	</div>
 
-	{#if page.query.isError}
-		<EmptyState title="Gagal memuat daftar user">
-			{#snippet description()}
-				<p>{page.query.error instanceof Error ? page.query.error.message : 'Terjadi kesalahan'}</p>
-			{/snippet}
-			{#snippet action()}
-				<Button variant="primary" onclick={() => void page.query.refetch()}>Coba lagi</Button>
-			{/snippet}
-		</EmptyState>
-	{:else if page.isInitialOrEmptyPlaceholder}
-		<div class="gap-tight flex flex-col" aria-busy="true" aria-label="Memuat daftar user">
-			{#each Array.from({ length: 6 }, (_, idx) => idx) as idx (idx)}
-				<Skeleton class="h-10 w-full" />
-			{/each}
-		</div>
-	{:else if page.isEmpty}
-		<EmptyState title={page.hasActiveFilters ? 'User tidak ditemukan' : 'Belum ada user'}>
-			{#snippet description()}
-				<p>
-					{page.hasActiveFilters
-						? 'Tidak ada user yang cocok dengan pencarian atau filter saat ini.'
-						: 'Belum ada data user yang terdaftar.'}
-				</p>
-			{/snippet}
-			{#snippet action()}
-				{#if page.hasActiveFilters}
-					<Button variant="secondary" onclick={page.resetFilters}>Reset filter</Button>
-				{/if}
-			{/snippet}
-		</EmptyState>
-	{:else}
-		<DataTable table={page.table} isFetching={page.query.isFetching} />
-		<footer class="gap-cozy flex flex-col items-center justify-between sm:flex-row">
-			<DataTablePageSize table={page.table} />
-			<DataTablePagination table={page.table} />
-		</footer>
-	{/if}
+	<DataTableView
+		table={page.table}
+		isLoading={page.isInitialOrEmptyPlaceholder}
+		isEmpty={page.isEmpty}
+		isFetching={page.query.isFetching}
+		errorMessage={page.query.isError
+			? page.query.error instanceof Error
+				? page.query.error.message
+				: 'Terjadi kesalahan'
+			: undefined}
+		onRetry={() => void page.query.refetch()}
+		labels={{ errorTitle: 'Gagal memuat daftar user', loading: 'Memuat daftar user' }}
+	>
+		{#snippet empty()}
+			<EmptyState title={page.hasActiveFilters ? 'User tidak ditemukan' : 'Belum ada user'}>
+				{#snippet description()}
+					<p>
+						{page.hasActiveFilters
+							? 'Tidak ada user yang cocok dengan pencarian atau filter saat ini.'
+							: 'Belum ada data user yang terdaftar.'}
+					</p>
+				{/snippet}
+				{#snippet action()}
+					{#if page.hasActiveFilters}
+						<Button variant="secondary" onclick={page.resetFilters}>Reset filter</Button>
+					{/if}
+				{/snippet}
+			</EmptyState>
+		{/snippet}
+	</DataTableView>
 </section>
