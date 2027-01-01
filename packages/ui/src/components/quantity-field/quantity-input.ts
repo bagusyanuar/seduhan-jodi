@@ -53,6 +53,32 @@ export function caretAcrossComma(
 	return null;
 }
 
+const DELETE_TO_LEFT_TYPES = [
+	'deleteWordBackward',
+	'deleteSoftLineBackward',
+	'deleteHardLineBackward'
+];
+
+/**
+ * Returns the next raw text when a word or line deletion to the left starts inside the fraction
+ * and would remove the `,` while digits remain after the caret, or `null` for any other deletion.
+ * The `,` and the minus sign stay, so the remaining digits never become the integer part.
+ */
+export function deleteLeftKeepingComma(
+	text: string,
+	selectionStart: number,
+	selectionEnd: number,
+	inputType: string
+): { nextRaw: string; caret: number } | null {
+	if (selectionStart !== selectionEnd || !DELETE_TO_LEFT_TYPES.includes(inputType)) return null;
+
+	const commaIdx = text.indexOf(',');
+	if (commaIdx === -1 || selectionStart <= commaIdx || selectionStart >= text.length) return null;
+
+	const sign = text.startsWith('-') ? '-' : '';
+	return { nextRaw: `${sign},${text.slice(selectionStart)}`, caret: sign.length };
+}
+
 /** Formats a canonical decimal string using `id-ID` grouping without float rounding. */
 export function formatQuantityInput(value: string): string {
 	const normalized = normalizeDecimalString(value);

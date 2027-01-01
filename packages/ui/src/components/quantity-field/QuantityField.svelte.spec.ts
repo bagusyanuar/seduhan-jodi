@@ -370,6 +370,27 @@ describe('QuantityField', () => {
 		await expect.element(screen.getByTestId('echo')).toHaveTextContent('1250.7');
 	});
 
+	it.each([
+		{ value: '2.5555', maxFractionDigits: 4, caret: 2, display: '0,5555', next: '0.5555' },
+		{ value: '2.5', maxFractionDigits: 0, caret: 2, display: '0,5', next: '0.5' },
+		{ value: '1250.57', maxFractionDigits: 4, caret: 7, display: '0,7', next: '0.7' }
+	])(
+		'word deletion to the left in $value at $caret keeps the remaining fraction',
+		async ({ value, maxFractionDigits, caret, display, next }) => {
+			const screen = await render(QuantityFieldDemo, { value, maxFractionDigits });
+			const input = screen.getByRole('textbox').element() as HTMLInputElement;
+			const modifier = navigator.platform.startsWith('Mac') ? 'Alt' : 'Control';
+
+			input.focus();
+			input.setSelectionRange(caret, caret);
+			await userEvent.keyboard(`{${modifier}>}{Backspace}{/${modifier}}`);
+
+			await expect.poll(() => input.value).toBe(display);
+			await expect.element(screen.getByTestId('echo')).toHaveTextContent(next);
+			await expect.poll(() => input.selectionStart).toBe(1);
+		}
+	);
+
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {
 		const screen = await render(QuantityFieldDemo, {
 			allowNegative: fixture.options.allowNegative,

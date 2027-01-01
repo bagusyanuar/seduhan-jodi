@@ -18,6 +18,7 @@
 	import { getFormFieldContext, joinIds } from '../form-field/form-field.context';
 	import {
 		caretAcrossComma,
+		deleteLeftKeepingComma,
 		formatQuantityInput,
 		formatQuantityTyping,
 		fractionDigitCount,
@@ -172,6 +173,14 @@
 			rejectMessage = '';
 			target.setSelectionRange(movedCaret, movedCaret);
 			lastCaret = movedCaret;
+			return;
+		}
+
+		const leftDelete = deleteLeftKeepingComma(target.value, start, end, event.inputType);
+		if (leftDelete) {
+			event.preventDefault();
+			rejectMessage = '';
+			await applyFormatted(leftDelete.nextRaw, leftDelete.caret, true);
 			return;
 		}
 
