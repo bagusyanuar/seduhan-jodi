@@ -27,7 +27,22 @@ git branch --show-current; git status --porcelain; git worktree list
 | Main folder on another branch, or has uncommitted changes | Worktree |
 | The user wants parallel work or assigns more than one issue | Worktree per task |
 
-Ask in one short question: name the branch, the two options (recommended one first), and the reason from the table. Use the agent's question tool if it has one.
+**Ask with selectable options, not in plain text.** Use the agent's question tool (Claude Code: `AskUserQuestion`; other agents: their equivalent). Only an agent without such a tool asks in text, as a numbered list the user can answer with `1` or `2`.
+
+- **Question:** name the task and the branch to be created. It must be clear on its own, because the user may see only the dialog.
+- **Options:** exactly two, `Worktree` and `New branch`, in the user's language. The recommended one comes first with "(Recommended)" in its label.
+- **Descriptions:** one sentence each. The recommended option gives the reason from the table, with the branch or worktree that was found.
+
+Example (Claude Code, user writes Indonesian):
+```text
+question: "Issue #161 mau dikerjakan di mana? Branch: fix/ui/search-field-clear-target."
+header:   "Tempat kerja"
+options:
+  - "Worktree (Recommended)": "Folder terpisah. Worktree feat/warehouse/user-list-sample masih ada."
+  - "Branch baru": "Langsung di folder utama, yang sekarang bersih di main."
+```
+
+Ask once per task. When the user starts several tasks together, put them in one dialog, one question per task.
 
 If the user picks a branch while the main folder is on another branch or has uncommitted changes, say what is there and ask how to handle it. Never stash, reset, or discard it yourself: another session may own it.
 
