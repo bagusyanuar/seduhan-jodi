@@ -19,19 +19,20 @@ How to arrange `@seduhan/ui` components. Token values: `svelte-tailwind.md`. Loo
 
 ## 2. Grouping Is Spacing (Gestalt)
 - Related items get the smaller token, unrelated groups the larger one: `gap-tight` < `gap-cozy` < `gap-loose` < `p-surface`. A border (`border-line`) separates groups when space alone is not enough.
-- Use the token, not a raw utility with the same value (`gap-tight`, not `gap-1.5`): a density change must reach every screen.
+- Inside components and groups, use the token, not a raw utility with the same value (`gap-tight`, not `gap-1.5`): a density change must reach every screen. Page grid gutters stay `gap-6` (`backoffice-layout.md` section 3).
 - `Card` owns its padding (`padding`: `surface`, `compact`, `none`) and the line under `header` and above `footer`. Set the prop; do not fight it with `pt-0` or `pb-0`.
 - Options that form one control share one container. Use `RadioGroup` or `Select` before building a segmented toggle.
 - Siblings with the same role use the same component, variant, and size.
 
 ## 3. Target Size (Fitts)
-- Icon-only buttons use `Button size="icon"` (36px) with an `aria-label`. Nothing clickable is smaller than `size-8`.
+- Icon-only buttons use `Button size="icon"` (36px) with an `aria-label`. An icon-only control built by hand is at least `size-8`.
+- `Checkbox`, `Switch`, and `RadioGroup` keep the size the package gives them; give them a visible label, which is part of the click target. This floor does not apply to them.
 - A bare text link gets invisible padding that does not move it: `-m-1.5 p-1.5`.
-- A trigger inside a package component that is too small is fixed in `packages/ui`, never worked around in the app.
+- An icon button inside a package component is the package's decision (`web-foundation.md` section 6, `ui-form-inputs.md`). If it is hard to hit, report it; never work around it in the app.
 
 ## 4. Type and Hierarchy
 - Pick a `Typography` variant by meaning: `title`, `heading`, `subheading`, `body`, `muted`, `label`. No arbitrary sizes, nothing below `text-sm`.
-- Neighboring levels differ by weight or color as well as size; a one-step size change alone is easy to miss.
+- The variants already separate the levels. When two neighboring texts still look alike, pick a variant that also differs in weight or color (`body` and `muted`), not a custom size.
 - A primary button already stands out by its fill. Do not also enlarge it.
 - Before writing a height or padding by hand, check the component's `size` variants and the density tokens.
 
@@ -49,9 +50,9 @@ How to arrange `@seduhan/ui` components. Token values: `svelte-tailwind.md`. Loo
 
 ## Check
 - [ ] At most one `primary` button per section; rare actions in a `DropdownMenu`
-- [ ] Spacing uses density tokens; no raw utility with the same value as a token
+- [ ] Spacing inside components and groups uses density tokens; page grid gutters use `gap-6`
 - [ ] No padding override at a `Card` edge where the `padding` prop does the job
-- [ ] No target smaller than `size-8`; icon-only buttons have an `aria-label`
+- [ ] Icon-only controls built in the app are at least `size-8` and have an `aria-label`; bare links are padded
 - [ ] Text uses `Typography` variants, nothing below `text-sm`
 - [ ] Section gaps hold at every viewport size; groups share an alignment edge
 - [ ] Common controls reuse the package component and the app's existing arrangement

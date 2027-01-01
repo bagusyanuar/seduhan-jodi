@@ -1,6 +1,7 @@
 ---
 name: svelte-runes
-description: Svelte 5 patterns for this repo — runes for reactivity, `$props()` for props, event props instead of `on:`, snippets instead of slots, and the two traps that cost the most time: `$effect` must be created at init (`effect_orphan`) and Svelte libraries must be excluded from Vite pre-bundling. Use when writing or editing any .svelte or .svelte.ts file, a component, a state class, a store, or a hook.
+description: >-
+  Svelte 5 patterns for this repo — runes for reactivity, `$props()` for props, event props instead of `on:`, snippets instead of slots, and the two traps that cost the most time: `$effect` must be created at init (`effect_orphan`) and Svelte libraries must be excluded from Vite pre-bundling. Use when writing or editing any .svelte or .svelte.ts file, a component, a state class, a store, or a hook.
 ---
 
 # Svelte 5 Runes
@@ -132,7 +133,7 @@ Real examples: `session.store.svelte.ts` in `packages/web-core`, `create-data-ta
 
 ## State Classes
 
-Shared state is a class with `$state` fields, exported alongside a singleton so tests can construct it with fakes.
+Shared state is a class with `$state` fields and a factory that takes its dependencies, so tests can construct it with fakes. The one shared instance is created where the app wires its dependencies (`createSessionStore` in `packages/web-core`, called in `apps/warehouse/src/lib/shared/infrastructure/api.ts`).
 
 ```ts
 // Shape of SessionStore in packages/web-core/src/session
@@ -151,7 +152,7 @@ export class SessionStore {
 
 Private fields plus getters, not public mutable state — a consumer that can assign into the store makes every write site a candidate when the value goes wrong.
 
-**Exception: a `use-<name>.svelte.ts` hook instance, not a shared singleton.** A store such as `SessionStore` is an app-wide singleton — anything could write to it from anywhere, so a setter is a real liability. A page-scoped hook (`use-supplier-page.svelte.ts`, see the `feature-architecture` skill) is different: it lives for exactly one component instance, and its only possible write sites are the two or three `bind:` expressions right next to where it's constructed. When the template needs `bind:value={page.search}` or `bind:open={page.isModalOpen}`, expose that one field as a `get`/`set` accessor pair — it's the only way a plain function-returned object satisfies Svelte's two-way binding. Every other field the hook returns (`itemToEdit`, `isDeleting`, …) stays a read-only getter; only fields the template actually binds to get a setter.
+**Exception: a `use-<name>.svelte.ts` hook instance, not a shared singleton.** The app's `SessionStore` instance is shared app-wide — anything could write to it from anywhere, so a setter is a real liability. A page-scoped hook (`use-supplier-page.svelte.ts`, see the `feature-architecture` skill) is different: it lives for exactly one component instance, and its only possible write sites are the two or three `bind:` expressions right next to where it's constructed. When the template needs `bind:value={page.search}` or `bind:open={page.isModalOpen}`, expose that one field as a `get`/`set` accessor pair — it's the only way a plain function-returned object satisfies Svelte's two-way binding. Every other field the hook returns (`itemToEdit`, `isDeleting`, …) stays a read-only getter; only fields the template actually binds to get a setter.
 
 Session-shaped state needs a tri-state (`'unknown' | 'authenticated' | 'anonymous'`), never a boolean. A boolean cannot distinguish "not logged in" from "not checked yet", and guards fire on the wrong one.
 
@@ -180,9 +181,11 @@ Every dependency that ships Svelte components or calls runes **must** be listed 
 
 ```ts
 optimizeDeps: {
-	exclude: ['@tanstack/svelte-table', '@tanstack/svelte-query'];
+	exclude: ['@seduhan/ui', 'bits-ui', '@tanstack/svelte-table' /* ... */]
 }
 ```
+
+The full list is in `apps/warehouse/vite.config.ts`. Include the Svelte dependencies of a listed library too (`@tanstack/svelte-store` for `@tanstack/svelte-table`).
 
 A pre-bundled dependency resolves its own copy of the Svelte runtime. Effects it creates then register against a different `active_effect` than the app's component tree. Where that throws, you get `effect_orphan` from inside the library. Where it does not throw, reactivity silently never propagates — the far worse failure, because it looks like a logic bug in your own code.
 

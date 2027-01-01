@@ -29,6 +29,6 @@ Add `export * from './components/<name>'` to `src/index.ts`.
 - Focus and disabled looks come from `FOCUS_RING`, `INSET_FOCUS_RING`, `FIELD_FOCUS_RING`, and `DISABLED_STATE` in `src/utils/interactive.ts`. Never write a ring by hand.
 - Color roles only (`bg-brand-solid`, `text-ink`), never a palette class (`bg-slate-900`) or a hex value. Text on a fill uses its `-fg` role.
 - Density tokens for padding and gaps (`px-control-x`, `p-compact`, `gap-tight`).
-- Always set `defaultVariants`, and default to the quiet look: `Button` defaults to `secondary`, so `primary` is a choice.
+- Set `defaultVariants` to the quiet look when a default makes sense: `Button` defaults to `secondary`, so `primary` is a choice. When the caller must decide, make the prop required instead (`Typography` `variant`).
 - Spread `...rest`, and place attributes the component must control (`disabled`, `aria-busy`) after it.
 - Behavior (focus trap, listbox, popover) comes from `bits-ui`.
