@@ -94,7 +94,7 @@ Tasks may be executed by a cheaper agent (for example Antigravity) that should m
 ```text
 1. Read `AGENTS.md` and every rule listed above before writing code. Paths like `platform/` are relative to `packages/go-core/`.
 2. Check blockers: `gh api repos/<owner>/<repo>/issues/<this issue>/dependencies/blocked_by --jq '.[] | [.number, .state]'`. Stop if any blocker is open.
-3. From the main folder, create a worktree from up-to-date `main`: `scripts/worktree.sh add <branch> --issue <this issue>` (also moves the issue to "In progress"), then `cd` into the folder it prints and do all work there. Never switch the branch of the main folder (`parallel-worktree` skill).
+3. Ask the user: git worktree, or new branch in the main folder? Wait for the answer, then create `<branch>` from `origin/main` and move issue <this issue> to "In progress", following the `parallel-worktree` skill (sections 1 and 2).
 4. Verify locally: <commands>.
 5. Never run Docker or Docker Compose. Ask the user before committing (`conventional-commit` skill). No AI attribution in commits or PRs.
 6. Scope stop: if a check fails because of something outside this task's Files table (another package, design tokens, shared config, a contract gap), or the fix would change a file the plan does not list, stop and report: the failing command, the shortest decisive error line, the suspected cause and file, and options (for example a follow-up task, or excluding the case with a note). Do not investigate or fix it yourself without the user's go-ahead.
@@ -107,8 +107,8 @@ Tasks may be executed by a cheaper agent (for example Antigravity) that should m
 ```text
 Work GitHub issue #<n> in this repo. Read it with `gh issue view <n>` and follow its
 "Implementation plan" and "How to work on this task". Follow AGENTS.md and the rules it names.
-Check blockers first and stop if any is open. Work in a git worktree created with
-`scripts/worktree.sh add` (parallel-worktree skill); never switch the branch of the main folder. Do not commit before I approve, never push to
+Check blockers first and stop if any is open. Before creating the branch, ask me
+whether to use a git worktree or a new branch in the main folder (parallel-worktree skill). Do not commit before I approve, never push to
 main, never run Docker. If something is not covered by the plan or the contract, ask me
 instead of guessing. If a check fails because of code outside the plan's Files table
 (another package, design tokens, shared config) or the fix needs a file the plan does not

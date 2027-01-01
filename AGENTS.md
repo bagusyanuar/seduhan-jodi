@@ -26,7 +26,7 @@ Details: [`.agents/team-workflow.md`](.agents/team-workflow.md) (read it when st
 
 - Take tasks only from the **Ready** column of the GitHub Project board; status lives in GitHub, never in repo files. Do not re-open decisions recorded in ADRs.
 - An executor follows the issue's `### Implementation plan` and asks instead of deciding what the plan does not cover; a task without a plan is not Ready (`feature-breakdown` skill).
-- Branches `<type>/<app-or-module>/<topic>`, one task per git worktree (`parallel-worktree` skill), never push to `main`, merge commit only (`pull-request` skill), reviewed with `pr-review` by another agent.
+- Branches `<type>/<app-or-module>/<topic>`, one task per branch; before creating it, **always ask the user: git worktree or new branch in the main folder**, even if the issue says worktree (`parallel-worktree` skill). Never push to `main`, merge commit only (`pull-request` skill), reviewed with `pr-review` by another agent.
 - Changes to code owned by someone else go through its owner's review (CODEOWNERS, ADR-0011, ADR-0014). Personal notes go in gitignored files (`CLAUDE.local.md`).
 
 ## Critical Instructions

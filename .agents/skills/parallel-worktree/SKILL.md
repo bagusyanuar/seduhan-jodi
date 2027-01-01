@@ -1,28 +1,43 @@
 ---
 name: parallel-worktree
 description: >-
-  Work on several tasks in parallel with one git worktree per task through scripts/worktree.sh:
-  when to open a worktree, creating it from origin/main with the branch convention, copying
-  gitignored local files, board status, running servers side by side, rebasing, and cleanup
-  after merge. Use when the user wants parallel work, takes more than one issue at once, or a
-  new task starts while the main folder is on another branch or has uncommitted changes.
+  Start a task in a git worktree or on a new branch in the main folder: always ask the user
+  which one first, then create it from origin/main with the branch convention, copy gitignored
+  local files, set board status, run servers side by side, rebase, and clean up after merge.
+  Use whenever a task or issue that changes files starts, before creating its branch, and when
+  the user wants parallel work or takes more than one issue at once.
 ---
 
-# Parallel Work with Worktrees
+# Starting a Task: Worktree or Branch
 
-One task, one branch, one folder. Worktrees share the repository's `.git` (history, branches, objects), so a branch committed in one is visible in all, without cloning again or stashing. Works the same for every agent (Claude Code, Antigravity, Gemini CLI) and for developers by hand.
+One task, one branch. The branch lives in its own worktree or in the main folder; the user decides (section 1). Worktrees share the repository's `.git` (history, branches, objects), so a branch committed in one is visible in all, without cloning again or stashing. Works the same for every agent (Claude Code, Antigravity, Gemini CLI) and for developers by hand.
 
-## 1. When to Open a Worktree
-Open one, instead of switching branches in the current folder, when any of these holds:
-- The user asks for parallel work, or assigns more than one issue to run at the same time.
-- A new task starts while the current folder is on another task's branch (`git branch --show-current` is not `main`) or has uncommitted changes (`git status --porcelain` not empty). Another session may own that folder: never switch its branch, stash, or reset it.
-- A PR must be reviewed or tested while other work is in progress in the current folder.
+## 1. Ask First: Worktree or Branch
+Before creating a branch for any task that changes files, **ask the user** which one to use, then wait for the answer. Always ask, even when the issue, its plan, or an older prompt says to create a worktree: this rule wins over that text. The only exception is when the user already chose in this conversation for this task; follow that choice.
 
-Do not open one for a quick question, a read-only lookup, or when the current folder is clean on `main` and nothing else runs.
+Check the state first, so the question carries a recommendation:
+```bash
+git branch --show-current; git status --porcelain; git worktree list
+```
+
+| State | Recommend |
+|---|---|
+| Main folder clean on `main`, no other worktree | New branch in the main folder |
+| Main folder clean on `main`, another worktree exists | Worktree (other work is probably running) |
+| Main folder on another branch, or has uncommitted changes | Worktree |
+| The user wants parallel work or assigns more than one issue | Worktree per task |
+
+Ask in one short question: name the branch, the two options (recommended one first), and the reason from the table. Use the agent's question tool if it has one.
+
+If the user picks a branch while the main folder is on another branch or has uncommitted changes, say what is there and ask how to handle it. Never stash, reset, or discard it yourself: another session may own it.
+
+No question is needed for a read-only lookup, or to continue a task whose branch already exists: work where that branch is checked out.
 
 Claude Code subagents may instead run with `isolation: "worktree"`; that worktree is temporary and Claude-only, so use this skill for any task that becomes a PR.
 
 ## 2. Create
+
+### Worktree
 ```bash
 scripts/worktree.sh add <type>/<app-or-module>/<topic> --issue <N>
 cd ../seduhan-jodi-worktrees/<type>-<app-or-module>-<topic>
@@ -34,6 +49,15 @@ cd ../seduhan-jodi-worktrees/<type>-<app-or-module>-<topic>
 - `--dry-run` prints the commands without running them.
 
 Then work only inside that folder for the whole task, with every path, build, and test command run from there. Start the agent session in the worktree folder, not the main folder.
+
+### Branch in the main folder
+```bash
+git fetch origin
+git switch --no-track -c <type>/<app-or-module>/<topic> origin/main
+scripts/project-status.sh <N> "In progress"    # when the task has an issue
+```
+- Branch from `origin/main`, not the local `main`, which may be behind.
+- The main folder now belongs to this task until its PR is merged: a second task that starts meanwhile goes in a worktree if the user agrees (section 1).
 
 ## 3. Rules While Working in Parallel
 - **One branch per worktree.** Git refuses to check out a branch that another worktree holds; the script checks this first. Never force it.
@@ -52,6 +76,8 @@ git fetch && git rebase origin/main
 Another worktree's PR may have merged first. Rebase, rebuild, and rerun the tests, then follow the `pull-request` skill.
 
 ## 5. Cleanup After Merge
+For a branch in the main folder, the `pull-request` skill (section 3, step 3) switches back to `main` and deletes the branch. The rest of this section is for worktrees.
+
 Remove the worktree once its PR is merged, not before: review fixes and rebases happen in the same folder. Merging through the `pull-request` skill runs this step (section 3, step 3). A PR closed without merging: remove the worktree too; the branch is kept.
 
 ```bash
