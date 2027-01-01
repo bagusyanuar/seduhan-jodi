@@ -21,6 +21,7 @@
 		formatQuantityTyping,
 		parseQuantityInput,
 		quantityCaretPosition,
+		trackComposedDecimal,
 		type QuantityRejectReason
 	} from './quantity-input';
 	import type { QuantityFieldProps } from './quantity-field.types';
@@ -49,7 +50,6 @@
 		'aria-describedby': ariaDescribedBy,
 		oninput,
 		onbeforeinput,
-		oncompositionstart,
 		oncompositionend,
 		onfocus,
 		onblur,
@@ -71,7 +71,7 @@
 	let rejectMessage = $state('');
 	let lastCaret = 0;
 	let isDispatchingSyntheticInput = false;
-	let compositionInitialData = '';
+	let composition: { raw: string; typed: string } | null = null;
 
 	$effect(() => {
 		const external = value;
@@ -215,10 +215,10 @@
 		}
 	}
 
-	async function processTextInput(target: HTMLInputElement) {
+	async function processTextInput(target: HTMLInputElement, text = target.value) {
 		rejectMessage = '';
 		const caret = target.selectionStart ?? target.value.length;
-		await applyFormatted(target.value, caret);
+		await applyFormatted(text, caret);
 	}
 
 	async function handleInput(event: Event & { currentTarget: EventTarget & HTMLInputElement }) {
@@ -227,15 +227,19 @@
 			return;
 		}
 		oninput?.(event);
-		if (event instanceof InputEvent && event.isComposing) return;
+		if (event instanceof InputEvent && event.isComposing) {
+			trackComposition(event.currentTarget.value);
+			return;
+		}
 		await processTextInput(event.currentTarget);
 	}
 
-	function handleCompositionStart(
-		event: CompositionEvent & { currentTarget: EventTarget & HTMLInputElement }
-	) {
-		oncompositionstart?.(event);
-		compositionInitialData = event.data ?? '';
+	function trackComposition(next: string): string {
+		const previous = composition ?? { raw: displayText, typed: displayText };
+		const typed =
+			clampedMaxFraction > 0 ? trackComposedDecimal(previous.raw, previous.typed, next) : next;
+		composition = { raw: next, typed };
+		return typed;
 	}
 
 	async function handleCompositionEnd(
@@ -243,25 +247,9 @@
 	) {
 		oncompositionend?.(event);
 		const target = event.currentTarget;
-		const composed = event.data ?? '';
-		const initial = compositionInitialData;
-		compositionInitialData = '';
-
-		const normalizedComposed =
-			initial !== '' && composed.startsWith(initial)
-				? initial + composed.slice(initial.length).replace(/\./g, ',')
-				: composed.replace(/\./g, ',');
-
-		if (normalizedComposed !== composed && clampedMaxFraction > 0) {
-			const caret = target.selectionStart ?? target.value.length;
-			const compStart = caret - composed.length;
-			if (compStart >= 0 && target.value.slice(compStart, caret) === composed) {
-				target.value =
-					target.value.slice(0, compStart) + normalizedComposed + target.value.slice(caret);
-				target.setSelectionRange(caret, caret);
-			}
-		}
-		await processTextInput(target);
+		const typed = trackComposition(target.value);
+		composition = null;
+		await processTextInput(target, typed);
 	}
 
 	function handleFocus(event: FocusEvent & { currentTarget: EventTarget & HTMLInputElement }) {
@@ -306,7 +294,6 @@
 		)}
 		onbeforeinput={handleBeforeInput}
 		oninput={handleInput}
-		oncompositionstart={handleCompositionStart}
 		oncompositionend={handleCompositionEnd}
 		onfocus={handleFocus}
 		onblur={handleBlur}

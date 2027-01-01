@@ -170,15 +170,20 @@ describe('QuantityField', () => {
 		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('2.5');
 	});
 
-	it('M5: preserves existing thousand dots when IME recomposes existing text', async () => {
+	it.each([
+		{ name: 'appending a digit', composed: '1.2503', display: '12.503', value: '12503' },
+		{ name: 'appending a decimal', composed: '1.250.5', display: '1.250,5', value: '1250.5' },
+		{ name: 'deleting the last digit', composed: '1.25', display: '125', value: '125' },
+		{ name: 'inserting a digit', composed: '19.250', display: '19.250', value: '19250' },
+		{ name: 'replacing the last digit', composed: '1.259', display: '1.259', value: '1259' }
+	])('M5: keeps thousand dots when an IME recomposes 1.250 by $name', async (testCase) => {
 		const screen = await render(QuantityFieldDemo, { value: '1250' });
 		const input = screen.getByRole('textbox').element() as HTMLInputElement;
 		expect(input.value).toBe('1.250');
 
 		input.focus();
 		input.dispatchEvent(new CompositionEvent('compositionstart', { data: '1.250', bubbles: true }));
-		input.value = '1.2503';
-		input.setSelectionRange(6, 6);
+		input.value = testCase.composed;
 		input.dispatchEvent(
 			new InputEvent('input', {
 				inputType: 'insertCompositionText',
@@ -186,10 +191,12 @@ describe('QuantityField', () => {
 				bubbles: true
 			})
 		);
-		input.dispatchEvent(new CompositionEvent('compositionend', { data: '1.2503', bubbles: true }));
+		input.dispatchEvent(
+			new CompositionEvent('compositionend', { data: testCase.composed, bubbles: true })
+		);
 
-		await expect.poll(() => input.value).toBe('12.503');
-		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe('12503');
+		await expect.poll(() => input.value).toBe(testCase.display);
+		await expect.poll(() => screen.getByTestId('echo').element().textContent).toBe(testCase.value);
 	});
 
 	it.each(quantityCases)('paste fixture: $input', async (fixture) => {

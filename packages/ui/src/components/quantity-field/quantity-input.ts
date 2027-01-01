@@ -226,3 +226,28 @@ export function quantityCaretPosition(
 	const nextCaret = caretAfterDigits(display, digitsBefore);
 	return displayCommaIdx !== -1 ? Math.min(nextCaret, displayCommaIdx) : nextCaret;
 }
+
+/**
+ * Follows one step of an IME composition, where `beforeinput` cannot turn a typed `.` into `,`.
+ * `typed` is `previous` with its decimal dots already turned into `,` (same length). Only dots
+ * inserted between `previous` and `next` become `,`, so existing thousand separators stay.
+ */
+export function trackComposedDecimal(previous: string, typed: string, next: string): string {
+	const shortest = Math.min(previous.length, next.length);
+	let prefix = 0;
+	while (prefix < shortest && previous[prefix] === next[prefix]) prefix++;
+
+	let suffix = 0;
+	while (
+		suffix < shortest - prefix &&
+		previous[previous.length - 1 - suffix] === next[next.length - 1 - suffix]
+	) {
+		suffix++;
+	}
+
+	return (
+		typed.slice(0, prefix) +
+		next.slice(prefix, next.length - suffix).replace(/\./g, ',') +
+		typed.slice(typed.length - suffix)
+	);
+}

@@ -8,7 +8,8 @@ import {
 	formatQuantityTyping,
 	normalizeDecimalString,
 	parseQuantityInput,
-	quantityCaretPosition
+	quantityCaretPosition,
+	trackComposedDecimal
 } from './quantity-input';
 
 describe('quantity-input', () => {
@@ -51,5 +52,26 @@ describe('quantity-input', () => {
 		expect(quantityCaretPosition('03,5', 2, '3,5', false)).toBe(1);
 		expect(quantityCaretPosition('2,a', 3, '2,', false)).toBe(2);
 		expect(quantityCaretPosition('-2,', 3, '-2,', false)).toBe(3);
+	});
+
+	it.each([
+		{ name: 'decimal in an empty field', steps: ['', '2', '2.', '2.5'], typed: '2,5' },
+		{ name: 'decimal in one step', steps: ['', '2.5'], typed: '2,5' },
+		{ name: 'digit appended', steps: ['1.250', '1.2503'], typed: '1.2503' },
+		{ name: 'decimal appended', steps: ['1.250', '1.250.', '1.250.5'], typed: '1.250,5' },
+		{ name: 'last digit deleted', steps: ['1.250', '1.25'], typed: '1.25' },
+		{ name: 'digit inserted', steps: ['1.250', '19.250'], typed: '19.250' },
+		{ name: 'last digit replaced', steps: ['1.250', '1.25', '1.259'], typed: '1.259' },
+		{ name: 'selection replaced', steps: ['1.250', '1', '1.', '1.5'], typed: '1,5' },
+		{ name: 'decimal deleted again', steps: ['2', '2.', '2', '25'], typed: '25' }
+	])('tracks composed decimals: $name', ({ steps, typed }) => {
+		const [first = '', ...rest] = steps;
+		let previous = first;
+		let result = first;
+		for (const next of rest) {
+			result = trackComposedDecimal(previous, result, next);
+			previous = next;
+		}
+		expect(result).toBe(typed);
 	});
 });
