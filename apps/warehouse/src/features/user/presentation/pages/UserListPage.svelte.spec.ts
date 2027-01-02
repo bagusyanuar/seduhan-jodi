@@ -1,8 +1,21 @@
 import { err, ok, ServerError } from '@seduhan/web-core';
+import { createFakeListUrl } from '@seduhan/web-core/testing';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { UserUseCases } from '../../application/user.use-cases';
+import type { UserListFilters, UserListParams } from '../../domain/user.repository';
 import UserListPageDemo from './UserListPage.demo.svelte';
+
+const SAMPLE_USER = {
+	id: '0195a1b2-0000-7000-8000-000000000010',
+	name: 'Adi Nugroho',
+	username: 'adi.nugroho',
+	email: 'adi.nugroho@yuli.example',
+	status: 'active' as const,
+	mustChangePassword: false,
+	lastLoginAt: null,
+	roles: []
+};
 
 describe('UserListPage', () => {
 	it('renders EmptyState with "Coba lagi" when loading users fails', async () => {
@@ -19,7 +32,10 @@ describe('UserListPage', () => {
 				)
 		};
 
-		const screen = await render(UserListPageDemo, { useCases: failingUseCases });
+		const screen = await render(UserListPageDemo, {
+			useCases: failingUseCases,
+			listUrl: createFakeListUrl('http://localhost/settings/users')
+		});
 
 		await expect.element(screen.getByText('Gagal memuat daftar user')).toBeVisible();
 		await expect.element(screen.getByText('Gagal mengambil data user dari server.')).toBeVisible();
@@ -44,25 +60,17 @@ describe('UserListPage', () => {
 				}
 				return Promise.resolve(
 					ok({
-						items: [
-							{
-								id: '0195a1b2-0000-7000-8000-000000000010',
-								name: 'Adi Nugroho',
-								username: 'adi.nugroho',
-								email: 'adi.nugroho@yuli.example',
-								status: 'active',
-								mustChangePassword: false,
-								lastLoginAt: null,
-								roles: []
-							}
-						],
+						items: [SAMPLE_USER],
 						meta: { page: 1, perPage: 10, totalData: 20, totalPages: 2 }
 					})
 				);
 			}
 		};
 
-		const screen = await render(UserListPageDemo, { useCases: page2FailingUseCases });
+		const screen = await render(UserListPageDemo, {
+			useCases: page2FailingUseCases,
+			listUrl: createFakeListUrl('http://localhost/settings/users')
+		});
 
 		await expect.element(screen.getByText('Adi Nugroho')).toBeVisible();
 		await screen.getByRole('button', { name: 'Halaman berikutnya' }).click();
@@ -71,5 +79,102 @@ describe('UserListPage', () => {
 		await expect.element(screen.getByText('Gagal memuat halaman 2.')).toBeVisible();
 		await expect.element(screen.getByRole('button', { name: 'Coba lagi' })).toBeVisible();
 		expect(requestedPages).toEqual([1, 2]);
+	});
+
+	it('opens with query parameters restored from the URL', async () => {
+		const calls: Array<{ params: UserListParams; filters?: UserListFilters }> = [];
+		const recordingUseCases: UserUseCases = {
+			listUsers: (params, filters) => {
+				calls.push({ params, filters });
+				return Promise.resolve(
+					ok({
+						items: [SAMPLE_USER],
+						meta: { page: params.page, perPage: params.perPage, totalData: 20, totalPages: 2 }
+					})
+				);
+			}
+		};
+
+		const listUrl = createFakeListUrl(
+			'http://localhost/settings/users?search=adi&status=active&sort=username&order=desc&page=2'
+		);
+		const screen = await render(UserListPageDemo, { useCases: recordingUseCases, listUrl });
+
+		await expect.element(screen.getByText('Adi Nugroho')).toBeVisible();
+		await expect
+			.element(screen.getByPlaceholder('Cari nama, username, atau email...'))
+			.toHaveValue('adi');
+		expect(calls[0]).toEqual({
+			params: {
+				page: 2,
+				perPage: 10,
+				search: 'adi',
+				sortBy: 'username',
+				sortOrder: 'desc'
+			},
+			filters: {
+				status: 'active'
+			}
+		});
+	});
+
+	it('clamps an out-of-range page (page=99) to the last page', async () => {
+		const requestedPages: number[] = [];
+		const clampedUseCases: UserUseCases = {
+			listUsers: (params) => {
+				requestedPages.push(params.page);
+				return Promise.resolve(
+					ok({
+						items:
+							params.page === 2
+								? [
+										{
+											...SAMPLE_USER,
+											id: '0195a1b2-0000-7000-8000-000000000020',
+											name: 'Budi Santoso'
+										}
+									]
+								: [],
+						meta: { page: params.page, perPage: 10, totalData: 20, totalPages: 2 }
+					})
+				);
+			}
+		};
+
+		const listUrl = createFakeListUrl('http://localhost/settings/users?page=99');
+		const screen = await render(UserListPageDemo, { useCases: clampedUseCases, listUrl });
+
+		await expect.element(screen.getByText('Budi Santoso')).toBeVisible();
+		expect(listUrl.read().searchParams.get('page')).toBe('2');
+		expect(requestedPages).toEqual([99, 2]);
+	});
+
+	it('keeps trailing space when typing a two-word search across debounce', async () => {
+		const searches: Array<string | undefined> = [];
+		const recordingUseCases: UserUseCases = {
+			listUsers: (params) => {
+				searches.push(params.search);
+				return Promise.resolve(
+					ok({
+						items: [SAMPLE_USER],
+						meta: { page: params.page, perPage: params.perPage, totalData: 1, totalPages: 1 }
+					})
+				);
+			}
+		};
+
+		const listUrl = createFakeListUrl('http://localhost/settings/users');
+		const screen = await render(UserListPageDemo, { useCases: recordingUseCases, listUrl });
+
+		await expect.element(screen.getByText('Adi Nugroho')).toBeVisible();
+		const input = screen.getByPlaceholder('Cari nama, username, atau email...');
+
+		await input.fill('Adi ');
+		await expect.poll(() => searches.at(-1)).toBe('Adi');
+		await expect.element(input).toHaveValue('Adi ');
+
+		await input.fill('Adi Nugroho');
+		await expect.poll(() => searches.at(-1)).toBe('Adi Nugroho');
+		await expect.element(input).toHaveValue('Adi Nugroho');
 	});
 });

@@ -1,39 +1,47 @@
-import { createDataTable, type PaginationState, type SortingState } from '@seduhan/ui';
+import { createDataTable } from '@seduhan/ui';
+import { createListState, listViewState, type ListUrlAdapter } from '@seduhan/web-core';
 import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
+import { createSvelteKitListUrl } from '$lib/shared/infrastructure/list-url.svelte';
 import type { User, UserStatus } from '../../domain/user.entity';
 import type { UserListFilters, UserListParams, UserSortField } from '../../domain/user.repository';
 import { userUseCases, type UserUseCases } from '../../application/user.use-cases';
 import { userColumns } from '../components/user-table/user-table.columns';
 import { userKeys } from './user.query-keys';
 
-const VALID_SORT_FIELDS = new Set<UserSortField>([
-	'name',
-	'username',
-	'created_at',
-	'last_login_at'
-]);
+const SORT_FIELDS: readonly UserSortField[] = ['name', 'username', 'created_at', 'last_login_at'];
 
-function toSortField(id: string | undefined): UserSortField {
-	if (id && VALID_SORT_FIELDS.has(id as UserSortField)) {
-		return id as UserSortField;
-	}
-	return 'name';
+function isUserStatus(value: string): value is UserStatus {
+	return value === 'active' || value === 'inactive';
 }
 
-export function useUserPage(getUseCases: () => UserUseCases = () => userUseCases) {
-	let searchInput = $state('');
-	let debouncedSearch = $state('');
-	let statusFilter = $state<UserStatus | ''>('');
-	let sorting = $state<SortingState>([{ id: 'name', desc: false }]);
-	let pagination = $state<PaginationState>({ pageIndex: 0, pageSize: 10 });
+export function useUserPage(
+	getUseCases: () => UserUseCases = () => userUseCases,
+	getListUrl: () => ListUrlAdapter | undefined = () => undefined
+) {
+	const fallbackListUrl = createSvelteKitListUrl();
+	const listUrl: ListUrlAdapter = {
+		read: () => (getListUrl() ?? fallbackListUrl).read(),
+		replace: (url) => (getListUrl() ?? fallbackListUrl).replace(url)
+	};
+
+	const list = createListState<UserSortField, 'status'>({
+		url: listUrl,
+		sortFields: SORT_FIELDS,
+		defaultSort: { id: 'name', desc: false },
+		filters: {
+			status: isUserStatus
+		}
+	});
 
 	const listParams = $derived<UserListParams>({
-		page: pagination.pageIndex + 1,
-		perPage: pagination.pageSize,
-		search: debouncedSearch || undefined,
-		sortBy: toSortField(sorting[0]?.id),
-		sortOrder: sorting[0]?.desc ? 'desc' : 'asc'
+		page: list.pagination.pageIndex + 1,
+		perPage: list.pagination.pageSize,
+		search: list.search || undefined,
+		sortBy: list.sorting[0]?.id ?? 'name',
+		sortOrder: list.sorting[0]?.desc ? 'desc' : 'asc'
 	});
+
+	const statusFilter = $derived(list.filter('status') as UserStatus | '');
 
 	const filters = $derived<UserListFilters>({
 		status: statusFilter === '' ? undefined : statusFilter
@@ -61,71 +69,48 @@ export function useUserPage(getUseCases: () => UserUseCases = () => userUseCases
 		manualPagination: true,
 		state: {
 			get sorting() {
-				return sorting;
+				return list.sorting;
 			},
 			get pagination() {
-				return pagination;
+				return list.pagination;
 			}
 		},
-		onSortingChange: (updater) => {
-			sorting = typeof updater === 'function' ? updater(sorting) : updater;
-			pagination = { ...pagination, pageIndex: 0 };
-		},
-		onPaginationChange: (updater) => {
-			pagination = typeof updater === 'function' ? updater(pagination) : updater;
-		}
+		onSortingChange: list.setSorting,
+		onPaginationChange: list.setPagination
 	});
 
-	const isEmpty = $derived(
-		!query.isError &&
-			!query.isPending &&
-			!query.isPlaceholderData &&
-			(query.data?.items.length ?? 0) === 0
+	const viewState = $derived(
+		listViewState({
+			isError: query.isError,
+			isPending: query.isPending,
+			isPlaceholderData: query.isPlaceholderData,
+			itemCount: query.data?.items.length ?? 0
+		})
 	);
-	const isInitialOrEmptyPlaceholder = $derived(
-		query.isPending || (query.isPlaceholderData && (query.data?.items.length ?? 0) === 0)
-	);
-	const hasActiveFilters = $derived(debouncedSearch !== '' || statusFilter !== '');
-
-	function setDebouncedSearch(value: string): void {
-		const trimmed = value.trim();
-		if (trimmed === debouncedSearch) return;
-		debouncedSearch = trimmed;
-		pagination = { ...pagination, pageIndex: 0 };
-	}
-
-	function resetFilters(): void {
-		searchInput = '';
-		debouncedSearch = '';
-		statusFilter = '';
-		pagination = { ...pagination, pageIndex: 0 };
-	}
 
 	return {
 		get searchInput() {
-			return searchInput;
+			return list.searchInput;
 		},
 		set searchInput(value: string) {
-			searchInput = value;
+			list.searchInput = value;
 		},
 		get statusFilter() {
 			return statusFilter;
 		},
 		set statusFilter(value: UserStatus | '') {
-			if (value === statusFilter) return;
-			statusFilter = value;
-			pagination = { ...pagination, pageIndex: 0 };
+			list.setFilter('status', value);
 		},
-		setDebouncedSearch,
-		resetFilters,
+		setDebouncedSearch: list.setSearch,
+		resetFilters: list.reset,
 		get isEmpty() {
-			return isEmpty;
+			return viewState.isEmpty;
 		},
 		get isInitialOrEmptyPlaceholder() {
-			return isInitialOrEmptyPlaceholder;
+			return viewState.isLoading;
 		},
 		get hasActiveFilters() {
-			return hasActiveFilters;
+			return list.hasActiveFilters;
 		},
 		query,
 		table

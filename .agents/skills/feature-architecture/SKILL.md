@@ -139,7 +139,7 @@ export const menuItemKeys = {
 };
 ```
 
-`createQuery` calls the use-case and throws on `Result.error`. A page's list state (query, table, dialogs) lives in `use-<feature>-page.svelte.ts`; the page component only composes. Values the template binds to are exposed as `get`/`set` pairs.
+`createQuery` calls the use-case and throws on `Result.error`. A page's list state (query, table, dialogs) lives in `use-<feature>-page.svelte.ts`; the page component only composes. List pages use `createListState` and `listViewState` from `@seduhan/web-core` (with `createSvelteKitListUrl` from `$lib/shared/infrastructure/list-url.svelte`) so search, filters, sort, and page live in the URL and page size in `localStorage`. Values the template binds to are exposed as `get`/`set` pairs.
 
 Every write goes through `createMutation`, one hook per feature. Each `mutationFn` calls the use-case and throws `Result.error` (an `AppError`), exactly like queries, and cache invalidation lives in the mutation's `onSuccess` so forms and buttons share it:
 

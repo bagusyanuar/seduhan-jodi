@@ -61,6 +61,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.26 | 2027-01-01 | Developer warehouse | `Combobox` mendapat `serverSearch`, `hasMore`, `isLoadingMore`, `onLoadMore`, `errorMessage`, `onRetry`, `onOpenChange`, serta `labels.loadingMore` dan `labels.retry` (bagian 6.3); `apps/warehouse` menambah `createLookup` untuk endpoint `/lookup` berpaginasi |
 | 0.27 | 2027-01-01 | Developer warehouse | `DataTableView` di `@seduhan/ui` membungkus empat state daftar (error, loading, empty, table + footer page size & pagination) untuk dipakai halaman daftar seperti `UserListPage` (bagian 6.4, #182) |
 | 0.28 | 2027-01-01 | Developer warehouse | `Toast` mendapat `toast.warning`, opsi `description`, `action`, `persistent`, serta prop `position` (default `bottom-right`, `apps/warehouse` memakai `top-center`) dan `max` pada `Toaster` (bagian 6.3) |
+| 0.29 | 2027-01-02 | Developer warehouse | `createListState` dan `listViewState` di `@seduhan/web-core` menyimpan search, filter, sort, dan halaman di URL serta `pageSize` di `localStorage` (`seduhan.list.page-size`), dengan adapter SvelteKit di `apps/warehouse` dan `UserListPage` memakainya (bagian 7.8, #183) |
 
 ---
 
@@ -706,6 +707,19 @@ export interface PaginationMeta { page: number; perPage: number; totalData: numb
 export interface PaginatedResult<T> { items: T[]; meta: PaginationMeta; }
 export function toListQuery(params: ListParams, filters?: Record<string, string | undefined>): Record<string, string | number>; // key filter sudah snake_case dari pemanggil, kosong dibuang
 export function mapPaginationMeta(dto: PaginationMetaDto): PaginationMeta;
+
+export interface ListUrlAdapter { read(): URL; replace(url: URL): void; } // read() harus reaktif
+export type Updater<T> = T | ((old: T) => T);
+export interface ListStateOptions<TSort extends string, TFilter extends string> {
+	url: ListUrlAdapter;
+	sortFields: readonly TSort[];
+	defaultSort: { id: TSort; desc: boolean };
+	filters: Record<TFilter, (value: string) => boolean>;
+	pageSizes?: readonly number[]; // default [10, 20, 50, 100]
+	storage?: Pick<Storage, 'getItem' | 'setItem'>;
+}
+export function createListState<TSort extends string, TFilter extends string>(options: ListStateOptions<TSort, TFilter>): ListState<TSort, TFilter>; // URL: search, sort, order, page, filter keys; nilai default tidak ditulis; pageSize di localStorage ('seduhan.list.page-size')
+export function listViewState(query: { isError: boolean; isPending: boolean; isPlaceholderData: boolean; itemCount: number }): { isLoading: boolean; isEmpty: boolean };
 
 export function formatIdr(amount: number): string;     // rupiah utuh (pkg/money), Intl id-ID IDR tanpa desimal; melempar bila bukan safe integer
 export function formatQuantity(value: string, maxFractionDigits?: number): string; // decimal string, tanpa parseFloat; default 4 digit, nol di belakang dibuang
