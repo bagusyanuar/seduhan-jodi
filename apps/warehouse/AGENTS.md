@@ -2,7 +2,7 @@
 
 SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod) for the **Yuli system** (B2B distributor): warehouse stock, purchasing from suppliers, Distribution (customers, sales orders, shipments, invoices, receivables), and Finance. It talks only to the Yuli deployment of the Go API, which has its own database (ADR-0010). Built first. Root instructions: [`../../AGENTS.md`](../../AGENTS.md). Decisions: [ADR-0006](../../docs/architecture/adr/0006-backoffice-svelte-spa.md), [ADR-0010](../../docs/architecture/adr/0010-separate-systems-per-management.md).
 
-> **Skeleton only.** The app shell (`@seduhan/ui` `AppShell`, `Sidebar`, `Header`), the `(app)` route group guarded by `web-core`, and a temporary mock login (`/login`, epic #78 builds the real one) exist. The first feature (user list, #91) and every other screen do not. Check that files exist before referencing them.
+> **Early stage.** The app shell, the guarded `(app)/` route group, login, forced password change, the account page (`features/auth`), and the user list (`features/user`, the reference feature) exist. Most other screens do not: check `src/features/` and `src/routes/` before referencing anything.
 
 ## Essentials
 - **SPA only** (`adapter-static`, `ssr = false`). Never create `+page.server.ts`, `hooks.server.ts`, or form actions. `+page.ts`/`+layout.ts` only guard and redirect.
@@ -23,7 +23,7 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 - `src/routes/`: `+layout.ts` (`ssr = false`), `login/`, and the guarded `(app)/` group (shell, dashboard, `settings/` hub). Routes only guard and compose; screens live in `src/features/<feature>/presentation/pages/`.
 - `src/lib/shared/infrastructure/`: `api.ts` (wires `createAppSession` from `@seduhan/web-kit`), `list-url.svelte.ts` (wraps `createListUrl` from `@seduhan/web-kit`), `nav.ts` (menu, settings hub cards, page titles), `query-client.ts` (instance of `createQueryClient` from `@seduhan/web-kit`), `di/mock-config.ts` (`MOCK_FLAGS`).
 - Shared form/lookup glue (`applyServerErrors`, `createLookup`) lives in `@seduhan/web-kit`; `ForbiddenState` and `RouteError` live in `@seduhan/ui`.
-- `src/features/auth/`: auth and credential repositories (real and mock), login page (`/login`), and forced password change page (`/account/password`). `MOCK_FLAGS` (`auth`, `company`, `user`) uses `VITE_MOCK === 'true'`; set `VITE_MOCK=true` in `apps/warehouse/.env.local` to work without a running API.
+- `src/features/auth/`: auth and credential repositories (real and mock), login page (`/login`), and forced password change page (`/account/password`). `MOCK_FLAGS` (`auth`, `company`, `user`, `role`) uses `VITE_MOCK === 'true'`; set `VITE_MOCK=true` in `apps/warehouse/.env.local` to work without a running API.
   Mock accounts: `admin` (`Rahasia#2027`, owner, all 8 `org.*` permissions), `kantor` (`Rahasia#2027`, all except `org.company_tax.manage`), `staf` (`Rahasia#2027`, no permissions), `baru` (`Sementara#2027`, `mustChangePassword: true`), `terkunci` (any password, `ACCOUNT_LOCKED`).
 - Configuration is in `vite.config.ts`: SvelteKit 3 rejects a `svelte.config.js`. `$lib` and `$features` are `alias` entries there (deprecated in SvelteKit 3, kept because the contract and rules use them).
 

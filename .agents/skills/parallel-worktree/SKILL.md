@@ -6,6 +6,7 @@ description: >-
   local files, set board status, run servers side by side, rebase, and clean up after merge.
   Use whenever a task or issue that changes files starts, before creating its branch, and when
   the user wants parallel work or takes more than one issue at once.
+  An agent executing a task issue follows `execute-task` instead.
 ---
 
 # Starting a Task: Worktree or Branch

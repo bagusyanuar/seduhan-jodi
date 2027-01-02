@@ -48,15 +48,23 @@ All Delivery layer HTTP handlers **MUST** use `pkg/response`. Never call `c.JSON
 ## 3. List Endpoint Pattern
 
 ```go
-func (h *OrderHandler) List(c fiber.Ctx) error {
-    params := response.ParsePagination(c)
+func (h *UserHandler) List(c fiber.Ctx) error {
+    sub, ok := middleware.SubjectFrom(c)
+    if !ok {
+        return response.Fail(c, fiber.StatusUnauthorized, "UNAUTHENTICATED", "Sesi login tidak ditemukan")
+    }
 
-    orders, total, err := h.usecase.ListOrders(c.Context(), params)
+    params := response.ParsePagination(c)
+    items, total, err := h.list.List(c.Context(), sub.CompanyID,
+        domain.UserFilter{Search: strings.TrimSpace(c.Query("search"))},
+        domain.ListParams{Page: params.Page, PerPage: params.PerPage, SortBy: params.SortBy, SortOrder: params.SortOrder},
+    )
     if err != nil {
         return err // platform error handler answers 500 INTERNAL_SERVER_ERROR and logs it
     }
+    // map items to response DTOs (out)
 
     meta := response.NewMeta(params.Page, params.PerPage, total)
-    return response.SuccessWithMeta(c, fiber.StatusOK, "", orders, meta)
+    return response.SuccessWithMeta(c, fiber.StatusOK, "", out, meta)
 }
 ```

@@ -34,6 +34,7 @@ Roles are assigned **per outlet** unless marked company-wide (the Yuli system ha
 | `SALES_ADMIN` | Company (Yuli) | Customers, price lists, sales orders, invoices |
 
 ## 2. Permissions
+- Every authenticated route uses `guard.Auth()`. Read identity and scope from `middleware.SubjectFrom(c)` or `pkg/contextutil`, never from the request.
 - Endpoints check **permission codes** `<module>.<resource>.<action>` (`catalog.menu_item.update`, `sales.order.void`, `procurement.purchase_order.approve`), never role names. No role skips the check; the Owner role simply holds every permission, including new ones.
 - Roles and permissions belong to one system (ADR-0010). Built-in roles per system and admin-defined roles: Office PRD, feature `ROL`.
 - New permission codes are seeded in the module's migration and removed in its `.down.sql`.
@@ -43,7 +44,7 @@ Operational screens need dropdown data without admin access.
 - Path: `GET /api/v1/<resources>/lookup`, authenticated, no admin permission.
 - **Payload allowlist:** `id`, display label (`name`), and required operational fields (`code`, `sku`, `uom`). **Forbidden:** password/PIN hashes, contact PII, cost prices, HPP, margins, audit metadata.
 - Active records only by default; exclude `DEVELOPER` users.
-- Scoped to the caller's outlet (`multi-outlet.md`). Paginated with `search`.
+- Scoped to the caller's company, plus the outlet or location for outlet-level and stock data (`multi-outlet.md`; the warehouse system has no outlets). Paginated with `search`.
 
 ## 4. Fiber Route Order
 Register static routes **before** parameterized ones, or `/:id` captures `lookup`:

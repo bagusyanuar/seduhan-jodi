@@ -45,7 +45,7 @@ One package per feature, as in `modules/org/usecase/role`.
 - `<entity>_repository.go`: unexported `<entity>Repository` implementing the interface.
   - Get the connection with `trx.GetDB(ctx, r.db)` (`org` wraps it as `dbWithContext`) so the query joins the caller's transaction; never use `r.db` directly. Scope filter on every query.
   - Translate `gorm.ErrRecordNotFound` to the domain sentinel.
-  - `List`: `Count` then paginated query with explicit columns.
+  - `List`: `Count` then paginated query (column selection: `go-query-optimization.md` section 3).
 
 ## 4. Delivery (`modules/<module>/delivery/`)
 - `<entity>_dto.go`: hand-written request DTOs with `validate:` tags and response DTOs matching `api-spec/` (checked manually against the spec during PR review, ADR-0015).

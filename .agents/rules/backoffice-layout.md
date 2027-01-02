@@ -24,19 +24,7 @@ Navigation and master data placement differ per app. Apply only the subsection o
 
 ### 2.1 `apps/cafe`
 
-| Group | Section | Examples |
-|---|---|---|
-| Operasional | Dashboard | KPI per outlet |
-| | Penjualan | Transaksi, shift kasir, void/refund log |
-| | Inventory | Stok, kartu stok, transfer, stock opname |
-| | Pembelian | Supplier, PO, penerimaan barang |
-| Keuangan | Keuangan | Jurnal, hutang/piutang, rekonsiliasi pembayaran, pajak |
-| SDM | HR | Karyawan, absensi, jadwal shift, cuti, payroll |
-| | Laporan | Penjualan, stok & HPP, keuangan, HR |
-| Sistem | Pengaturan (hub) | Master menu & resep, outlet & perangkat, user & role, konfigurasi |
-
-- Master data and configuration live under `/settings/*`, reached through the settings hub page, not top-level sidebar items. Every `/settings/*` page has a breadcrumb back to the hub.
-- Menu items and hub cards are filtered by permission for the active outlet.
+Navigation and master data placement: `backoffice-nav-cafe.md`.
 
 ### 2.2 `apps/warehouse`
 

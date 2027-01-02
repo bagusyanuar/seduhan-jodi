@@ -4,6 +4,7 @@ description: >-
   Open and merge pull requests in this monorepo with the gh CLI: branch naming, PR title and
   body template, pre-merge checks, merge commit with branch deletion, and post-merge sync with worktree cleanup.
   Use when the user asks to open a PR, push work for review, or merge a named PR.
+  An agent executing a task issue follows `execute-task` instead.
 ---
 
 # Pull Request Workflow

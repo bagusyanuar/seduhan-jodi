@@ -90,34 +90,20 @@ Tasks may be executed by a cheaper agent (for example Antigravity) that should m
 7. **Pitfalls**: traps specific to the task, and what to stop and ask about. Name the likely out-of-scope failures for this task (for example a Storybook a11y contrast failure caused by design tokens, a bug in a package the task only consumes), so the executor recognizes them and stops (scope stop rule below).
 8. **PR**: branch name and Conventional Commit title.
 
-**How to work on this task**: every task's technical notes end with these steps, filled in per task (the branch name comes from the plan's **PR** item):
+**How to work on this task**: every task's technical notes end with this line. The steps live in the `execute-task` skill; do not copy them into issues.
 ```text
-1. Read `AGENTS.md` and every rule listed above before writing code. Paths like `platform/` are relative to `packages/go-core/`.
-2. Check blockers: `gh api repos/<owner>/<repo>/issues/<this issue>/dependencies/blocked_by --jq '.[] | [.number, .state]'`. Stop if any blocker is open.
-3. Ask the user with selectable options (question tool, not plain text): git worktree, or new branch in the main folder? Wait for the answer, then create `<branch>` from `origin/main` and move issue <this issue> to "In progress", following the `parallel-worktree` skill (sections 1 and 2).
-4. Verify locally: <commands>.
-5. Never run Docker or Docker Compose. Ask the user before committing (`conventional-commit` skill). No AI attribution in commits or PRs.
-6. Scope stop: if a check fails because of something outside this task's Files table (another package, design tokens, shared config, a contract gap), or the fix would change a file the plan does not list, stop and report: the failing command, the shortest decisive error line, the suspected cause and file, and options (for example a follow-up task, or excluding the case with a note). Do not investigate or fix it yourself without the user's go-ahead.
-7. Open the PR with the `pull-request` skill, body `Closes #<this issue>`, then `scripts/project-status.sh <this issue> "In review"`. <reviewer note>
+Follow the `execute-task` skill (`.agents/skills/execute-task/SKILL.md`). <reviewer note>
 ```
 
 **Publishing**: plans go in with `--apply`, or later with `--update-plans` (`publish-issues` skill, section 5). A task reaches **Ready** only with no open blockers and a plan; `scripts/project-status.sh --promote-ready` and `scripts/project-status.sh <n> Ready` enforce it (`--force` only when the user says so).
 
 **Handoff prompt** for the executing agent, one issue per new conversation:
 ```text
-Work GitHub issue #<n> in this repo. Read it with `gh issue view <n>` and follow its
-"Implementation plan" and "How to work on this task". Follow AGENTS.md and the rules it names.
-Check blockers first and stop if any is open. Before creating the branch, ask me
-with selectable options (your question tool, not plain text) whether to use a git worktree or a new
-branch in the main folder (parallel-worktree skill). Do not commit before I approve, never push to
-main, never run Docker. If something is not covered by the plan or the contract, ask me
-instead of guessing. If a check fails because of code outside the plan's Files table
-(another package, design tokens, shared config) or the fix needs a file the plan does not
-list, stop and report the failing command, the decisive error line, the suspected cause,
-and options; do not investigate or fix it without my go-ahead.
+Work GitHub issue #<n> in this repo, following the execute-task skill
+(.agents/skills/execute-task/SKILL.md). Ask me instead of guessing.
 ```
 
-**Scope stop rule.** An executor that debugs outside its task burns the most time and tokens and lands unreviewed design decisions in the wrong PR. The planner lists out-of-scope traps in **Pitfalls**; the executor stops at the first failure outside the Files table and reports (How to work on this task, step 6). The planner or user then decides: a follow-up task (like #113 for tone text roles during #85), a fix in the same PR with an updated plan, or excluding the case with a note.
+**Scope stop rule.** An executor that debugs outside its task burns the most time and tokens and lands unreviewed design decisions in the wrong PR. The planner lists out-of-scope traps in **Pitfalls**; the executor stops at the first failure outside the Files table and reports (`execute-task` skill, section 4). The planner or user then decides: a follow-up task (like #113 for tone text roles during #85), a fix in the same PR with an updated plan, or excluding the case with a note.
 
 ## 8. Publish to GitHub (outward-facing: confirm first)
 Use the `publish-issues` skill: write the approved plan to `.plans/<feature-id>.json`, run `scripts/publish-issues.sh` as a dry run, show the result, and run `--apply` (and `--create-labels` if needed) only after the user approves. The script creates the epic and tasks in wave order, attaches sub-issues, records native `blocked by` dependencies, and is safe to re-run.

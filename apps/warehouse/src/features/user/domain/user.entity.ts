@@ -16,3 +16,8 @@ export interface User {
 	lastLoginAt: Date | null;
 	roles: UserRoleRef[];
 }
+
+export interface CreatedUser {
+	user: User;
+	temporaryPassword: string;
+}

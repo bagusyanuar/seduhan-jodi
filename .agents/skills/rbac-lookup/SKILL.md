@@ -1,7 +1,7 @@
 ---
 name: rbac-lookup
 description: >-
-  Implement permission-guarded endpoints and minimal, outlet-scoped /lookup endpoints for UI
+  Implement permission-guarded endpoints and minimal, scope-filtered /lookup endpoints for UI
   dropdowns, including permission seeding. Use when adding authorization checks, permission codes,
   or combobox/reference endpoints.
 ---
@@ -27,7 +27,7 @@ roles, total, err := s.deps.Roles.List(ctx, companyID, domain.RoleFilter{
 
 The scope ID is always an explicit argument. When the table is wide or holds sensitive columns, add a repository method that selects the allowlisted columns only, with the same scope, active filter, `Count`, and pagination.
 
-Users lookup additionally excludes `DEVELOPER` and filters to staff assigned to the caller's outlet.
+Users lookup additionally excludes `DEVELOPER`; in the cafe system it also filters to staff assigned to the caller's outlet.
 
 ### Delivery
 The handler maps to a `<Entity>LookupItemResponse` DTO with allowlisted fields only, and answers with `response.SuccessWithMeta`.
