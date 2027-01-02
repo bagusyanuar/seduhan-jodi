@@ -2,7 +2,7 @@
 
 ERP for an F&B owner with **two separate systems** in one monorepo ([ADR-0010](docs/architecture/adr/0010-separate-systems-per-management.md)): the **warehouse system** for Yuli, a B2B distributor (Office, Inventory, Distribution, Finance; built first), and the **cafe system** for Seduhan Jodi, a multi-outlet cafe chain (Office, POS, Inventory, Finance, HRIS). This file is the single source of instructions for every AI coding agent (Claude Code, Gemini CLI, Antigravity; [ADR-0005](docs/architecture/adr/0005-cross-tool-ai-agent-config.md)).
 
-> **Current status:** phase 0 foundation (ADR-0011) is in place, plus the `org` module (`packages/go-core/modules/org`: auth, sessions, users, roles, company and locations) registered in `apps/warehouse-api`. Web: `packages/design-tokens`, `packages/ui` (theme, components incl. the app shell, Storybook), `packages/web-core` (envelope DTOs, contract check, HTTP client, session store, guards, permissions, formatting) and `apps/warehouse` (app shell, guarded routes, mock login, and the read-only `features/user` reference feature). Not yet: other Go modules, `apps/cafe-api`, other web feature screens (`apps/cafe` holds only an `AGENTS.md` note), Flutter apps. Do not assume code exists; check before referencing it.
+> **Current status:** phase 0 foundation (ADR-0011) is in place, plus the `org` module (`packages/go-core/modules/org`: auth, sessions, users, roles, company and locations) registered in `apps/warehouse-api`. Web: `packages/design-tokens`, `packages/ui` (theme, components incl. the app shell, Storybook), `packages/web-core` (envelope DTOs, contract check, HTTP client, session store, guards, permissions, formatting), `packages/web-kit` (SvelteKit, TanStack Query, and superforms glue) and `apps/warehouse` (app shell, guarded routes, mock login, and the read-only `features/user` reference feature). Not yet: other Go modules, `apps/cafe-api`, other web feature screens (`apps/cafe` holds only an `AGENTS.md` note), Flutter apps. Do not assume code exists; check before referencing it.
 
 ## Stack & Layout
 
@@ -12,7 +12,7 @@ ERP for an F&B owner with **two separate systems** in one monorepo ([ADR-0010](d
 | Backend | Go modular monolith: Fiber v3, GORM, PostgreSQL, golang-migrate, Zap. One thin app per system plus shared `go-core` | `apps/warehouse-api`, `apps/cafe-api`, `packages/go-core` | ADR-0002, ADR-0012 |
 | Database | One PostgreSQL DB per system, one schema and migration folder per module | `migrations/<module>/` | ADR-0008 |
 | Flutter | Flutter, Riverpod, Drift + PowerSync, `S` UI kit: POS + KDS (tablet), ESS (phone) | `apps/pos`, `apps/kds`, `apps/ess`, `packages/dart/*` | ADR-0003, ADR-0004, ADR-0007 |
-| Web | SvelteKit SPA (Svelte 5, Tailwind v4, TanStack, superforms), `@seduhan/ui`, `@seduhan/web-core` | `apps/warehouse`, `apps/cafe`, `packages/ui`, `packages/web-core`, `packages/domain/*` | ADR-0006, ADR-0015 |
+| Web | SvelteKit SPA (Svelte 5, Tailwind v4, TanStack, superforms), `@seduhan/ui`, `@seduhan/web-core`, `@seduhan/web-kit` | `apps/warehouse`, `apps/cafe`, `packages/ui`, `packages/web-core`, `packages/web-kit`, `packages/domain/*` | ADR-0006, ADR-0015 |
 | API contract | One OpenAPI spec; hand-written DTOs (Web checked in CI, Go in PR review), codegen for Dart | `api-spec/` | ADR-0015, ADR-0007 |
 | Docs | Markdown + Mermaid, in Indonesian | `docs/` | - |
 
