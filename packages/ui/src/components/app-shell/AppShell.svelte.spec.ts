@@ -63,4 +63,12 @@ describe('AppShell', () => {
 		await screen.rerender({ scrollKey: '/b', tall: true });
 		expect(panel!.scrollTop).toBe(0);
 	});
+
+	it('moves focus to <main> when scrollKey changes after mount', async () => {
+		const screen = await render(AppShellDemo, { scrollKey: '/a' });
+		const main = screen.getByRole('main').element();
+		expect(document.activeElement).not.toBe(main);
+		await screen.rerender({ scrollKey: '/b' });
+		expect(document.activeElement).toBe(main);
+	});
 });

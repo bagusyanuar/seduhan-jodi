@@ -44,13 +44,19 @@
 	const text = $derived({ ...DEFAULT_LABELS, ...labels });
 	let sheetOpen = $state(false);
 	let panelRef = $state<HTMLDivElement | null>(null);
+	let mainRef = $state<HTMLElement | null>(null);
 	const mainId = $props.id();
 
 	setAppShellContext({ openSidebar: () => (sheetOpen = true) });
 
+	let hasMounted = false;
 	$effect(() => {
 		void scrollKey;
 		if (panelRef) panelRef.scrollTop = 0;
+		if (hasMounted) {
+			mainRef?.focus({ preventScroll: true });
+		}
+		hasMounted = true;
 	});
 
 	// The sheet is hidden with `lg:hidden`, so close it when the viewport reaches `lg` (64rem /
@@ -128,7 +134,7 @@
 			class="lg:bg-canvas lg:border-line flex min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto lg:rounded-lg lg:border"
 		>
 			{@render header()}
-			<main id={mainId} tabindex="-1" class="flex-1 p-6 outline-none lg:p-8">
+			<main bind:this={mainRef} id={mainId} tabindex="-1" class="flex-1 p-6 outline-none lg:p-8">
 				{@render children?.()}
 			</main>
 		</div>
