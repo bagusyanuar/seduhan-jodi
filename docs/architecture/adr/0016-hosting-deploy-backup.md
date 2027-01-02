@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Accepted |
+| **Status** | Accepted, pemicu deploy staging dan cara memberi tag rilis digantikan oleh ADR-0017 |
 | **Tanggal** | 2027-01-02 |
 | **Pengambil keputusan** | Developer warehouse |
 | **Dikonsultasikan ke** | Developer cafe (lewat review PR) |
