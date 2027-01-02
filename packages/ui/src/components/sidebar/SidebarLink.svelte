@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '../../utils/cn';
 	import { isCurrentPath } from './sidebar.paths';
 	import type { NavItem } from './sidebar.types';
 	import { sidebarLinkVariants } from './sidebar.variants';
@@ -17,7 +18,7 @@
 	aria-current={current ? 'page' : undefined}
 >
 	{#if Icon}
-		<Icon class="size-4 shrink-0" aria-hidden="true" />
+		<Icon class={cn('size-4 shrink-0', current && 'text-brand-solid')} aria-hidden="true" />
 	{/if}
 	<span class="min-w-0 flex-1 truncate">{item.label}</span>
 </a>

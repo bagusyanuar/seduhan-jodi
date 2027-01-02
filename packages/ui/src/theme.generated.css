@@ -55,7 +55,7 @@
 	--color-info-surface: oklch(97% 0.014 254.604);
 	--color-info-line: oklch(88.2% 0.059 254.128);
 	--color-info-text: oklch(48.8% 0.243 264.376);
-	--color-sidebar: oklch(98.5% 0.0016 286);
+	--color-sidebar: oklch(97% 0.0032 286);
 	--color-sidebar-active: oklch(92.2% 0.0064 286);
 	--color-overlay: oklch(0% 0 0 / 0.4);
 	--color-focus-ring: oklch(62.3% 0.214 259.815);

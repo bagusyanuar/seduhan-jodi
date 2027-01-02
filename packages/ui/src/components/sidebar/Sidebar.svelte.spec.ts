@@ -16,8 +16,14 @@ describe('Sidebar', () => {
 			.element(screen.getByRole('link', { name: 'Dashboard' }))
 			.toHaveAttribute('aria-current', 'page');
 		await expect
+			.element(screen.getByRole('link', { name: 'Dashboard' }))
+			.toHaveClass('font-semibold');
+		await expect
 			.element(screen.getByRole('link', { name: 'Pengaturan' }))
 			.not.toHaveAttribute('aria-current');
+		await expect
+			.element(screen.getByRole('link', { name: 'Pengaturan' }))
+			.toHaveClass('font-medium');
 	});
 
 	it('keeps a parent item current on a child path', async () => {

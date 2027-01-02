@@ -58,7 +58,7 @@ exports[`two-brand output > renders the block order and the brand-role set of se
 	--color-info-surface: oklch(97% 0.014 254.604);
 	--color-info-line: oklch(88.2% 0.059 254.128);
 	--color-info-text: oklch(48.8% 0.243 264.376);
-	--color-sidebar: oklch(98.5% 0 0);
+	--color-sidebar: oklch(97% 0 0);
 	--color-sidebar-active: oklch(92.2% 0 0);
 	--color-overlay: oklch(0% 0 0 / 0.4);
 	--color-focus-ring: oklch(62.3% 0.214 259.815);
@@ -150,7 +150,7 @@ exports[`two-brand output > renders the block order and the brand-role set of se
 	--color-accent-fg: oklch(100% 0 0);
 	--color-accent-surface: oklch(97% 0.0154 224.283);
 	--color-accent-line: oklch(87% 0.0462 224.283);
-	--color-sidebar: oklch(98.5% 0.0012 60);
+	--color-sidebar: oklch(97% 0.0024 60);
 	--color-sidebar-active: oklch(92.2% 0.0048 60);
 }
 

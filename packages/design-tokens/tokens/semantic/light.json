@@ -178,7 +178,7 @@
 		},
 		"sidebar": {
 			"$type": "color",
-			"$value": "{neutral.50}"
+			"$value": "{neutral.100}"
 		},
 		"sidebar-active": {
 			"$type": "color",
