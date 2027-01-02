@@ -76,7 +76,7 @@ Hasilnya `200`, dengan `must_change_password: false` dan `is_owner: true`.
 make worker
 ```
 
-Worker mengirim event dari tabel outbox ke consumer. Login tidak membutuhkannya. Jalankan kalau sedang mengerjakan atau mengecek event. Saat berjalan normal, terminalnya nyaris tanpa output.
+Worker mengirim event dari tabel outbox ke consumer. Login tidak membutuhkannya. Jalankan kalau sedang mengerjakan atau mengecek event. Dengan `LOG_LEVEL=debug` (default), terminalnya terus mencetak log query setiap kali worker memeriksa outbox, dan itu normal. Untuk meredamnya, set `LOG_LEVEL=info` di `.env`, lalu jalankan ulang.
 
 ## 3. Test
 
@@ -129,7 +129,7 @@ Nama `--project`: `server` (logika tanpa browser), `client` (komponen di browser
 FATAL: database "yuli" does not exist (SQLSTATE 3D000)
 ```
 
-Buat database-nya (lihat bagian 1), atau betulkan nama database di `DATABASE_URL`.
+Buat database-nya (lihat bagian 1), atau betulkan nama database di `DATABASE_URL`. Setelah mengubah `.env`, jalankan ulang `make dev`.
 
 ### Port sudah dipakai
 
@@ -137,7 +137,7 @@ Buat database-nya (lihat bagian 1), atau betulkan nama database di `DATABASE_URL
 listen tcp :8080: bind: address already in use
 ```
 
-API lain masih jalan (misalnya dari worktree lain). Matikan, atau set `HTTP_ADDR=:8081` di `.env`.
+API lain masih jalan (misalnya dari worktree lain). Matikan, atau set `HTTP_ADDR=:8081` di `.env`, jalankan ulang `make dev`, dan pakai port itu di `API=` (bagian 2).
 
 Web tidak error: Vite menulis `Port 5173 is in use, trying another one...` lalu pindah ke port berikutnya. Baca alamat `Local:` di output.
 
@@ -170,7 +170,12 @@ Dirty database version <versi>. Fix and force version.
 Satu migrasi gagal di tengah. `make status` menunjukkan module-nya dengan `dirty=true`.
 
 1. Perbaiki penyebabnya di file migrasi, dan bereskan sisa perubahan yang sempat masuk ke schema.
-2. Set versi kembali ke migrasi terakhir yang sukses, yaitu file sebelum versi yang dirty di `packages/go-core/migrations/<module>/`:
+2. Set versi kembali ke keadaan terakhir yang sukses. Urutan file ada di `packages/go-core/migrations/<module>/`:
+
+   - `make migrate` (up) yang gagal: pakai versi file **sebelum** versi yang dirty.
+   - `migrate down` yang gagal: pakai versi file **sesudah** versi yang dirty.
+   - Yang gagal migrasi pertama sebuah module: tidak ada versi sebelumnya untuk di-force. Di database lokal, buat database kosong baru.
+
 
    ```sh
    cd apps/warehouse-api
@@ -188,4 +193,4 @@ Satu migrasi gagal di tengah. `make status` menunjukkan module-nya dengan `dirty
 warehouse-setup: system is already set up (users already exist); no changes made
 ```
 
-Wajar: `make setup` hanya untuk database yang belum punya user. Kalau password `owner` hilang di database lokal, buat database kosong baru, arahkan `DATABASE_URL` ke sana, lalu `make migrate` dan `make setup` lagi.
+Wajar: `make setup` hanya untuk database yang belum punya user. Kalau password `owner` hilang di database lokal, buat database kosong baru, arahkan `DATABASE_URL` ke sana, lalu `make migrate` dan `make setup` lagi, dan jalankan ulang `make dev`.
