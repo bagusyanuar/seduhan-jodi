@@ -17,8 +17,8 @@ export interface SessionHandlers {
 }
 
 /**
- * Navigation around the session (docs/architecture/web-foundation.md section 7.4). It lives in the
- * app because `@seduhan/web-core` must not import SvelteKit.
+ * Navigation around the session (docs/architecture/web-foundation.md section 7.4). It lives in
+ * `@seduhan/web-kit` because `@seduhan/web-core` must not import SvelteKit.
  */
 export function createSessionHandlers(deps: SessionHandlersDeps): SessionHandlers {
 	return {

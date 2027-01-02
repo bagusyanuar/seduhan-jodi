@@ -9,17 +9,18 @@
 </script>
 
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import {
 		Button,
 		DataTableView,
 		EmptyState,
+		ForbiddenState,
 		SearchField,
 		Select,
 		Typography,
 		type SelectItem
 	} from '@seduhan/ui';
 	import { isErrorCode } from '@seduhan/web-core';
-	import ForbiddenState from '$lib/shared/presentation/ForbiddenState.svelte';
 	import type { UserStatus } from '../../domain/user.entity';
 	import { useUserPage } from '../hooks/use-user-page.svelte';
 
@@ -43,7 +44,7 @@
 	<Typography variant="heading" id="users-heading" class="sr-only">Daftar user</Typography>
 
 	{#if isForbidden}
-		<ForbiddenState />
+		<ForbiddenState homeHref={resolve('/(app)')} />
 	{:else}
 		<div class="gap-cozy flex flex-col sm:flex-row sm:items-center sm:justify-between">
 			<SearchField

@@ -205,6 +205,9 @@ importers:
       '@seduhan/web-core':
         specifier: workspace:*
         version: link:../../packages/web-core
+      '@seduhan/web-kit':
+        specifier: workspace:*
+        version: link:../../packages/web-kit
       '@tanstack/svelte-query':
         specifier: 6.4.15
         version: 6.4.15(svelte@5.63.0(@typescript-eslint/types@8.77.0))
@@ -472,6 +475,82 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.8)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/web-kit:
+    dependencies:
+      '@seduhan/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@seduhan/web-core':
+        specifier: workspace:*
+        version: link:../web-core
+    devDependencies:
+      '@iconify-json/lucide':
+        specifier: 1.2.170
+        version: 1.2.170
+      '@seduhan/config':
+        specifier: workspace:*
+        version: link:../config
+      '@seduhan/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
+      '@sveltejs/kit':
+        specifier: 3.7.0
+        version: 3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: 7.4.0
+        version: 7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@tailwindcss/vite':
+        specifier: 4.3.5
+        version: 4.3.5(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@tanstack/svelte-query':
+        specifier: 6.4.15
+        version: 6.4.15(svelte@5.63.0(@typescript-eslint/types@8.77.0))
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+      '@vitest/browser':
+        specifier: 5.1.2
+        version: 5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser-playwright':
+        specifier: 5.1.2
+        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
+      eslint:
+        specifier: 10.17.0
+        version: 10.17.0(jiti@2.7.0)
+      playwright:
+        specifier: 1.66.1
+        version: 1.66.1
+      svelte:
+        specifier: 5.63.0
+        version: 5.63.0(@typescript-eslint/types@8.77.0)
+      svelte-check:
+        specifier: 4.8.2
+        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
+      sveltekit-superforms:
+        specifier: 3.1.0
+        version: 3.1.0(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(@types/json-schema@7.0.15)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
+      tailwindcss:
+        specifier: 4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      unplugin-icons:
+        specifier: 24.0.1
+        version: 24.0.1(esbuild@0.28.2)(rolldown@1.6.0)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.8)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      vitest-browser-svelte:
+        specifier: 3.1.0
+        version: 3.1.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))(vitest@5.1.2)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
 packages:
 

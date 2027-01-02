@@ -30,7 +30,7 @@ function toSuperformsPath(path: string, data: Record<string, unknown>): string {
  * Puts the field errors of a validation error on the form and returns what no field can show as
  * "Label: pesan" lines, for the caller to join into the form `message` with "; " (section 7.1 of
  * docs/architecture/web-foundation.md). Any other error returns an empty list: its message is the
- * caller's to show. It lives in the app because `@seduhan/web-core` must not import superforms.
+ * caller's to show.
  */
 export function applyServerErrors<T extends Record<string, unknown>>(
 	form: SuperValidated<T>,
