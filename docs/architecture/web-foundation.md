@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.34 |
+| **Versi** | 0.35 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -67,6 +67,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.32 | 2027-01-02 | Developer warehouse | Halaman error rute (`+error.svelte`, `RouteError`) dan state tidak punya akses (`PermissionGate`, `ForbiddenState`, cabang `FORBIDDEN`/`OWNER_ONLY` di `UserListPage`, `canViewPage` di `nav.ts`) (bagian 9.5, #212) |
 | 0.33 | 2027-01-02 | Developer warehouse | Mode rail sidebar di `AppShell` (`16rem`/`4rem`, penyimpanan `seduhan.sidebar`, pintasan `[`, sheet selalu lebar), `Sidebar` (`collapsed`, tooltip, pembatas grup), dan `Header` (tombol ciutkan/lebarkan sidebar) (bagian 6.5, #195) |
 | 0.34 | 2027-01-02 | Developer warehouse | `Tooltip` menerima prop `disabled` untuk mematikan tooltip tanpa memasang ulang pemicunya, dipakai `SidebarLink` saat sidebar lebar (bagian 6.3, #195) |
+| 0.35 | 2027-01-02 | Developer warehouse | CI web dipecah menjadi job `web` dan `ui-test` supaya test browser `@seduhan/ui` tidak berebut CPU dengan task lain; `playwright install-deps` tidak lagi dijalankan saat cache browser kena (bagian 11, #203) |
 
 ---
 
@@ -910,18 +911,27 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 
 ## 11. CI
 
-Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84), satu job `web` di `ubuntu-latest`:
+Workflow `.github/workflows/web.yml` (#82, diperluas di #83 dan #84, dipecah di #203), dua job paralel di `ubuntu-latest`: `web` (semua pemeriksaan kecuali test `@seduhan/ui`) dan `ui-test` (test `@seduhan/ui` saja). `ui-test` tanpa `needs`, dan dipisah supaya test browser `ui` tidak berebut CPU dengan task lain.
+
+Langkah 1 sampai 4 sama di kedua job:
 
 1. `actions/checkout`, `pnpm/action-setup` (membaca `packageManager`), `actions/setup-node` (`node-version-file: .nvmrc`, `cache: pnpm`).
 2. `pnpm install --frozen-lockfile`.
-3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83). `~/.cache/ms-playwright` di-cache dengan key versi Playwright; saat cache kena, cukup `playwright install-deps chromium` (paket sistem saja).
-4. Cache lokal Turborepo `.turbo/cache` dipulihkan (`actions/cache`, key per commit, fallback ke cache terbaru), sehingga task dengan input yang tidak berubah diambil dari cache. `turbo.json` memasukkan `.nvmrc` dan `.npmrc` ke `globalDependencies`, sehingga upgrade Node atau perubahan konfigurasi npm membatalkan seluruh cache. Entri yang lebih tua dari 7 hari dihapus di akhir job agar cache tidak terus membesar.
-5. `pnpm format:check`.
-6. `pnpm turbo run lint check test build contract storybook:build`.
-7. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
-8. `pnpm turbo run e2e` (#90).
+3. `pnpm exec playwright install --with-deps chromium` dari root, memakai devDependency `playwright` root (dibutuhkan project `client`, `storybook`, dan e2e; ditambahkan saat package pertama yang memakainya ada, #83). `~/.cache/ms-playwright` di-cache dengan key versi Playwright; saat cache kena tidak ada langkah instalasi. Paket sistem Chromium berasal dari image runner, sehingga tidak ada unduhan `apt`.
+4. Cache lokal Turborepo `.turbo/cache` dipulihkan (`actions/cache`, key per job dan per commit, fallback ke cache terbaru milik job yang sama; cache bersifat immutable, jadi dua job tidak boleh berbagi key), sehingga task dengan input yang tidak berubah diambil dari cache. `turbo.json` memasukkan `.nvmrc` dan `.npmrc` ke `globalDependencies`, sehingga upgrade Node atau perubahan konfigurasi npm membatalkan seluruh cache. Entri yang lebih tua dari 7 hari dihapus di akhir job agar cache tidak terus membesar.
 
-Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`; `timeout-minutes: 15` agar job yang macet berhenti cepat.
+Job `web` lalu menjalankan:
+
+1. `pnpm format:check`.
+2. `pnpm spec:lint`.
+3. `pnpm turbo run lint check build contract storybook:build`.
+4. `pnpm turbo run test --filter='!@seduhan/ui'`.
+5. `pnpm --filter @seduhan/design-tokens build && git diff --exit-code packages/ui/src/theme.generated.css` (#83).
+6. `pnpm turbo run e2e` (#90).
+
+Job `ui-test` lalu menjalankan `pnpm turbo run test --filter=@seduhan/ui`.
+
+Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/cafe/**`, `packages/**`, `!packages/go-core/**`, `api-spec/**`, `scripts/bundle-spec.mjs`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `turbo.json`, `.nvmrc`, `.npmrc`, `.prettierignore`, `prettier.config.js`, `.github/workflows/web.yml`. PR yang hanya mengubah `api-spec/**` tetap menjalankan contract check. Concurrency dan `permissions: contents: read` mengikuti `go.yml`; `TURBO_TELEMETRY_DISABLED=1`; `timeout-minutes: 15` di tiap job agar job yang macet berhenti cepat.
 
 ## 12. Pemetaan ke Task
 
