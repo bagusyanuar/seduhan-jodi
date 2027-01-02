@@ -11,6 +11,24 @@ function setup(
 	const session = {
 		status,
 		end: vi.fn(() => calls.push('end')),
+		reloadProfile: vi.fn(() => {
+			calls.push('reloadProfile');
+			return Promise.resolve({
+				success: true as const,
+				data: {
+					user: {
+						id: '1',
+						name: 'Admin',
+						username: 'admin',
+						email: null,
+						mustChangePassword: true
+					},
+					company: { id: '2', name: 'PT Yuli' },
+					isOwner: true,
+					permissions: new Set<string>()
+				}
+			});
+		}),
 		retryInit: vi.fn(() => {
 			calls.push('retryInit');
 			return Promise.resolve(retryResult);
@@ -69,10 +87,12 @@ describe('onSessionEnded', () => {
 });
 
 describe('onPasswordChangeRequired', () => {
-	it('goes to the change password page', () => {
-		const { handlers, navigate } = setup('authenticated');
-		handlers.onPasswordChangeRequired();
+	it('reloads profile then goes to the change password page', async () => {
+		const { handlers, session, navigate, calls } = setup('authenticated');
+		await handlers.onPasswordChangeRequired();
+		expect(session.reloadProfile).toHaveBeenCalledOnce();
 		expect(navigate).toHaveBeenCalledExactlyOnceWith('/account/password');
+		expect(calls).toEqual(['reloadProfile', 'navigate /account/password']);
 	});
 });
 

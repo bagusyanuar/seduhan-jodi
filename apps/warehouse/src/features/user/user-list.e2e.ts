@@ -1,8 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-async function signIn(page: Page): Promise<void> {
-	await page.getByRole('button', { name: 'Masuk (mock)' }).click();
-}
+import { expect, test } from '@playwright/test';
+import { signIn } from '$lib/testing/sign-in';
 
 test('shows loading skeleton then user rows, supports search, pagination, and empty state', async ({
 	page

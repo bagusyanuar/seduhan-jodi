@@ -264,4 +264,80 @@ describe('SessionStore', () => {
 		expect(store.status).toBe('unknown');
 		expect(store.profile).toBeNull();
 	});
+
+	it('reloadProfile() replaces profile on success while authenticated', async () => {
+		const updatedProfile: SessionProfile = {
+			...PROFILE,
+			user: { ...PROFILE.user, name: 'Siti Updated', mustChangePassword: true }
+		};
+		const refresher = createFakeRefresher();
+		const repository = createFakeAuthRepository({
+			meResults: [ok(PROFILE), ok(updatedProfile)]
+		});
+		const store = createSessionStore({ refresher, repository });
+
+		await store.signIn('tok-1');
+		const result = await store.reloadProfile();
+
+		expect(result.success).toBe(true);
+		expect(store.profile).toEqual(updatedProfile);
+		expect(store.accessToken).toBe('tok-1');
+		expect(store.status).toBe('authenticated');
+	});
+
+	it('reloadProfile() keeps old profile and token on failure', async () => {
+		const networkErr = new NetworkError({
+			code: 'NETWORK_ERROR',
+			message: 'Offline',
+			status: null
+		});
+		const refresher = createFakeRefresher();
+		const repository = createFakeAuthRepository({
+			meResults: [ok(PROFILE), err(networkErr)]
+		});
+		const store = createSessionStore({ refresher, repository });
+
+		await store.signIn('tok-1');
+		const result = await store.reloadProfile();
+
+		expect(result.success).toBe(false);
+		expect(store.profile).toEqual(PROFILE);
+		expect(store.accessToken).toBe('tok-1');
+		expect(store.status).toBe('authenticated');
+	});
+
+	it('reloadProfile() discards result if signOut happens during the call', async () => {
+		const updatedProfile: SessionProfile = {
+			...PROFILE,
+			user: { ...PROFILE.user, name: 'Stale' }
+		};
+		let resolveMe!: (value: ReturnType<typeof ok<SessionProfile>>) => void;
+		const refresher = createFakeRefresher();
+		const baseRepo = createFakeAuthRepository({ meResults: [ok(PROFILE)] });
+		let callCount = 0;
+		const store = createSessionStore({
+			refresher,
+			repository: {
+				getMe() {
+					callCount += 1;
+					if (callCount === 1) return baseRepo.getMe();
+					return new Promise((resolve) => {
+						resolveMe = resolve;
+					});
+				},
+				logout: () => baseRepo.logout()
+			}
+		});
+
+		await store.signIn('tok-1');
+		const reloadPromise = store.reloadProfile();
+		await store.signOut();
+		resolveMe(ok(updatedProfile));
+
+		const result = await reloadPromise;
+		expect(result.success).toBe(false);
+		expect(store.status).toBe('anonymous');
+		expect(store.profile).toBeNull();
+		expect(store.accessToken).toBeNull();
+	});
 });

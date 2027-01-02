@@ -1,11 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { signIn } from '$lib/testing/sign-in';
 
 // The mock session lives in memory, so a full page load starts signed out: every test signs in
 // itself (svelte-testing.md section 6).
-
-async function signIn(page: Page): Promise<void> {
-	await page.getByRole('button', { name: 'Masuk (mock)' }).click();
-}
 
 test('an anonymous visitor to / is sent to the login page and lands back on / after signing in', async ({
 	page

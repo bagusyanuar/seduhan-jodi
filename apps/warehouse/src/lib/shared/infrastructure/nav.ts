@@ -92,6 +92,10 @@ interface PageEntry {
 
 const PAGES: readonly PageEntry[] = [
 	{
+		path: '/account/password',
+		meta: { title: 'Ganti password', breadcrumbs: [{ label: 'Ganti password' }] }
+	},
+	{
 		path: '/settings/users',
 		meta: { title: 'User', breadcrumbs: [SETTINGS_CRUMB, { label: 'User' }] },
 		permissions: ['org.user.view']

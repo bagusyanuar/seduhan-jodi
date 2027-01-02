@@ -1,11 +1,7 @@
+import { ROLE_SEEDS } from '$features/role/infrastructure/role.seed';
 import type { RoleRefDto, UserListItemDto } from './user.dto';
 
-const ROLES: readonly RoleRefDto[] = [
-	{ id: '0195a1b2-0000-7000-8000-000000000101', name: 'Admin Gudang', code: 'warehouse_admin' },
-	{ id: '0195a1b2-0000-7000-8000-000000000102', name: 'Staf Gudang', code: 'warehouse_staff' },
-	{ id: '0195a1b2-0000-7000-8000-000000000103', name: 'Keuangan', code: 'finance' },
-	{ id: '0195a1b2-0000-7000-8000-000000000104', name: 'Kurir', code: null }
-];
+const ROLES: readonly RoleRefDto[] = ROLE_SEEDS;
 
 const SEED_NAMES: readonly [string, string][] = [
 	['Adi Nugroho', 'adi.nugroho'],
