@@ -29,3 +29,4 @@ Template: [`../../templates/adr-template.md`](../../templates/adr-template.md)
 | [0013](./0013-docs-per-system.md) | Dokumentasi produk per sistem, dengan spek modul bersama terpisah | Accepted | 2026-12-25 |
 | [0014](./0014-org-module-built-by-warehouse-developer.md) | Inti modul `org` dibangun developer sistem warehouse | Accepted | 2026-12-27 |
 | [0015](./0015-hand-written-dto-and-contract-check.md) | DTO dan schema Zod tulis tangan dengan contract check terhadap OpenAPI spec, serta nama package `@seduhan/web-core` | Accepted | 2026-12-29 |
+| [0016](./0016-hosting-deploy-backup.md) | Hosting di VPS dengan Docker Compose, deploy lewat GitHub Actions, dan backup ke Google Drive | Accepted | 2027-01-02 |
