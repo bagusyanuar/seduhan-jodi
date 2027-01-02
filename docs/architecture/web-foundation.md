@@ -876,7 +876,7 @@ SvelteKit 3 menolak `svelte.config.js` (`config_file_unsupported`), menghapus mo
 | (tanpa label) | Dashboard | `/` | - |
 | Sistem | Pengaturan | `/settings` | `canAny` dari kartu hub |
 
-Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settings/roles`, `org.role.view`), Riwayat login (`/settings/login-history`, `org.login_history.view`), Company dan lokasi (`/settings/company`, `org.company.manage`). Pada fase ini hanya kartu User yang mengarah ke halaman nyata (#91); kartu lain tampil `disabled` dengan teks "Segera" sampai epic #78 membuatnya. Grup Inventory, Pembelian, Distribusi, dan Keuangan ditambahkan oleh epic fiturnya masing-masing.
+Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settings/roles`, `org.role.view`), Riwayat login (`/settings/login-history`, `org.login_history.view`), Company dan lokasi (`/settings/company`, `org.company.manage`). Kartu yang belum dibuat tampil `disabled` dengan teks "Segera" sampai task-nya di epic #78 selesai (saat ini aktif: User #91, Company dan lokasi #174). Grup Inventory, Pembelian, Distribusi, dan Keuangan ditambahkan oleh epic fiturnya masing-masing.
 
 ### 9.3 Login, wajib ganti password, dan mock (#90, #170)
 
