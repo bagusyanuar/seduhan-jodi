@@ -13,5 +13,5 @@
 
 <Story name="Playground" />
 <Story name="Dengan breadcrumb" args={{ withBreadcrumbs: true }} />
-<Story name="Dengan ganti password" args={{ onChangePassword: fn() }} />
+<Story name="Dengan menu akun lengkap" args={{ onOpenProfile: fn(), onChangePassword: fn() }} />
 <Story name="Gelap" globals={{ theme: 'Gelap' }} />

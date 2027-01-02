@@ -42,6 +42,28 @@ describe('Header', () => {
 		expect(onChangePassword).toHaveBeenCalledOnce();
 	});
 
+	it('offers "Akun saya" only when onOpenProfile is given', async () => {
+		const screen = await render(HeaderDemo);
+		await screen.getByRole('button', { name: /Menu akun/ }).click();
+		await expect.element(page.getByRole('menuitem', { name: 'Akun saya' })).not.toBeInTheDocument();
+	});
+
+	it('calls onOpenProfile from "Akun saya" and keeps menu order', async () => {
+		const onOpenProfile = vi.fn();
+		const onChangePassword = vi.fn();
+		const screen = await render(HeaderDemo, { onOpenProfile, onChangePassword });
+		await screen.getByRole('button', { name: /Menu akun/ }).click();
+
+		const items = page.getByRole('menuitem');
+		await expect.element(items.nth(0)).toHaveTextContent('Akun saya');
+		await expect.element(items.nth(1)).toHaveTextContent('Ganti password');
+		await expect.element(items.nth(2)).toHaveTextContent('Keluar');
+		expect(items.all()).toHaveLength(3);
+
+		await items.nth(0).click();
+		expect(onOpenProfile).toHaveBeenCalledOnce();
+	});
+
 	it('renders breadcrumbs as a labelled navigation with links before the title', async () => {
 		const screen = await render(HeaderDemo, { withBreadcrumbs: true });
 		const nav = screen.getByRole('navigation', { name: 'Jejak halaman' });
