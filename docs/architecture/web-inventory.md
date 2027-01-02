@@ -87,7 +87,7 @@ Dua halaman berbentuk sama:
 
 - Field: kode, nama, kategori (opsional), satuan dasar, deskripsi, `Switch` "Lacak kadaluarsa" (mati secara bawaan). Tipe barang tidak ditampilkan dan tidak dikirim.
 - `HelperText` satuan dasar: "Pilih kemasan terkecil yang dijual atau dihitung" (BR-WRH-INV-ITM-004).
-- Peringatan nama sama: setelah field nama ditinggalkan, panggil `GET /items?name=<nama>&per_page=1`; bila ada hasil selain barang ini, tampilkan `Alert` peringatan. Simpan tetap bisa.
+- Peringatan nama sama: setelah field nama ditinggalkan, panggil `GET /items?name=<nama>&per_page=2`; bila ada hasil selain barang ini, tampilkan `Alert` peringatan. Simpan tetap bisa.
 - `ITEM_CODE_TAKEN`: pesan di field kode dengan tautan "Lihat barang" dari `details.item_id`.
 - Setelah tersimpan: toast, lalu ke `/items/[id]`.
 

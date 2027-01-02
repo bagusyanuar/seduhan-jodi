@@ -63,7 +63,6 @@ components:
       type: object
       required:
       - location_id
-      - uom_id
       - quantity
       properties:
         location_id:
@@ -72,6 +71,8 @@ components:
         uom_id:
           type: string
           format: uuid
+          nullable: true
+          description: Required when quantity is not null.
         quantity:
           type: string
           nullable: true

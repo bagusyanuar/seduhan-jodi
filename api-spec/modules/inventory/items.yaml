@@ -19,8 +19,8 @@ paths:
       - items
       operationId: listItems
       summary: List items
-      description: 'Permission: inventory.item.view. search matches code and name (partial) and barcode (exact). name is an
-        exact, case-insensitive name match for the duplicate-name warning.'
+      description: 'Permission: inventory.item.view. search matches code and name (partial) and barcode (exact, including
+        barcodes of inactive units). name is an exact, case-insensitive name match for the duplicate-name warning.'
       security:
       - BearerAuth: []
       parameters:
@@ -77,7 +77,8 @@ paths:
       operationId: createItem
       summary: Create an item
       description: 'Permission: inventory.item.manage. Conflicts: ITEM_CODE_TAKEN with details.item_id. Unknown or inactive
-        category or unit, or a disallowed item_type: 422 VALIDATION_ERROR.'
+        category or unit, or a disallowed item_type: 422 VALIDATION_ERROR. uoms: a unit equal to base_uom_id or listed twice,
+        and a default unit that is neither the base unit nor in uoms: 422 VALIDATION_ERROR.'
       security:
       - BearerAuth: []
       requestBody:
@@ -114,7 +115,7 @@ paths:
       - items
       operationId: lookupItems
       summary: Active items for documents
-      description: 'Permission: login. search matches code and name (partial) and barcode (exact).'
+      description: 'Permission: login. search matches code and name (partial) and barcode (exact, active units only).'
       security:
       - BearerAuth: []
       parameters:
@@ -174,7 +175,7 @@ paths:
       operationId: updateItem
       summary: Update an item
       description: 'Permission: inventory.item.manage. Replaces all item fields. Conflicts: CONFLICT_STALE, ITEM_CODE_TAKEN,
-        BASE_UOM_LOCKED, ITEM_HAS_STOCK (track_expiry changed while stock is not zero).'
+        BASE_UOM_LOCKED, ITEM_HAS_STOCK (track_expiry changed while stock is not zero). item_type cannot change.'
       security:
       - BearerAuth: []
       parameters:

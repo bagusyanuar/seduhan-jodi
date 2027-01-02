@@ -278,8 +278,8 @@ Semua query difilter `company_id` dari sesi. ID milik company lain atau barang t
 
 - Buat: kode satuan di-trim dan di-huruf-kecilkan; kode tidak bisa diubah. Nama kategori di-trim.
 - `allows_decimal` dari ya ke tidak: ditolak `UOM_DECIMAL_LOCKED` bila satuan ada di `item_uoms` barang yang belum terhapus (aktif atau nonaktif).
-- Nonaktifkan satuan: ditolak `UOM_IN_USE` bila ada barang **aktif** dengan baris `item_uoms` **aktif** untuk satuan itu.
-- Nonaktifkan kategori: ditolak `CATEGORY_IN_USE` bila ada barang aktif memakainya.
+- Nonaktifkan satuan: ditolak `UOM_IN_USE` bila ada barang **aktif dan belum terhapus** dengan baris `item_uoms` **aktif** untuk satuan itu.
+- Nonaktifkan kategori: ditolak `CATEGORY_IN_USE` bila ada barang aktif dan belum terhapus memakainya.
 - Di #237 tabel barang belum ada, jadi tiga pemeriksaan di atas ditambahkan #240.
 
 ### 8.2 Barang
@@ -288,14 +288,14 @@ Semua query difilter `company_id` dari sesi. ID milik company lain atau barang t
 |---|---|
 | Buat | Satu transaksi: baris `items` dan baris `item_uoms` dasar. `item_type` kosong diisi tipe tunggal dari `Options.ItemTypes`; bila tipe yang diizinkan lebih dari satu maka wajib. Kategori dan satuan harus ada dan aktif (422 per field). `uoms` dan satuan bawaan (bagian 8.3) diterima di request yang sama |
 | Kode ganda | 409 `ITEM_CODE_TAKEN`, `details = {"item_id": "..."}`, termasuk terhadap barang nonaktif. Barang terhapus tidak dihitung |
-| Ubah | Mengganti semua field item. Kategori atau satuan dasar yang **baru** dipilih harus aktif; nilai lama yang tidak diubah diterima |
-| Ubah satuan dasar | Hanya bila `locks.base_uom_reason` kosong, selain itu 409 `BASE_UOM_LOCKED` dengan `details.reason`. Alasan diperiksa berurutan: `used` (bagian 7.2), `has_extra_uoms`, `has_min_stock`, `has_barcodes`. Bila boleh: baris dasar di `item_uoms` diganti `uom_id`-nya, dan satuan bawaan yang menunjuk satuan dasar lama dikosongkan |
+| Ubah | Mengganti semua field item. `item_type` tidak bisa diubah setelah barang dibuat. Kategori atau satuan dasar yang **baru** dipilih harus aktif; nilai lama yang tidak diubah diterima |
+| Ubah satuan dasar | Hanya bila `locks.base_uom_reason` kosong, selain itu 409 `BASE_UOM_LOCKED` dengan `details.reason`. Alasan diperiksa berurutan: `used` (bagian 7.2), `has_extra_uoms` (ada baris `item_uoms` selain baris dasar, termasuk yang nonaktif), `has_min_stock`, `has_barcodes`. Bila boleh: baris dasar di `item_uoms` diganti `uom_id`-nya, dan satuan bawaan yang menunjuk satuan dasar lama dikosongkan |
 | Ubah `track_expiry` | Ditolak `ITEM_HAS_STOCK` bila `NonZeroBalances` tidak kosong, `details = {"balances": [{"location_id","quantity"}]}` |
 | Nonaktifkan | Ditolak `ITEM_HAS_STOCK` seperti di atas |
 | Aktifkan kembali | Kategori dan semua satuan aktif barang itu harus aktif, selain itu `ITEM_REFERENCE_INACTIVE` |
-| Hapus | Ditolak `ITEM_USED` bila sudah dipakai. Soft delete barang; hapus permanen barcode dan stok minimumnya |
+| Hapus | Ditolak `ITEM_USED` bila sudah dipakai. Soft delete barang; hapus permanen barcode dan stok minimumnya dalam transaksi yang sama (bagian ini dikerjakan #246, karena tabelnya baru ada di sana) |
 
-Daftar (`GET /items`): `search` mencocokkan sebagian kode dan nama (`ILIKE`), ditambah barcode persis sejak #246. `name` mencocokkan nama persis tanpa beda huruf besar-kecil. `sort_by` lewat allowlist `code`, `name`, `created_at`. Barang terhapus tidak pernah tampil. Kategori, satuan, dan konversi dimuat dengan query batch, tanpa N+1.
+Daftar (`GET /items`): `search` mencocokkan sebagian kode dan nama (`ILIKE`), ditambah barcode persis sejak #246 (semua barcode, termasuk milik satuan nonaktif). `name` mencocokkan nama persis tanpa beda huruf besar-kecil. `sort_by` lewat allowlist `code`, `name`, `created_at`. Barang terhapus tidak pernah tampil. Kategori, satuan, dan konversi dimuat dengan query batch, tanpa N+1.
 
 `deletable` dan `used` di detail dihitung dari bagian 7.1 dan 7.2.
 
@@ -308,9 +308,12 @@ Daftar (`GET /items`): `search` mencocokkan sebagian kode dan nama (`ILIKE`), di
 - Hapus satuan yang punya barcode: `ITEM_UOM_HAS_BARCODES` (diperiksa #246).
 - Baris dasar tidak bisa diubah, dinonaktifkan, atau dihapus: `BASE_ITEM_UOM`.
 - Satuan bawaan harus satuan aktif barang itu (422); `null` mengosongkan.
+- Aktifkan satuan barang: satuan company harus aktif, selain itu `ITEM_REFERENCE_INACTIVE`.
+- `uoms` pada `POST /items`: `uom_id` yang sama dengan `base_uom_id` atau muncul dua kali ditolak 422 pada `uoms.<i>.uom_id`. Satuan bawaan harus `base_uom_id` atau salah satu `uom_id` di request, selain itu 422 pada `default_purchase_uom_id` atau `default_sales_uom_id`.
 
 ### 8.4 Stok minimum
 
+- `uom_id` wajib bila `quantity` terisi (422 pada `uom_id`), boleh kosong saat mengosongkan.
 - `quantity` dalam `uom_id` (satuan aktif barang). Periksa `CheckWhole` terhadap satuan itu, konversi dengan `ToBase`, lalu `CheckWhole` lagi terhadap satuan dasar. Hasil harus muat di `NUMERIC(14,4)`. Pelanggaran: 422 pada `quantity`.
 - `location_id` harus lokasi aktif milik company (`LocationReader.Get`), selain itu 422. Sistem cafe nanti menambah pemeriksaan akses outlet di sini.
 - `quantity` `null` menghapus baris.
@@ -322,7 +325,7 @@ Daftar (`GET /items`): `search` mencocokkan sebagian kode dan nama (`ILIKE`), di
 
 ### 8.6 Lookup barang
 
-`GET /items/lookup` untuk semua user yang login: hanya barang aktif dan belum terhapus, hanya satuan aktif, tanpa harga atau data audit (NFR-CORE-INVENTORY-004). Pencarian kode dan nama sebagian, barcode persis.
+`GET /items/lookup` untuk semua user yang login: hanya barang aktif dan belum terhapus, hanya satuan aktif, tanpa harga atau data audit (NFR-CORE-INVENTORY-004). Pencarian kode dan nama sebagian, barcode persis; hanya barcode milik satuan aktif yang cocok.
 
 ## 9. Konkurensi
 
@@ -397,7 +400,7 @@ Path Go relatif `packages/go-core/`.
 | #241 FE barang | layar bagian 6 | `features/item` |
 | #243 BE satuan barang | 8.3, 9, 11 | Termasuk `uoms` pada `POST /items` |
 | #244 FE satuan barang | layar bagian 7 | `features/item-uom` |
-| #246 BE stok minimum, barcode, lookup | 5.5, 5.6, 8.4 sampai 8.6, 11 | Termasuk pencarian barcode di daftar dan alasan kunci `has_min_stock`, `has_barcodes` |
+| #246 BE stok minimum, barcode, lookup | 5.5, 5.6, 8.4 sampai 8.6, 11 | Termasuk pencarian barcode di daftar, alasan kunci `has_min_stock`, `has_barcodes`, penolakan `ITEM_UOM_HAS_BARCODES`, dan penghapusan barcode serta stok minimum di `DELETE /items/{id}` (bagian 8.2) |
 | #247 FE stok minimum, barcode | layar bagian 8 | `features/item-min-stock`, `features/item-barcode` |
 
 ## 13. Test wajib
@@ -411,3 +414,5 @@ Mengikuti `platform.md` bagian 11 dan kontrak `org` bagian 17: unit test usecase
 - Konversi: contoh BR-CORE-INVENTORY-011 dan 012, termasuk 2,5 `ktn` ditolak.
 - `SeedDefaults` dua kali tidak menggandakan satuan.
 - Data company lain tidak terbaca lewat ID.
+- Barang terhapus tidak membuat satuan atau kategori dianggap masih dipakai.
+- Setelah barang berbarcode dihapus, barcodenya bisa dipakai barang lain dan baris stok minimumnya hilang (#246).
