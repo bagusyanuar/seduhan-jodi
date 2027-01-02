@@ -69,6 +69,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.34 | 2027-01-02 | Developer warehouse | `Tooltip` menerima prop `disabled` untuk mematikan tooltip tanpa memasang ulang pemicunya, dipakai `SidebarLink` saat sidebar lebar (bagian 6.3, #195) |
 | 0.35 | 2027-01-02 | Developer warehouse | CI web dipecah menjadi job `web` dan `ui-test` supaya test browser `@seduhan/ui` tidak berebut CPU dengan task lain; `playwright install-deps` tidak lagi dijalankan saat cache browser kena (bagian 11, #203) |
 | 0.36 | 2027-01-02 | Developer warehouse | WF-Q2 ditutup oleh ADR-0016 (issue #134): aplikasi dan API satu origin di VPS, `VITE_API_BASE_URL=/api/v1` di staging dan production, Storybook di Cloudflare Pages |
+| 0.37 | 2027-01-02 | Developer warehouse | Package `@seduhan/web-kit` menampung glue bersama antar aplikasi web (`createQueryClient`, `createSessionHandlers`, `createAppSession`, `createListUrl`, `applyServerErrors`, `createLookup`); `ForbiddenState` dan `RouteError` pindah ke `@seduhan/ui` dengan prop `homeHref` (bagian 3, 7.1, 7.4, 9.1, 9.5, 10, #220) |
 
 ---
 
@@ -102,8 +103,9 @@ package.json, pnpm-workspace.yaml, turbo.json, .nvmrc, .npmrc     # #82
 packages/
   config/          @seduhan/config        tsconfig, ESLint, Prettier            # #82
   design-tokens/   @seduhan/design-tokens  sumber token DTCG + build            # #83
-  ui/              @seduhan/ui             komponen tampilan + theme.css       # #83, #85, #86, #89, #90
+  ui/              @seduhan/ui             komponen tampilan + theme.css       # #83, #85, #86, #89, #90, #220
   web-core/        @seduhan/web-core       HTTP, error, sesi, guard, util      # #84, #87, #88
+  web-kit/         @seduhan/web-kit        glue SvelteKit, Query, superforms   # #220
 apps/
   warehouse/       @seduhan/warehouse      SvelteKit SPA sistem Yuli          # #90, #91
 api-spec/.bundled/                         hasil bundle spec (gitignored)     # #84
@@ -113,8 +115,12 @@ api-spec/.bundled/                         hasil bundle spec (gitignored)     # 
 graph LR
   warehouse["apps/warehouse"] --> ui["@seduhan/ui"]
   warehouse --> core["@seduhan/web-core"]
+  warehouse --> kit["@seduhan/web-kit"]
+  kit --> core
+  kit --> ui
   ui --> tokens["@seduhan/design-tokens"]
   warehouse --> config["@seduhan/config"]
+  kit --> config
   ui --> config
   core --> config
   tokens --> config
@@ -124,11 +130,12 @@ graph LR
 |---|---|---|
 | `@seduhan/config` | - | package lain |
 | `@seduhan/design-tokens` | `@seduhan/config` (dev) | package lain |
-| `@seduhan/ui` | `@seduhan/design-tokens` (build), `bits-ui`, `@tanstack/svelte-table` | `@seduhan/web-core`, aplikasi, API, state aplikasi |
-| `@seduhan/web-core` | `axios`, `zod`, `@tanstack/svelte-query` (hanya tipe) | `@seduhan/ui`, aplikasi, file `.svelte` |
+| `@seduhan/ui` | `@seduhan/design-tokens` (build), `bits-ui`, `@tanstack/svelte-table` | `@seduhan/web-core`, `@seduhan/web-kit`, aplikasi, API, state aplikasi |
+| `@seduhan/web-core` | `axios`, `zod`, `@tanstack/svelte-query` (hanya tipe) | `@seduhan/ui`, `@seduhan/web-kit`, aplikasi, file `.svelte` |
+| `@seduhan/web-kit` | `@seduhan/web-core`, `@seduhan/ui`, `@tanstack/svelte-query`, `sveltekit-superforms` | aplikasi, `$app/*` di source |
 | `apps/*` | semua package di atas | aplikasi lain, `bits-ui`, `@tanstack/svelte-table`, `@tanstack/table-core` (lewat `@seduhan/ui`) |
 
-Semua package `private: true`, `type: module`, memakai `workspace:*` antar package, dan dikonsumsi sebagai source (export `.ts` dan `.svelte` langsung, tanpa langkah build) kecuali `@seduhan/design-tokens` yang menghasilkan CSS. `@seduhan/ui` dan `@seduhan/web-core` didaftarkan di `optimizeDeps.exclude` aplikasi (`svelte-best-practices.md` bagian 7).
+Semua package `private: true`, `type: module`, memakai `workspace:*` antar package, dan dikonsumsi sebagai source (export `.ts` dan `.svelte` langsung, tanpa langkah build) kecuali `@seduhan/design-tokens` yang menghasilkan CSS. `@seduhan/ui`, `@seduhan/web-core`, dan `@seduhan/web-kit` didaftarkan di `optimizeDeps.exclude` aplikasi (`svelte-best-practices.md` bagian 7).
 
 Export:
 
@@ -136,6 +143,7 @@ Export:
 |---|---|
 | `@seduhan/ui` | `.` (semua komponen dan tipe), `./theme.css`, `./utils` (`cn`) |
 | `@seduhan/web-core` | `.` (semua API bagian 7), `./testing` (fake repository dan helper test), `./contract` (pemeriksa contract, bagian 8) |
+| `@seduhan/web-kit` | `.` (`createQueryClient`, `shouldRetryQuery`, `createSessionHandlers`, `createAppSession`, `createListUrl`, `applyServerErrors`, `createLookup`) |
 | `@seduhan/design-tokens` | `./tokens.json` (hasil gabungan, untuk Dart nanti) |
 | `@seduhan/config` | `./tsconfig.base.json`, `./eslint`, `./prettier` |
 
@@ -517,7 +525,7 @@ Kode `HTTP_<status>` dari framework (404 route, 405, 413) memakai pesan backend;
 - `ValidationError.fieldErrors`: `details` berupa objek path field ke pesan (string atau array string) dinormalkan ke `Record<string, string[]>`. Pesannya tanpa nama field ("wajib diisi"), karena FE menampilkannya di bawah label.
 - **Format path** (sama di backend, `api-spec/common.yaml`, dan `go-error-handling.md`): nama json tiap segmen dipisah titik, indeks array sebagai angka, tanpa nama struct root: `name`, `items.0.unit_price`, `address.city`. Backend membentuknya dari `FieldError.Namespace()` (#115), sehingga error di baris array yang berbeda tidak bertumpuk.
 - `toFieldErrors` per segmen path: segmen yang mengandung `_` diubah ke camelCase dengan angka tetap ikut (`address_line_1` ke `addressLine1`), segmen yang sudah camelCase dan indeks array tidak berubah. Urutan per path mentah dari backend: (1) bila path lengkap ada di `keyMap`, nilainya dipakai apa adanya tanpa konversi; (2) bila tidak, setiap segmen dikonversi seperti di atas; (3) hasil langkah 1 atau 2 dicocokkan dengan `knownKeys`: cocok bila path lengkapnya atau segmen pertamanya ada di `knownKeys`. Path yang tidak cocok masuk `unmatched` dengan key hasil langkah 1 atau 2, tidak pernah dibuang.
-- `applyServerErrors(form, error, options?: { keyMap?; labels? })` milik aplikasi (`src/lib/shared/forms/apply-server-errors.ts`, dibuat di #90), karena `web-core` tidak boleh import superforms: mengambil `knownKeys` dari data form, memanggil `toFieldErrors`, memasang `fields` ke `$errors`, dan mengembalikan `unmatched` sebagai teks "Label: pesan" (label dari `labels[key]`, atau key bila tidak ada) untuk digabung ke `message` form dengan pemisah "; " (skill `superforms`).
+- `applyServerErrors(form, error, options?: { keyMap?; labels? })` berada di `@seduhan/web-kit` (dibuat di #90, dipindah di #220), karena `web-core` tidak boleh import superforms: mengambil `knownKeys` dari data form, memanggil `toFieldErrors`, memasang `fields` ke `$errors`, dan mengembalikan `unmatched` sebagai teks "Label: pesan" (label dari `labels[key]`, atau key bila tidak ada) untuk digabung ke `message` form dengan pemisah "; " (skill `superforms`).
 - Error aturan bisnis yang terkait satu field (`EMAIL_TAKEN`, `CURRENT_PASSWORD_WRONG`) dipasang ke field itu oleh fitur lewat `isErrorCode`.
 
 **Siapa yang menampilkan**:
@@ -660,8 +668,8 @@ export function createSessionStore(deps: { refresher: TokenRefresher; repository
 | Error lain (jaringan, 5xx, `ORIGIN_NOT_ALLOWED`, `RESPONSE_SHAPE`) | `status` tetap `unknown`, `bootError` terisi. Layout menampilkan `EmptyState` dengan pesan error (ditambah "Kode: <requestId>" untuk `ServerError`) dan tombol "Coba lagi" (`retryInit()`), bukan halaman login |
 
 - `meDto` (`org/auth#Me`) dan `accessTokenDto` (`org/auth#AccessToken`) ada di `session/me.dto.ts` dan didaftarkan ke contract. Mapper `mapMeDtoToProfile` mengubah `permissions` menjadi `Set`.
-- **Wiring di aplikasi** (`src/lib/shared/infrastructure/api.ts`): `apiClient = createApiClient({ getAccessToken: () => session.accessToken, setAccessToken: (t) => session.setAccessToken(t), onSessionEnded, onPasswordChangeRequired })`, lalu `session = createSessionStore({ refresher: MOCK_FLAGS.auth ? mockRefresher : apiClient, repository: authRepository })`. Supaya tidak saling menunggu saat dibuat, `getAccessToken` dan `setAccessToken` membaca variabel `session` lewat closure yang diisi setelah keduanya dibuat.
-- **Navigasi** ada di aplikasi, bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` hanya bertindak bila `session.status === 'authenticated'` (selain itu diabaikan); bila ya, memanggil `session.end()`, `queryClient.clear()`, lalu `goto('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `goto('/account/password')` (halamannya dibuat epic #78). Tombol "Coba lagi" memanggil `retrySession`: `session.retryInit()`, lalu bila hasilnya `anonymous` `goto` ke `/login?redirectTo=...` yang sama dengan `replaceState`, karena guard tidak berjalan ulang tanpa navigasi. `signOut()` diikuti `goto('/login', { replaceState: true })` dan `queryClient.clear()`.
+- **Wiring di aplikasi** (`src/lib/shared/infrastructure/api.ts`): memanggil `createAppSession` dari `@seduhan/web-kit` untuk membuat `apiClient`, `session`, dan `handlers` dengan dependensi dari aplikasi (`baseURL`, `createAuthRepository`, `selectRefresher`, `queryClient`, `navigate`, `currentPath`). Supaya tidak saling menunggu saat dibuat, `getAccessToken` dan `setAccessToken` membaca variabel `session` lewat closure yang diisi setelah keduanya dibuat.
+- **Navigasi** ada di `createSessionHandlers` (`@seduhan/web-kit`), bukan di `web-core` (yang tidak boleh import SvelteKit): `onSessionEnded` hanya bertindak bila `session.status === 'authenticated'` (selain itu diabaikan); bila ya, memanggil `session.end()`, `queryClient.clear()`, lalu `navigate('/login?redirectTo=' + encodeURIComponent(path + search), { replaceState: true })`; `onPasswordChangeRequired` memanggil `navigate('/account/password')` (halamannya dibuat epic #78). Tombol "Coba lagi" memanggil `retrySession`: `session.retryInit()`, lalu bila hasilnya `anonymous` `navigate` ke `/login?redirectTo=...` yang sama dengan `replaceState`, karena guard tidak berjalan ulang tanpa navigasi. `signOut()` diikuti `navigate('/login', { replaceState: true })` dan `queryClient.clear()`.
 
 ### 7.5 Guard (#88)
 
@@ -822,7 +830,7 @@ Semua pasangan diuji ulang dengan target `openapi-3.0` dan hasilnya sama. Temuan
 ```
 apps/warehouse/
   package.json            # @seduhan/warehouse
-  vite.config.ts          # tailwindcss(), sveltekit({ preprocess, adapter: adapter-static (fallback 'index.html'), alias $lib, $features }), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store', '@tanstack/svelte-query', 'sveltekit-superforms']
+  vite.config.ts          # tailwindcss(), sveltekit({ preprocess, adapter: adapter-static (fallback 'index.html'), alias $lib, $features }), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', '@seduhan/web-kit', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store', '@tanstack/svelte-query', 'sveltekit-superforms']
   tsconfig.json           # extends @seduhan/config/tsconfig.base.json dan $app/tsconfig (dibuat `svelte-kit sync`); types memuat $app/types
   vitest.config.ts        # project server, client, contract
   playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
@@ -836,18 +844,14 @@ apps/warehouse/
       splash.ts           # setSplashStatus, removeSplash
       infrastructure/
         di/mock-config.ts   # MOCK_FLAGS
-        api.ts              # apiClient + session (bagian 7.4)
-        session-handlers.ts # onSessionEnded, onPasswordChangeRequired, retrySession, signOutAndRedirect (bagian 7.4)
+        api.ts              # wiring createAppSession (@seduhan/web-kit) (bagian 7.4)
+        list-url.svelte.ts  # wrapper createListUrl (@seduhan/web-kit)
         nav.ts              # NAV_ITEMS, kartu hub pengaturan, judul halaman
-        query-client.ts     # QueryClient (staleTime 30 s, retry 1, tanpa retry untuk 4xx)
+        query-client.ts     # instance createQueryClient (@seduhan/web-kit)
         brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
       presentation/
         AppBrand.svelte     # logo (static/logo.svg) dan nama aplikasi (sidebar, halaman login)
-        ForbiddenState.svelte # state akses ditolak (bagian 9.5)
         PermissionGate.svelte # gerbang izin per halaman di AppShell (bagian 9.5)
-        RouteError.svelte   # tampilan error 404 dan error generik rute (bagian 9.5)
-      forms/
-        apply-server-errors.ts # applyServerErrors (bagian 7.1)
     features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
     features/user/        # #91: fitur contoh
     routes/
@@ -891,8 +895,8 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 
 ### 9.5 Halaman error dan akses ditolak (#212)
 
-- **Error rute (`+error.svelte`, `RouteError`)**: dipasang di `src/routes/+error.svelte`. Menampilkan varian `404` ("Halaman tidak ditemukan" dengan tautan "Ke Dashboard") dan varian generik untuk status lain ("Terjadi kesalahan" dengan tombol "Muat ulang" dan tautan "Ke Dashboard"); pesan error internal tidak pernah ditampilkan. Karena memakai `adapter-static` dan SvelteKit membungkus node rute dalam `<svelte:boundary>`, error pada `load` maupun render bermuara di sini di luar `AppShell`.
-- **Akses ditolak (`PermissionGate`, `ForbiddenState`)**: tampil di dalam `AppShell` dengan pesan "Kamu tidak punya akses ke halaman ini" dan tautan "Ke Dashboard", berasal dari dua jalur:
+- **Error rute (`+error.svelte`, `RouteError` dari `@seduhan/ui`)**: dipasang di `src/routes/+error.svelte` dengan `homeHref={resolve('/(app)')}`. Menampilkan varian `404` ("Halaman tidak ditemukan" dengan tautan "Ke Dashboard") dan varian generik untuk status lain ("Terjadi kesalahan" dengan tombol "Muat ulang" dan tautan "Ke Dashboard"); pesan error internal tidak pernah ditampilkan. Karena memakai `adapter-static` dan SvelteKit membungkus node rute dalam `<svelte:boundary>`, error pada `load` maupun render bermuara di sini di luar `AppShell`.
+- **Akses ditolak (`PermissionGate`, `ForbiddenState` dari `@seduhan/ui`)**: tampil di dalam `AppShell` dengan pesan "Kamu tidak punya akses ke halaman ini" dan tautan "Ke Dashboard" (`homeHref`), berasal dari dua jalur:
   1. **Gerbang izin klien**: `(app)/+layout.svelte` membungkus `children` dalam `PermissionGate` yang memeriksa `canViewPage(profile, pathname)` dari `nav.ts` sebelum halaman dimuat sehingga request data halaman tidak ikut terkirim.
   2. **Respons API `FORBIDDEN` atau `OWNER_ONLY`**: halaman daftar (seperti `UserListPage`) memeriksa `isErrorCode(error, 'FORBIDDEN', 'OWNER_ONLY')` dan mengganti toolbar serta tabel dengan `ForbiddenState` tanpa tombol "Coba lagi". Error lain tetap menampilkan cabang error tabel dengan "Coba lagi".
 - **Aturan halaman baru**: setiap halaman baru di `apps/warehouse` wajib mendaftarkan izinnya pada entri `PAGES` di `nav.ts` (yang paling panjang cocok lebih dulu; halaman di bawah `/settings/*` tanpa entri sendiri mewarisi izin any-of milik hub `/settings`). Pemeriksaan klien hanya untuk UX; API tetap menjadi otoritas.
@@ -902,7 +906,7 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 | Project Vitest | Lingkungan | Pola file | Package |
 |---|---|---|---|
 | `server` | Node | `*.spec.ts`, `*.test.ts` (bukan `*.svelte.spec.ts`, bukan `*.contract.spec.ts`) | semua |
-| `client` | Chromium (`@vitest/browser-playwright`) | `*.svelte.spec.ts` | ui, warehouse |
+| `client` | Chromium (`@vitest/browser-playwright`) | `*.svelte.spec.ts` | ui, web-kit, warehouse |
 | `storybook` | Chromium (`@storybook/addon-vitest`) | `*.stories.svelte` | ui |
 | `contract` | Node | `*.contract.spec.ts` | web-core, warehouse |
 

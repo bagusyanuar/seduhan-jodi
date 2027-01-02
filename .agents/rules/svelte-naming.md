@@ -1,11 +1,12 @@
 ---
 description: Svelte/TS file, folder, type, and constant naming with layer dot-suffixes.
 trigger: glob
-globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/web-kit/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/cafe/**"
   - "apps/warehouse/**"
   - "packages/web-core/**"
+  - "packages/web-kit/**"
   - "packages/domain/**"
   - "packages/ui/**"
 ---
@@ -69,3 +70,4 @@ This project strictly follows the naming conventions outlined below to ensure a 
 
 - **`packages/ui`**: components `PascalCase.svelte` in `src/components/<name>/`, variants in `<name>.variants.ts`, types in `<name>.types.ts`. Package name `@seduhan/ui`.
 - **`packages/web-core`**: shared web HTTP client, envelope/error helpers, session, guards, and utilities. Package name `@seduhan/web-core`.
+- **`packages/web-kit`**: shared SvelteKit, TanStack Query, and superforms wiring (`createAppSession`, `createSessionHandlers`, `createQueryClient`, `createListUrl`, `applyServerErrors`, `createLookup`). Package name `@seduhan/web-kit`.
