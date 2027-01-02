@@ -34,6 +34,8 @@ make setup     # company, lokasi, user owner; hanya diperlukan untuk login ke AP
 
 Perintah `make` dijalankan dari root. App dipilih lewat `APP` (default `warehouse`), dan `make` tanpa argumen menampilkan daftar target.
 
+Login pertama ke API asli, menjalankan test, dan troubleshooting: [panduan setup lokal](./docs/guides/setup-lokal.md).
+
 Detail konfigurasi, migrasi, dan setup awal: [`apps/warehouse-api/AGENTS.md`](./apps/warehouse-api/AGENTS.md). Detail web: [`apps/warehouse/AGENTS.md`](./apps/warehouse/AGENTS.md).
 
 ## Pemeriksaan
