@@ -52,8 +52,6 @@
 	labels={{ close: labels?.close }}
 	{onOpenChange}
 	closeDisabled={busy}
-	escapeKeydownBehavior={busy ? 'ignore' : 'close'}
-	interactOutsideBehavior={busy ? 'ignore' : 'close'}
 >
 	{#snippet footer()}
 		<Button disabled={busy} onclick={close}>{labels?.cancel ?? 'Batal'}</Button>

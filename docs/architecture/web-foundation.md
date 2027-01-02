@@ -6,9 +6,9 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.27 |
+| **Versi** | 0.30 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2027-01-01 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
 
 ## Daftar Isi
@@ -62,6 +62,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.27 | 2027-01-01 | Developer warehouse | `DataTableView` di `@seduhan/ui` membungkus empat state daftar (error, loading, empty, table + footer page size & pagination) untuk dipakai halaman daftar seperti `UserListPage` (bagian 6.4, #182) |
 | 0.28 | 2027-01-01 | Developer warehouse | `Toast` mendapat `toast.warning`, opsi `description`, `action`, `persistent`, serta prop `position` (default `bottom-right`, `apps/warehouse` memakai `top-center`) dan `max` pada `Toaster` (bagian 6.3) |
 | 0.29 | 2027-01-02 | Developer warehouse | `createListState` dan `listViewState` di `@seduhan/web-core` menyimpan search, filter, sort, dan halaman di URL serta `pageSize` di `localStorage` (`seduhan.list.page-size`), dengan adapter SvelteKit di `apps/warehouse` dan `UserListPage` memakainya (bagian 7.8, #183) |
+| 0.30 | 2027-01-02 | Developer warehouse | `Dialog` dengan `closeDisabled` juga menahan tombol Escape dan klik di luar panel seperti `Sheet`, sehingga `ConfirmDialog` tidak perlu meneruskan kedua prop perilaku secara terpisah (bagian 6.3, #199) |
 
 ---
 
@@ -380,7 +381,7 @@ Semua membungkus komponen `bits-ui` dengan nama yang sama dan meneruskan prop ak
 
 | Komponen | Props utama | Catatan |
 |---|---|---|
-| `Dialog` | `open` (bindable), `title: string`, `description?: string`, `size?: 'sm' \| 'md' \| 'lg'`, `children`, `footer?: Snippet`, `onOpenChange?`, `closeDisabled?`, `labels?: { close }` | Fokus terkunci, Escape menutup, fokus kembali ke pemicu; latar `bg-overlay`. Klik di region toast tidak dihitung sebagai klik di luar dialog, supaya menutup toast error tidak menutup dialognya |
+| `Dialog` | `open` (bindable), `title: string`, `description?: string`, `size?: 'sm' \| 'md' \| 'lg'`, `children`, `footer?: Snippet`, `onOpenChange?`, `closeDisabled?`, `labels?: { close }` | Fokus terkunci, Escape menutup, fokus kembali ke pemicu; latar `bg-overlay`. Saat `closeDisabled` aktif, tombol tutup, Escape, dan klik di luar panel ditahan. Klik di region toast tidak dihitung sebagai klik di luar dialog, supaya menutup toast error tidak menutup dialognya |
 | `ConfirmDialog` | `open` (bindable), `title`, `consequence: string`, `confirmLabel: string`, `tone?: 'default' \| 'danger'`, `isLoading?`, `onConfirm: () => void \| Promise<void>`, `labels?: { cancel, close }` | `consequence` wajib (`design-system.md` bagian 5) dan menjadi deskripsi dialog. Tombol konfirmasi memakai `Button isLoading`, juga selama `onConfirm` async berjalan (Batal, tombol tutup, Escape, dan klik luar ditahan). `class` dan atribut lain diteruskan ke panel dialog. Dialog tertutup setelah `onConfirm` selesai; bila ditolak, dialog tetap terbuka dan pemanggil yang menampilkan error |
 | `Toast` | `Toaster` dipasang sekali di layout (`position?`, `max?`, `labels?: { region, close }`); API `toast.success(message, options?)`, `toast.error(message, options?)`, `toast.info(message, options?)`, `toast.warning(message, options?)`, `toast.dismiss(id)`, `toast.clear()` dari `toast.svelte.ts` (`ToastOptions`: `description?`, `action?`, `persistent?`) | Maksimal `max` toast bertimer tampil (default 3; toast baru menggeser yang terlama, persistent tidak ikut terhitung dan tidak tergeser), hilang setelah 5 detik (8 detik untuk `error`, `warning`, atau yang punya `action`; persistent tanpa timer), berhenti menghitung selama pointer atau fokus ada di toast, `role="status"` atau `role="alert"` untuk `error` dan `warning`, tombol tutup "Tutup", region `<section aria-label="Notifikasi" aria-live="polite">` dengan tinggi maksimal viewport dan scroll; posisi `top-*` memakai `flex-col-reverse` agar toast terbaru di atas (`apps/warehouse` memakai `top-center`). Aksi di toast tidak boleh menjadi satu-satunya cara melakukan sesuatu. Aturan antrean di `toast.queue.ts` |
 | `Select` | `value` (bindable), `items: { value: string; label: string; disabled?: boolean }[]`, `placeholder?` (default "Pilih"), `invalid?`, `disabled?`, `required?`, `id`, `name`, `onValueChange?` | Untuk pilihan statis yang pendek. Seperti `TextField`, mengambil id, `aria-describedby`, `aria-invalid`, dan `aria-required` dari `FormField`; `name` mengisi input tersembunyi |

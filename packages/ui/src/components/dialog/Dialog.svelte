@@ -21,6 +21,8 @@
 		onOpenChange,
 		onInteractOutside,
 		closeDisabled = false,
+		escapeKeydownBehavior = 'close',
+		interactOutsideBehavior = 'close',
 		labels,
 		class: className,
 		...rest
@@ -35,6 +37,8 @@
 		<DialogPrimitive.Overlay class="bg-overlay fixed inset-0 z-50" />
 		<DialogPrimitive.Content
 			{...rest}
+			escapeKeydownBehavior={closeDisabled ? 'ignore' : escapeKeydownBehavior}
+			interactOutsideBehavior={closeDisabled ? 'ignore' : interactOutsideBehavior}
 			onInteractOutside={guardToasterInteractOutside(onInteractOutside)}
 			class={cn(dialogVariants({ size }), className)}
 		>
