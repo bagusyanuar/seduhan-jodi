@@ -139,7 +139,7 @@ Tidak ada.
 
 | Situasi | Perilaku yang diharapkan |
 |---|---|
-| Username atau email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Username sudah terdaftar" atau "Email sudah terdaftar" |
+| Username atau email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Username sudah digunakan user lain" atau "Email sudah digunakan user lain" |
 | Admin menutup dialog password sementara sebelum mencatatnya | Admin melakukan reset password lagi; password lama tidak bisa ditampilkan ulang |
 | Menonaktifkan owner terakhir | Ditolak (BR-CORE-ORG-016) |
 | User dinonaktifkan saat sedang mengisi form | Simpan berikutnya langsung ditolak; data yang belum tersimpan hilang |

@@ -713,7 +713,7 @@ export function mockDelay(ms?: number): Promise<void>;          // default 400 m
 export function hasActiveMock(flags: Record<string, boolean>): boolean;
 ```
 
-Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts` (`export const MOCK_FLAGS = { auth: true, user: true } as const;`).
+Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts` (`export const MOCK_FLAGS = { auth: useMock, user: useMock, role: useMock } as const;`).
 
 ### 7.8 List dan format (#88)
 

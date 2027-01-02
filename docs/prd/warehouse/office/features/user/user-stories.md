@@ -128,7 +128,7 @@ Username wajib (3 sampai 50 karakter: huruf kecil, angka, titik, garis bawah, st
 
 - **Diberikan** ada user nonaktif dengan username `sari` dan email `sari@yuli.id`
 - **Ketika** admin membuat user dengan username atau email itu
-- **Maka** penyimpanan ditolak dengan pesan "Username sudah terdaftar" atau "Email sudah terdaftar"
+- **Maka** penyimpanan ditolak dengan pesan "Username sudah digunakan user lain" atau "Email sudah digunakan user lain"
 
 **Skenario 4: Tanpa role**
 
