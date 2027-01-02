@@ -839,6 +839,9 @@ apps/warehouse/
         brand.ts            # APP_NAME, nama aplikasi yang tampil di UI
       presentation/
         AppBrand.svelte     # logo (static/logo.svg) dan nama aplikasi (sidebar, halaman login)
+        ForbiddenState.svelte # state akses ditolak (bagian 9.5)
+        PermissionGate.svelte # gerbang izin per halaman di AppShell (bagian 9.5)
+        RouteError.svelte   # tampilan error 404 dan error generik rute (bagian 9.5)
       forms/
         apply-server-errors.ts # applyServerErrors (bagian 7.1)
     features/auth/        # #90: AuthRepository real dan mock, halaman login sementara
@@ -846,6 +849,7 @@ apps/warehouse/
     routes/
       +layout.ts          # export const ssr = false; export const prerender = false
       +layout.svelte      # QueryClientProvider, Toaster, import app.css
+      +error.svelte       # halaman error rute (404 dan error generik, bagian 9.5)
       login/+page.ts, +page.svelte
       (app)/+layout.ts    # requireAuth
       (app)/+layout.svelte # AppShell, Sidebar, Header
