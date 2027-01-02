@@ -1,10 +1,19 @@
 extends:
   - recommended
 
+apis:
+  common:
+    root: api-spec/common.yaml
+    rules:
+      no-unused-components: off
+  org-shared:
+    root: api-spec/modules/org/shared.yaml
+    rules:
+      no-unused-components: off
+
 rules:
   info-license: off
   no-empty-servers: off
-  no-unused-components: off
   operation-operationId: error
   operation-operationId-unique: error
 
@@ -69,12 +78,26 @@ rules:
     assertions:
       const: string
 
+  rule/error-response-schema-present:
+    severity: error
+    where:
+      - subject:
+          type: Response
+          matchParentKeys: /^[45](\d\d|XX)$/
+        assertions:
+          defined: true
+    subject:
+      type: MediaType
+    assertions:
+      required:
+        - schema
+
   rule/error-response-ref:
     severity: error
     where:
       - subject:
           type: Response
-          matchParentKeys: /^[45]\d\d$/
+          matchParentKeys: /^[45](\d\d|XX)$/
         assertions:
           defined: true
     subject:
