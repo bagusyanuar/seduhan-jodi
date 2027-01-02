@@ -9,7 +9,7 @@ description: >-
 
 # PR Review
 
-Last gate before merge. The merge step in the `pull-request` skill refuses a PR without a passing review of its current head commit. Works for any agent (Claude Code on a computer or in the cloud, Antigravity) with `gh`, `git`, and the repo checked out.
+Last gate before merge. The merge step in the `pull-request` skill refuses a PR that needs a review (section 8) without a passing one of its current head commit. Works for any agent (Claude Code on a computer or in the cloud, Antigravity) with `gh`, `git`, and the repo checked out.
 
 This skill holds no stack rules of its own: it **routes** to `.agents/rules/` and `.agents/skills/`, so the rules stay the single source of truth.
 
@@ -46,6 +46,8 @@ The lens to file mapping and the skills per lens live in `scripts/review-scope.s
 
 ### Reviewer model
 The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the reasons (high-risk areas in `scripts/lib/review-risk.sh`, several backend modules, or more than 400 changed lines). Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author.
+
+Do not ask which model or mode to use: run the review in a subagent on the suggested model. Use another model, or review inline, only when the user asks.
 
 ## 3. Review Passes (in this order)
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
@@ -136,11 +138,7 @@ The hidden marker line is what the merge gate reads; keep its format exactly, an
   - `review` (exit 3): re-review first (section 7).
   - The change is measured from the last full review, never from a carried verdict, so small commits cannot add up unseen. Every CI check must still pass on the new head.
 
-**Exemption, tooling and docs only** (the user's standing rule): when every changed file is under `.agents/`, `.claude/`, `scripts/`, `docs/`, `.github/ISSUE_TEMPLATE/`, or is `AGENTS.md`, `CLAUDE.md`, `apps/*/AGENTS.md`, `.github/labels.yml`, `.github/project.json`, or `.github/pull_request_template.md`, the PR may merge without a review when the user asks to merge it. Before merging, post a PR comment saying it was merged without `pr-review` under this exemption. Any other file (product code, migrations, `api-spec/`, `.github/workflows/`) means the review is required. Check with:
-```bash
-gh pr diff <N> --name-only | grep -vE '^(\.agents/|\.claude/|scripts/|docs/|\.github/ISSUE_TEMPLATE/)|^(AGENTS\.md|CLAUDE\.md|apps/[^/]+/AGENTS\.md|\.github/labels\.yml|\.github/project\.json|\.github/pull_request_template\.md)$'
-```
-No output means the PR qualifies.
+**Which PRs need a review** (the user's standing rule): `scripts/review-scope.sh <N>` ends with `Review required: yes` or `no`, with the reason. Yes: a high-risk area (`scripts/lib/review-risk.sh`), several backend modules, more than 400 changed lines, `api-spec/` or a Go `delivery/` file (Go DTOs are checked only in review, ADR-0015), or a CI workflow. Tooling and docs only is always no. On `no`, the PR may merge on green CI when the user asks to merge it: post a PR comment saying it was merged without `pr-review`, with the script's reason. A PR that already has a `changes_requested` verdict still needs a pass.
 
 ## 9. Safety
 - Reviewing never edits code, pushes, or merges. Fixes go back to the author (for example Antigravity reads the comment and pushes fixes).
