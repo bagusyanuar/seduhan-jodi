@@ -23,5 +23,6 @@ export type SidebarProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
 	/** The current pathname; the item whose `href` matches it (or a parent path) is the current page. */
 	currentPath: string;
 	brand: Snippet;
+	collapsed?: boolean;
 	labels?: { navigation: string };
 };

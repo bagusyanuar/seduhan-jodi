@@ -11,6 +11,7 @@
 		items,
 		currentPath,
 		brand,
+		collapsed = false,
 		labels = { navigation: 'Navigasi utama' },
 		class: className,
 		...rest
@@ -28,25 +29,30 @@
 	class={cn('bg-sidebar gap-loose flex h-full flex-col', className)}
 	{...rest}
 >
-	<div class="px-compact flex min-h-16 items-center">
+	<div class={cn('px-compact flex min-h-16 items-center', collapsed && 'justify-center')}>
 		{@render brand()}
 	</div>
 	<div class="gap-loose px-compact flex flex-1 flex-col overflow-y-auto pb-4">
 		{#if flat.length > 0}
 			<ul class="flex flex-col gap-1">
 				{#each flat as item (item.href)}
-					<li><SidebarLink {item} {currentPath} /></li>
+					<li><SidebarLink {item} {currentPath} {collapsed} /></li>
 				{/each}
 			</ul>
 		{/if}
 		{#each groups as group, index (group.label)}
 			<div class="flex flex-col gap-1">
-				<p id="{uid}-group-{index}" class="text-ink-muted px-compact py-1 text-sm font-medium">
-					{group.label}
-				</p>
+				{#if collapsed}
+					<hr class="border-line mx-2 my-1" aria-hidden="true" />
+					<p id="{uid}-group-{index}" class="sr-only">{group.label}</p>
+				{:else}
+					<p id="{uid}-group-{index}" class="text-ink-muted px-compact py-1 text-sm font-medium">
+						{group.label}
+					</p>
+				{/if}
 				<ul class="flex flex-col gap-1" aria-labelledby="{uid}-group-{index}">
 					{#each group.children ?? [] as child (child.href)}
-						<li><SidebarLink item={child} {currentPath} /></li>
+						<li><SidebarLink item={child} {currentPath} {collapsed} /></li>
 					{/each}
 				</ul>
 			</div>

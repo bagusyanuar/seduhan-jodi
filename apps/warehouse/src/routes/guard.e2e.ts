@@ -88,3 +88,24 @@ test('the settings hub links the user card and shows the others as "Segera"', as
 	await expect(page.getByRole('link', { name: /User/ })).toHaveAttribute('href', '/settings/users');
 	await expect(page.getByText('Segera')).toHaveCount(3);
 });
+
+test('collapsing the sidebar to rail mode survives a reload', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.goto('/');
+	await signIn(page);
+
+	const collapseButton = page.getByRole('button', { name: 'Ciutkan sidebar' });
+	await expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
+	await collapseButton.click();
+
+	const expandButton = page.getByRole('button', { name: 'Lebarkan sidebar' });
+	await expect(expandButton).toHaveAttribute('aria-expanded', 'false');
+
+	await page.reload();
+	await signIn(page);
+
+	await expect(page.getByRole('button', { name: 'Lebarkan sidebar' })).toHaveAttribute(
+		'aria-expanded',
+		'false'
+	);
+});

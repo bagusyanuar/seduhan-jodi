@@ -10,6 +10,8 @@ export interface Breadcrumb {
 export interface HeaderLabels {
 	breadcrumbs: string;
 	openSidebar: string;
+	collapseSidebar: string;
+	expandSidebar: string;
 	account: string;
 	changePassword: string;
 	logout: string;

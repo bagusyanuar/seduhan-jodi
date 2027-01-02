@@ -32,10 +32,10 @@
 
 {#if session.status === 'authenticated' && profile}
 	<AppShell scrollKey={page.url.pathname}>
-		{#snippet sidebar()}
-			<Sidebar items={navItems} currentPath={page.url.pathname}>
+		{#snippet sidebar({ collapsed })}
+			<Sidebar items={navItems} currentPath={page.url.pathname} {collapsed}>
 				{#snippet brand()}
-					<AppBrand />
+					<AppBrand {collapsed} />
 				{/snippet}
 			</Sidebar>
 		{/snippet}
