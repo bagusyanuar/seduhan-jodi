@@ -42,8 +42,8 @@ type App struct {
 	API       fiber.Router
 }
 
-// NewApp constructs an App with global recovery, request ID, request logging, health probes,
-// and the /api/v1 router group.
+// NewApp constructs an App with global recovery, request ID, security headers, request logging,
+// health probes, and the /api/v1 router group.
 func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App {
 	if log == nil {
 		log = zap.NewNop()
@@ -68,6 +68,7 @@ func NewApp(cfg config.Config, log *zap.Logger, db *gorm.DB) *App {
 
 	httpApp.Use(recover.New())
 	httpApp.Use(requestIDMiddleware())
+	httpApp.Use(securityHeadersMiddleware())
 	httpApp.Use(requestLoggerMiddleware(log))
 
 	httpApp.Get("/healthz", healthzHandler())

@@ -6,9 +6,9 @@
 | **Kode ID** | `CORE-PLATFORM` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`), serta semua modul di `packages/go-core/modules` |
 | **Status** | Draft |
-| **Versi** | 0.9 |
+| **Versi** | 0.10 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-31 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0002](./adr/0002-go-modular-monolith.md), [ADR-0008](./adr/0008-database-and-migration-strategy.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), [ADR-0012](./adr/0012-backend-apps-per-system-and-go-core.md), [Modul dan Event](./modules-and-events.md), rule `go-architecture.md`, `go-events-outbox.md`, `go-data-modeling.md`, `go-logging.md`, `go-response.md`, `multi-outlet.md` |
 
 ## Riwayat Perubahan
@@ -24,6 +24,7 @@
 | 0.7 | 2026-12-27 | Developer warehouse | Bagian 3: `DATABASE_URL` divalidasi saat start, DSN key-value ditolak, password kuat lewat percent-encoding, `@` setelah host wajib `%40` (PR #61) |
 | 0.8 | 2026-12-30 | Developer warehouse | Bagian 2, 3, 9.1, 9.2: tambah `platform/services.go`, `platform/authkeys/`, `platform/middleware/`, `migrations/org/`, `Config.Auth`, `HTTP.AllowedOrigins`, `HTTP.TrustedProxies` (perilaku proxy tepercaya di `NewApp`), dan field `Services` di `App` dan `Worker` (#67) |
 | 0.9 | 2026-12-31 | Developer warehouse | Bagian 9.1: error handler `platform.App` memakai pesan bahasa Indonesia dan mencatat 5xx beserta `request_id` (#115) |
+| 0.10 | 2027-01-02 | Developer warehouse | Bagian 9.1: middleware global header security (`X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Referrer-Policy`, `Cross-Origin-Resource-Policy`) di `platform.App` (#132) |
 
 ---
 
@@ -506,7 +507,11 @@ type App struct {
 }
 
 // NewApp membangun App dari dependensi yang sudah dibuka. Middleware global yang dipasang:
-// Recovery, request ID (contextutil.SetRequestID, header X-Request-ID), dan request logger.
+// Recovery, request ID (contextutil.SetRequestID, header X-Request-ID), header security
+// (X-Content-Type-Options: nosniff, X-Frame-Options: DENY,
+// Content-Security-Policy: default-src 'none'; frame-ancestors 'none',
+// Referrer-Policy: no-referrer, Cross-Origin-Resource-Policy: same-site), dan request logger.
+// HSTS dan header untuk file SPA berada di web server atau Cloudflare (ADR hosting-adr).
 // Bila HTTP_TRUSTED_PROXIES terisi, NewApp mengaktifkan TrustProxy + EnableIPValidation
 // (header X-Forwarded-For hanya dipercaya dari proxy tersebut).
 // Error handler Fiber memetakan error ke envelope pkg/response dengan pesan berbahasa Indonesia
