@@ -73,4 +73,33 @@ describe('Dialog', () => {
 		await render(DialogDemo, { open: true, closeDisabled: true });
 		await expect.element(page.getByRole('button', { name: 'Tutup' })).toBeDisabled();
 	});
+
+	it('ignores Escape and overlay clicks while closeDisabled is true', async () => {
+		const screen = await render(DialogDemo, { open: true, closeDisabled: true });
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await press(overlay());
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+	});
+
+	it('respects caller escapeKeydownBehavior when closeDisabled is false', async () => {
+		const screen = await render(DialogDemo, {
+			open: true,
+			escapeKeydownBehavior: 'ignore'
+		});
+		await userEvent.keyboard('{Escape}');
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+	});
+
+	it('respects caller interactOutsideBehavior when closeDisabled is false', async () => {
+		const screen = await render(DialogDemo, {
+			open: true,
+			interactOutsideBehavior: 'ignore'
+		});
+		await press(overlay());
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+	});
 });
