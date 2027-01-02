@@ -1,0 +1,107 @@
+extends:
+  - recommended
+
+apis:
+  common:
+    root: api-spec/common.yaml
+    rules:
+      no-unused-components: off
+  org-shared:
+    root: api-spec/modules/org/shared.yaml
+    rules:
+      no-unused-components: off
+
+rules:
+  info-license: off
+  no-empty-servers: off
+  operation-operationId: error
+  operation-operationId-unique: error
+
+  rule/property-snake-case:
+    severity: error
+    subject:
+      type: SchemaProperties
+    assertions:
+      casing: snake_case
+
+  rule/no-number-type:
+    severity: error
+    subject:
+      type: Schema
+      property: type
+    assertions:
+      notPattern: /^number$/
+
+  rule/money-format-present:
+    severity: error
+    subject:
+      type: Schema
+      matchParentKeys: /(^|_)(amount|price|total|subtotal|value|cost|fee|charge|balance|debit|credit|credit_limit)(_after)?$/
+    assertions:
+      required:
+        - type
+        - format
+
+  rule/money-type:
+    severity: error
+    subject:
+      type: Schema
+      matchParentKeys: /(^|_)(amount|price|total|subtotal|value|cost|fee|charge|balance|debit|credit|credit_limit)(_after)?$/
+      property: type
+    assertions:
+      const: integer
+
+  rule/money-format-value:
+    severity: error
+    subject:
+      type: Schema
+      matchParentKeys: /(^|_)(amount|price|total|subtotal|value|cost|fee|charge|balance|debit|credit|credit_limit)(_after)?$/
+      property: format
+    assertions:
+      const: int64
+
+  rule/quantity-type-present:
+    severity: error
+    subject:
+      type: Schema
+      matchParentKeys: /(^|_)(qty|quantity|factor|stock)(_after)?$/
+    assertions:
+      required:
+        - type
+
+  rule/quantity-string:
+    severity: error
+    subject:
+      type: Schema
+      matchParentKeys: /(^|_)(qty|quantity|factor|stock)(_after)?$/
+      property: type
+    assertions:
+      const: string
+
+  rule/error-response-schema-present:
+    severity: error
+    where:
+      - subject:
+          type: Response
+          matchParentKeys: /^[45](\d\d|XX)$/
+        assertions:
+          defined: true
+    subject:
+      type: MediaType
+    assertions:
+      required:
+        - schema
+
+  rule/error-response-ref:
+    severity: error
+    where:
+      - subject:
+          type: Response
+          matchParentKeys: /^[45](\d\d|XX)$/
+        assertions:
+          defined: true
+    subject:
+      type: MediaType
+      property: schema
+    assertions:
+      ref: /(common\.yaml)?#\/components\/schemas\/ErrorEnvelope$/

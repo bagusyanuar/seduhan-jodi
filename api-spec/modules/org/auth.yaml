@@ -10,7 +10,9 @@ servers:
 - url: /api/v1
 tags:
 - name: auth
+  description: Autentikasi, sesi, dan profil pengguna saat ini
 - name: login-history
+  description: Riwayat login pengguna
 paths:
   /auth/login:
     post:

@@ -9,6 +9,7 @@ servers:
 - url: /api/v1
 tags:
 - name: users
+  description: Manajemen pengguna dan penetapan peran
 paths:
   /users:
     get:

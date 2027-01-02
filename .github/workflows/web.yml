@@ -9,6 +9,7 @@ on:
       - '!packages/go-core/**'
       - '!packages/dart/**'
       - 'api-spec/**'
+      - 'redocly.yaml'
       - 'scripts/bundle-spec.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -29,6 +30,7 @@ on:
       - '!packages/go-core/**'
       - '!packages/dart/**'
       - 'api-spec/**'
+      - 'redocly.yaml'
       - 'scripts/bundle-spec.mjs'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -86,6 +88,8 @@ jobs:
             turbo-${{ runner.os }}-
       - name: Format check
         run: pnpm format:check
+      - name: Spec lint
+        run: pnpm spec:lint
       - name: Lint, check, test, build, contract, storybook
         run: pnpm turbo run lint check test build contract storybook:build
       - name: Generated theme is up to date

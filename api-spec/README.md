@@ -7,6 +7,8 @@ OpenAPI 3.0 contract between the Go APIs and the web and Flutter apps (rule `.ag
 
 Change the spec first, then the code. Web DTOs/Zod schemas (`infrastructure/<feature>.dto.ts`) are hand-written and checked against these files in CI (`pnpm turbo run contract`), while Go handler DTOs are hand-written and checked manually against the spec during PR review (ADR-0015). Dart continues to use OpenAPI codegen (ADR-0007).
 
+Lint the spec against team rules (`redocly.yaml`): `pnpm spec:lint`.
+
 Check that the files parse:
 
 ```bash
