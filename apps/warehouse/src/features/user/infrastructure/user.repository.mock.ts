@@ -1,18 +1,24 @@
 import {
+	ConflictError,
 	err,
+	ForbiddenError,
 	mockDelay,
 	ok,
 	ValidationError,
 	type PaginatedResult,
 	type Result
 } from '@seduhan/web-core';
-import type { User } from '../domain/user.entity';
+import { ROLE_SEEDS } from '$features/role/infrastructure/role.seed';
+import type { CreatedUser, User } from '../domain/user.entity';
 import type { UserListFilters, UserListParams, UserRepository } from '../domain/user.repository';
-import { mapUserListItemDtoToEntity } from './user.mapper';
-import { USER_SEED_RECORDS } from './user.seed';
+import type { CreateUserInput } from '../domain/user.schema';
+import type { UserListItemDto } from './user.dto';
+import { mapCreateUserInputToDto, mapUserListItemDtoToEntity } from './user.mapper';
+import { USER_SEED_RECORDS, type UserSeedRecord } from './user.seed';
 
 const MOCK_DELAY_MS = 150;
 const MAX_PER_PAGE = 100;
+const MOCK_TEMPORARY_PASSWORD = 'Sementara#2027';
 
 /** Matches PostgreSQL default ordering: NULLS LAST on ASC, NULLS FIRST on DESC. */
 function compareNullableTimestamp(
@@ -26,6 +32,14 @@ function compareNullableTimestamp(
 }
 
 export class UserRepositoryMock implements UserRepository {
+	readonly #isOwner: () => boolean;
+	readonly #records: UserSeedRecord[];
+
+	constructor(isOwner: () => boolean = () => true) {
+		this.#isOwner = isOwner;
+		this.#records = [...USER_SEED_RECORDS];
+	}
+
 	async list(
 		params: UserListParams,
 		filters?: UserListFilters
@@ -55,7 +69,7 @@ export class UserRepositoryMock implements UserRepository {
 		}
 
 		const query = params.search?.trim().toLowerCase() ?? '';
-		const filtered = USER_SEED_RECORDS.filter(({ dto }) => {
+		const filtered = this.#records.filter(({ dto }) => {
 			if (filters?.status && dto.status !== filters.status) return false;
 			if (filters?.roleId && !dto.roles.some((role) => role.id === filters.roleId)) return false;
 			if (!query) return true;
@@ -101,6 +115,90 @@ export class UserRepositoryMock implements UserRepository {
 				totalData,
 				totalPages
 			}
+		});
+	}
+
+	async create(input: CreateUserInput): Promise<Result<CreatedUser>> {
+		await mockDelay(MOCK_DELAY_MS);
+		const request = mapCreateUserInputToDto(input);
+
+		const activeRoleMap = new Map(
+			ROLE_SEEDS.filter((role) => role.status === 'active').map((role) => [role.id, role])
+		);
+		const resolvedRoles = request.role_ids.map((id) => activeRoleMap.get(id));
+		if (resolvedRoles.some((role) => role === undefined)) {
+			return err(
+				new ValidationError({
+					code: 'VALIDATION_ERROR',
+					message: 'Data yang dikirim belum valid',
+					status: 422,
+					fieldErrors: {
+						role_ids: ['memuat role yang tidak ditemukan atau tidak aktif']
+					}
+				})
+			);
+		}
+
+		const roles = resolvedRoles.map((role) => ({
+			id: role!.id,
+			name: role!.name,
+			code: role!.code
+		}));
+
+		if (roles.some((role) => role.code === 'owner') && !this.#isOwner()) {
+			return err(
+				new ForbiddenError({
+					code: 'OWNER_ONLY',
+					message: 'Hanya Owner yang dapat mengelola akun atau role Owner',
+					status: 403
+				})
+			);
+		}
+
+		if (
+			this.#records.some(({ dto }) => dto.username.toLowerCase() === request.username.toLowerCase())
+		) {
+			return err(
+				new ConflictError({
+					code: 'USERNAME_TAKEN',
+					message: 'Username sudah digunakan user lain',
+					status: 409
+				})
+			);
+		}
+
+		if (
+			request.email &&
+			this.#records.some(({ dto }) => dto.email?.toLowerCase() === request.email!.toLowerCase())
+		) {
+			return err(
+				new ConflictError({
+					code: 'EMAIL_TAKEN',
+					message: 'Email sudah digunakan user lain',
+					status: 409
+				})
+			);
+		}
+
+		const dto: UserListItemDto = {
+			id: crypto.randomUUID(),
+			name: request.name,
+			username: request.username,
+			email: request.email ?? null,
+			status: 'active',
+			must_change_password: true,
+			last_login_at: null,
+			roles
+		};
+
+		this.#records.push({
+			dto,
+			createdAtMs: Date.now()
+		});
+
+		return ok({
+			user: mapUserListItemDtoToEntity(dto),
+			temporaryPassword: MOCK_TEMPORARY_PASSWORD
 		});
 	}
 }

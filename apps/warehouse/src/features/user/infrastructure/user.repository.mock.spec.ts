@@ -1,5 +1,6 @@
-import { isErrorCode } from '@seduhan/web-core';
+import { isErrorCode, ValidationError } from '@seduhan/web-core';
 import { describe, expect, it } from 'vitest';
+import { ROLE_SEEDS } from '$features/role/infrastructure/role.seed';
 import { userListItemDto } from './user.dto';
 import { UserRepositoryMock } from './user.repository.mock';
 import { MOCK_USER_SEEDS } from './user.seed';
@@ -89,6 +90,93 @@ describe('UserRepositoryMock', () => {
 		expect(result.success).toBe(false);
 		if (!result.success) {
 			expect(isErrorCode(result.error, 'VALIDATION_ERROR')).toBe(true);
+		}
+	});
+
+	it('creates a user and includes it in subsequent list calls', async () => {
+		const instance = new UserRepositoryMock();
+		const staffRole = ROLE_SEEDS.find((r) => r.code === 'warehouse_staff')!;
+
+		const created = await instance.create({
+			name: 'Andi Gudang',
+			username: 'andi.gudang',
+			email: '',
+			roleIds: [staffRole.id]
+		});
+
+		expect(created.success).toBe(true);
+		if (created.success) {
+			expect(created.data.temporaryPassword).toBe('Sementara#2027');
+			expect(created.data.user.username).toBe('andi.gudang');
+			expect(created.data.user.email).toBeNull();
+		}
+
+		const listed = await instance.list({ page: 1, perPage: 10, search: 'andi.gudang' });
+		expect(listed.success && listed.data.items.some((u) => u.username === 'andi.gudang')).toBe(
+			true
+		);
+	});
+
+	it('rejects duplicate username and email even when the existing user is inactive', async () => {
+		const inactiveSeed = MOCK_USER_SEEDS.find((u) => u.status === 'inactive' && u.email)!;
+		const staffRole = ROLE_SEEDS.find((r) => r.code === 'warehouse_staff')!;
+
+		const dupUsername = await repo.create({
+			name: 'Duplikat Username',
+			username: inactiveSeed.username,
+			email: 'unik@yuli.example',
+			roleIds: [staffRole.id]
+		});
+		expect(dupUsername.success).toBe(false);
+		if (!dupUsername.success) {
+			expect(isErrorCode(dupUsername.error, 'USERNAME_TAKEN')).toBe(true);
+		}
+
+		const dupEmail = await repo.create({
+			name: 'Duplikat Email',
+			username: 'user.unik.baru',
+			email: inactiveSeed.email!,
+			roleIds: [staffRole.id]
+		});
+		expect(dupEmail.success).toBe(false);
+		if (!dupEmail.success) {
+			expect(isErrorCode(dupEmail.error, 'EMAIL_TAKEN')).toBe(true);
+		}
+	});
+
+	it('rejects assigning Owner role when caller is not Owner', async () => {
+		const nonOwnerRepo = new UserRepositoryMock(() => false);
+		const ownerRole = ROLE_SEEDS.find((r) => r.code === 'owner')!;
+
+		const result = await nonOwnerRepo.create({
+			name: 'Calon Owner',
+			username: 'calon.owner',
+			email: '',
+			roleIds: [ownerRole.id]
+		});
+
+		expect(result.success).toBe(false);
+		if (!result.success) {
+			expect(isErrorCode(result.error, 'OWNER_ONLY')).toBe(true);
+		}
+	});
+
+	it('rejects inactive role with VALIDATION_ERROR on role_ids', async () => {
+		const inactiveRole = ROLE_SEEDS.find((r) => r.status === 'inactive')!;
+
+		const result = await repo.create({
+			name: 'Pakai Role Nonaktif',
+			username: 'role.nonaktif',
+			email: '',
+			roleIds: [inactiveRole.id]
+		});
+
+		expect(result.success).toBe(false);
+		if (!result.success) {
+			expect(result.error).toBeInstanceOf(ValidationError);
+			if (result.error instanceof ValidationError) {
+				expect(result.error.fieldErrors).toHaveProperty('role_ids');
+			}
 		}
 	});
 });

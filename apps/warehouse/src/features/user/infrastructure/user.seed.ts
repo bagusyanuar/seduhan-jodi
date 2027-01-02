@@ -1,7 +1,9 @@
 import { ROLE_SEEDS } from '$features/role/infrastructure/role.seed';
 import type { RoleRefDto, UserListItemDto } from './user.dto';
 
-const ROLES: readonly RoleRefDto[] = ROLE_SEEDS;
+const ROLES: readonly RoleRefDto[] = ROLE_SEEDS.filter((role) => role.status === 'active').map(
+	({ id, name, code }) => ({ id, name, code })
+);
 
 const SEED_NAMES: readonly [string, string][] = [
 	['Adi Nugroho', 'adi.nugroho'],

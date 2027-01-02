@@ -9,9 +9,14 @@ import { userColumns } from '../components/user-table/user-table.columns';
 import { userKeys } from './user.query-keys';
 
 const SORT_FIELDS: readonly UserSortField[] = ['name', 'username', 'created_at', 'last_login_at'];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isUserStatus(value: string): value is UserStatus {
 	return value === 'active' || value === 'inactive';
+}
+
+function isUuid(value: string): boolean {
+	return UUID_PATTERN.test(value);
 }
 
 export function useUserPage(
@@ -24,12 +29,13 @@ export function useUserPage(
 		replace: (url) => (getListUrl() ?? fallbackListUrl).replace(url)
 	};
 
-	const list = createListState<UserSortField, 'status'>({
+	const list = createListState<UserSortField, 'status' | 'role'>({
 		url: listUrl,
 		sortFields: SORT_FIELDS,
 		defaultSort: { id: 'name', desc: false },
 		filters: {
-			status: isUserStatus
+			status: isUserStatus,
+			role: isUuid
 		}
 	});
 
@@ -42,9 +48,11 @@ export function useUserPage(
 	});
 
 	const statusFilter = $derived(list.filter('status') as UserStatus | '');
+	const roleFilter = $derived(list.filter('role'));
 
 	const filters = $derived<UserListFilters>({
-		status: statusFilter === '' ? undefined : statusFilter
+		status: statusFilter === '' ? undefined : statusFilter,
+		roleId: roleFilter === '' ? undefined : roleFilter
 	});
 
 	const query = createQuery(() => ({
@@ -100,6 +108,12 @@ export function useUserPage(
 		},
 		set statusFilter(value: UserStatus | '') {
 			list.setFilter('status', value);
+		},
+		get roleFilter() {
+			return roleFilter;
+		},
+		set roleFilter(value: string) {
+			list.setFilter('role', value);
 		},
 		setDebouncedSearch: list.setSearch,
 		resetFilters: list.reset,

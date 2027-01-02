@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { UserListItemDto } from './user.dto';
-import { mapUserListItemDtoToEntity } from './user.mapper';
+import type { UserListItemDto, UserWithTemporaryPasswordDto } from './user.dto';
+import {
+	mapCreateUserInputToDto,
+	mapUserListItemDtoToEntity,
+	mapUserWithTemporaryPasswordDtoToEntity
+} from './user.mapper';
 
 describe('mapUserListItemDtoToEntity', () => {
 	it('maps every field of a full DTO', () => {
@@ -66,5 +70,59 @@ describe('mapUserListItemDtoToEntity', () => {
 		expect(mapUserListItemDtoToEntity(dto).roles).toEqual([
 			{ id: '0195a1b2-0000-7000-8000-000000000104', name: 'Kurir', code: null }
 		]);
+	});
+});
+
+describe('mapCreateUserInputToDto', () => {
+	it('maps empty email to null and normalizes name and username', () => {
+		expect(
+			mapCreateUserInputToDto({
+				name: ' Andi Gudang ',
+				username: ' Andi.Gudang ',
+				email: '  ',
+				roleIds: ['0195a1b2-0000-7000-8000-000000000103']
+			})
+		).toEqual({
+			name: 'Andi Gudang',
+			username: 'andi.gudang',
+			email: null,
+			role_ids: ['0195a1b2-0000-7000-8000-000000000103']
+		});
+	});
+});
+
+describe('mapUserWithTemporaryPasswordDtoToEntity', () => {
+	it('maps user and temporary_password', () => {
+		const dto: UserWithTemporaryPasswordDto = {
+			user: {
+				id: '0195a1b2-0000-7000-8000-000000000099',
+				name: 'Andi Gudang',
+				username: 'andi.gudang',
+				email: null,
+				status: 'active',
+				must_change_password: true,
+				last_login_at: null,
+				roles: [{ id: '0195a1b2-0000-7000-8000-000000000103', name: 'Staf gudang' }],
+				version: 1,
+				active_session_count: 0,
+				created_at: '2026-12-01T09:15:00.000Z',
+				updated_at: '2026-12-01T09:15:00.000Z'
+			},
+			temporary_password: 'Sementara#2027'
+		};
+
+		expect(mapUserWithTemporaryPasswordDtoToEntity(dto)).toEqual({
+			user: {
+				id: '0195a1b2-0000-7000-8000-000000000099',
+				name: 'Andi Gudang',
+				username: 'andi.gudang',
+				email: null,
+				status: 'active',
+				mustChangePassword: true,
+				lastLoginAt: null,
+				roles: [{ id: '0195a1b2-0000-7000-8000-000000000103', name: 'Staf gudang', code: null }]
+			},
+			temporaryPassword: 'Sementara#2027'
+		});
 	});
 });
