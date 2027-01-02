@@ -166,6 +166,20 @@ describe('createListState', () => {
 			expect(state.searchInput).toBe('budi');
 			expect(state.search).toBe('budi');
 		});
+
+		it('preserves trailing space in searchInput after debounced commit while typing two words', () => {
+			const { url, state } = makeState('http://localhost/users');
+
+			state.searchInput = 'adi ';
+			state.setSearch('adi');
+
+			expect(state.search).toBe('adi');
+			expect(state.searchInput).toBe('adi ');
+
+			// External navigation still resets searchInput
+			url.set('http://localhost/users');
+			expect(state.searchInput).toBe('');
+		});
 	});
 
 	describe('storage', () => {
@@ -200,6 +214,32 @@ describe('createListState', () => {
 			expect(state.pagination.pageSize).toBe(10);
 			state.setPagination({ pageIndex: 0, pageSize: 20 });
 			expect(state.pagination.pageSize).toBe(20);
+		});
+
+		it('does not throw when accessing global localStorage throws SecurityError', () => {
+			const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+			Object.defineProperty(globalThis, 'localStorage', {
+				configurable: true,
+				get() {
+					throw new Error('SecurityError');
+				}
+			});
+			try {
+				const url = createFakeListUrl('http://localhost/users');
+				const state = createListState<SortField, FilterKey>({
+					url,
+					sortFields: ['name', 'username', 'created_at'],
+					defaultSort: { id: 'name', desc: false },
+					filters: { status: (value) => value === 'active' || value === 'inactive' }
+				});
+				expect(state.pagination.pageSize).toBe(10);
+			} finally {
+				if (originalDescriptor) {
+					Object.defineProperty(globalThis, 'localStorage', originalDescriptor);
+				} else {
+					Reflect.deleteProperty(globalThis, 'localStorage');
+				}
+			}
 		});
 	});
 });

@@ -70,6 +70,14 @@ function writeStoredPageSize(
 	}
 }
 
+function getDefaultStorage(): Pick<Storage, 'getItem' | 'setItem'> | undefined {
+	try {
+		return typeof localStorage !== 'undefined' ? localStorage : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function readSearchParam(url: URL): string {
 	return url.searchParams.get('search')?.trim() ?? '';
 }
@@ -78,8 +86,7 @@ export function createListState<TSort extends string, TFilter extends string>(
 	options: ListStateOptions<TSort, TFilter>
 ): ListState<TSort, TFilter> {
 	const pageSizes = options.pageSizes ?? DEFAULT_PAGE_SIZES;
-	const storage =
-		options.storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
+	const storage = options.storage ?? getDefaultStorage();
 	const sortFieldSet = new Set<string>(options.sortFields);
 	const filterKeys = Object.keys(options.filters) as TFilter[];
 
@@ -154,10 +161,12 @@ export function createListState<TSort extends string, TFilter extends string>(
 			commitUrl(nextUrl, currentUrl);
 
 			const updatedUrlSearch = readSearchParam(options.url.read());
-			if (updatedUrlSearch === trimmed) {
-				draftSearch = null;
+			const anchor = updatedUrlSearch === trimmed ? trimmed : currentUrlSearch;
+			if (draftSearch !== null && draftSearch.value.trim() === trimmed) {
+				draftSearch = { value: draftSearch.value, forUrlSearch: anchor };
 			} else {
-				draftSearch = { value: trimmed, forUrlSearch: currentUrlSearch };
+				draftSearch =
+					updatedUrlSearch === trimmed ? null : { value: trimmed, forUrlSearch: anchor };
 			}
 		},
 
