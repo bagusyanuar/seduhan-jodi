@@ -34,6 +34,7 @@ Every token the reviewer reads is paid again on each turn of the review, so read
 - Mutation testing (break the code, check that a test fails) only on risky paths (money, stock, numbering, concurrency, sync, auth) or to prove a blocker or major. Never leave a mutation in the tree.
 - Never wait or poll for CI inside the review (pass 7).
 - Large docs: read the "Daftar Isi" and the sections the change touches, never the whole contract.
+- OpenAPI files: do not read the raw YAML diff first. Check out the head, then run `scripts/spec-summary.sh` (spec files changed since `origin/main`; `--base <sha>` for a re-review; or name the files): one line per endpoint and per schema, enough to compare paths, permissions, fields, optional and nullable, and status codes with the contract and the handlers. Open the YAML only for what the summary leaves out (lengths, patterns, examples, field descriptions) or to quote a finding's `path:line`. Do not re-check what `pnpm spec:lint` enforces in CI (`redocly.yaml`: snake_case properties, no `number` type, money as `integer`/`int64`, quantities as `string`, error responses using `ErrorEnvelope`).
 
 ## 2. Pick the Lenses
 ```bash

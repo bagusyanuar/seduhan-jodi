@@ -76,7 +76,7 @@ skills_of() {
   case "$1" in
     go) echo "go-best-practices, go-security-audit (handlers, auth, SQL, secrets), go-test-generator, rbac-lookup (permissions), observability-health (health/metrics)" ;;
     migrations) echo "db-migration" ;;
-    api) echo "add-endpoint" ;;
+    api) echo "add-endpoint; read the spec through scripts/spec-summary.sh first" ;;
     svelte) echo "svelte-runes, feature-architecture, api-integration, tanstack-svelte (tables), superforms (forms), interaction-states, cva-tailwind, ux-audit (visible UI)" ;;
     flutter) echo "flutter-feature-testing, offline-schema-and-sync (synced tables), flutter-api-integration, flutter-build-check" ;;
     docs) echo "new-prd, new-adr, new-user-story (structure and IDs)" ;;
