@@ -29,9 +29,9 @@ This skill holds no stack rules of its own: it **routes** to `.agents/rules/` an
 
 ### Keep the review lean
 Every token the reviewer reads is paid again on each turn of the review, so read only what a finding can come from:
-- Read the matched rules and the lens checklists (section 2). Open a full skill only to confirm a specific finding.
+- Read the matched rules and the lens checklists (section 2), skipping rules marked `covered by checklist`. Open such a rule or a full skill only to confirm a specific finding.
 - Run only the tests the change touches (`go test ./<pkg>/...`, `pnpm --filter <pkg> test -- <file>`); CI runs the full suite.
-- Mutation testing (break the code, check that a test fails) only on risky paths (money, stock, numbering, concurrency, sync, auth) or to prove a blocker or major. Never leave a mutation in the tree.
+- Mutation testing (break the code, check that a test fails) only on risky paths (money, stock, numbering, concurrency, sync, auth) or to prove a blocker or major. In a web-only PR (no Go, migrations, or Flutter), mutate only to prove a blocker or major. Never leave a mutation in the tree.
 - Never wait or poll for CI inside the review (pass 7).
 - Large docs: read the "Daftar Isi" and the sections the change touches, never the whole contract.
 - OpenAPI files: do not read the raw YAML diff first. Check out the head, then run `scripts/spec-summary.sh` (spec files changed since `origin/main`; `--base <sha>` for a re-review; or name the files): one line per endpoint and per schema, enough to compare paths, permissions, fields, optional and nullable, and status codes with the contract and the handlers. Open the YAML only for what the summary leaves out (lengths, patterns, examples, field descriptions) or to quote a finding's `path:line`. Do not re-check what `pnpm spec:lint` enforces in CI (`redocly.yaml`: snake_case properties, no `number` type, money as `integer`/`int64`, quantities as `string`, error responses using `ErrorEnvelope`).
@@ -40,9 +40,9 @@ Every token the reviewer reads is paid again on each turn of the review, so read
 ```bash
 scripts/review-scope.sh <N>
 ```
-It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents), the **rules** that match the changed files through each rule's `paths:` frontmatter, the always-on rules, the **checklist** per lens, and the **skills** that the changed files touch. Read every matched rule before judging code under it, then the lens checklist. Where a lens has a checklist (`checklists/<lens>.md`, today `go` and `svelte`), it replaces reading the listed skills; open a listed skill only to confirm a finding. Lenses without a checklist: read the listed skills where the change falls in their area.
+It lists the **lenses** (go, migrations, svelte, flutter, api, docs, ci, agents), the **rules** that match the changed files through each rule's `paths:` frontmatter, the always-on rules, the **checklist** per lens, and the **skills** that the changed files touch. Read every matched rule before judging code under it, then the lens checklist. A rule marked `covered by checklist` (today the `svelte-*` rules) is replaced by that checklist. Where a lens has a checklist (`checklists/<lens>.md`, today `go` and `svelte`), it replaces reading the listed skills; open a listed skill only to confirm a finding. Lenses without a checklist: read the listed skills where the change falls in their area.
 
-The lens to file mapping and the skills per lens live in `scripts/review-scope.sh` (`lens_of`, `skills_of`, `skills_for_file`). Keep each checklist in `checklists/` in sync with the skills it distills: a PR that changes a checked rule in one of those skills updates the checklist too.
+The lens to file mapping and the skills per lens live in `scripts/review-scope.sh` (`lens_of`, `skills_of`, `skills_for_file`). Keep each checklist in `checklists/` in sync with the skills and rules it distills: a PR that changes a checked item in one of them updates the checklist too.
 
 ### Reviewer model
 The script ends with `Reviewer model: sonnet` or `Reviewer model: opus` and the reasons (high-risk areas in `scripts/lib/review-risk.sh`, several backend modules, or more than 400 changed lines). Run the review on the suggested tier or a stronger one. If you run on a lighter tier than suggested, say so in the verdict comment's summary so the user can ask for a rerun. The suggestion never replaces the rule that the reviewer is not the PR's author.
@@ -53,7 +53,7 @@ Do not ask which model or mode to use: run the review in a subagent on the sugge
 1. **Plan compliance.** Against the issue's `### Implementation plan` and acceptance criteria: every listed file, public signature, and required test exists; nothing outside the scope or listed under "do not change" was touched; the contract it cites (`docs/architecture/...`) is followed. A missing required test is a finding.
 2. **Correctness.** Logic errors, wrong error mapping, nil or empty handling, off-by-one, wrong scope filter, broken edge cases from the acceptance criteria.
 3. **Robustness** (section 4). Mandatory for every go, migrations, svelte, and flutter lens.
-4. **Rules.** Each matched rule from step 2, plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`) and `AGENTS.md` critical instructions (spec first, new Web DTOs in `infrastructure/<feature>.dto.ts` registered in the contract check, generated Dart code not committed, no AI attribution).
+4. **Rules.** Each matched rule from step 2 (through the checklist when marked as covered), plus the always-on rules (`multi-outlet`, `money-precision`, `tooling`) and `AGENTS.md` critical instructions (spec first, new Web DTOs in `infrastructure/<feature>.dto.ts` registered in the contract check, generated Dart code not committed, no AI attribution).
    - **Go DTO vs spec:** for every changed handler, compare JSON field names, types, required, nullable, enum values, and every response status code with `api-spec/`; list the checked endpoints in the review comment.
 5. **Tests.** Assertions prove the behavior (not only that code runs); failure and concurrency paths covered where the plan asks; integration tests skip cleanly without `TEST_DATABASE_URL`; no sleeps used as synchronization.
 6. **Docs.** Behavior changes update the PRD, module spec, contract, or event catalog in the same PR (`docs.md`).
