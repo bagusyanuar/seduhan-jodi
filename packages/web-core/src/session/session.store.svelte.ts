@@ -1,7 +1,7 @@
 import type { TokenRefresher } from '../api/client';
-import type { AppError } from '../errors/app-error';
+import { type AppError, UnauthorizedError } from '../errors/app-error';
 import { isErrorCode } from '../errors/is-error-code';
-import type { Result } from '../result';
+import { err, type Result } from '../result';
 import type { AuthRepository } from './auth.repository';
 import type { SessionProfile } from './me.mapper';
 
@@ -72,6 +72,33 @@ export class SessionStore {
 			this.#bootError = null;
 		} else {
 			this.#accessToken = null;
+		}
+		return result;
+	}
+
+	async reloadProfile(): Promise<Result<SessionProfile>> {
+		if (this.#status !== 'authenticated') {
+			return err(
+				new UnauthorizedError({
+					code: 'SESSION_INVALID',
+					message: 'Sesi tidak aktif.',
+					status: 401
+				})
+			);
+		}
+		const gen = this.#generation;
+		const result = await this.#repository.getMe();
+		if (this.#generation !== gen) {
+			return err(
+				new UnauthorizedError({
+					code: 'SESSION_INVALID',
+					message: 'Sesi telah berakhir.',
+					status: 401
+				})
+			);
+		}
+		if (result.success) {
+			this.#profile = result.data;
 		}
 		return result;
 	}
