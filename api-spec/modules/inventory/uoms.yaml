@@ -1,0 +1,285 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: units of measure'
+  version: 0.1.0
+  description: 'Contract: docs/architecture/modules/inventory-contract.md. Business rules: docs/architecture/modules/inventory.md.
+
+    Shared inventory schemas: ./shared.yaml. Shared components: ../../common.yaml.
+
+    '
+servers:
+- url: /api/v1
+tags:
+- name: units
+  description: Daftar satuan
+paths:
+  /uoms:
+    get:
+      tags:
+      - units
+      operationId: listUoms
+      summary: List units
+      description: 'Permission: inventory.item.view. search matches code and name.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      - name: status
+        in: query
+        schema:
+          $ref: ../../common.yaml#/components/schemas/Status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Uom'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+    post:
+      tags:
+      - units
+      operationId: createUom
+      summary: Create Uom
+      description: 'Permission: inventory.uom.manage. Code is trimmed and lowercased, and cannot change later. Conflicts:
+        UOM_CODE_TAKEN.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUomRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Uom'
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /uoms/lookup:
+    get:
+      tags:
+      - units
+      operationId: lookupUoms
+      summary: Active units for pickers
+      description: 'Permission: login.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/UomLookupItem'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+  /uoms/{id}:
+    put:
+      tags:
+      - units
+      operationId: updateUom
+      summary: Update Uom
+      description: 'Permission: inventory.uom.manage. Conflicts: CONFLICT_STALE, UOM_DECIMAL_LOCKED (allows_decimal true to
+        false while an item uses the unit, BR-CORE-INVENTORY-060).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUomRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Uom'
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /uoms/{id}/deactivate:
+    post:
+      tags:
+      - units
+      operationId: deactivateUom
+      summary: Deactivate Uom
+      description: 'Permission: inventory.uom.manage. Conflicts: UOM_IN_USE (used by an active item, BR-CORE-INVENTORY-016).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Uom'
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /uoms/{id}/activate:
+    post:
+      tags:
+      - units
+      operationId: activateUom
+      summary: Reactivate Uom
+      description: 'Permission: inventory.uom.manage.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/Uom'
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    Uom:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - allows_decimal
+      - status
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        allows_decimal:
+          type: boolean
+        status:
+          $ref: ../../common.yaml#/components/schemas/Status
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+    CreateUomRequest:
+      type: object
+      required:
+      - code
+      - name
+      - allows_decimal
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: 'After trim and lowercase: ^[a-z0-9][a-z0-9._-]{0,19}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        allows_decimal:
+          type: boolean
+    UpdateUomRequest:
+      type: object
+      required:
+      - name
+      - allows_decimal
+      - version
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        allows_decimal:
+          type: boolean
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+    UomLookupItem:
+      $ref: ./shared.yaml#/components/schemas/UomRef

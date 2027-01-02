@@ -1,0 +1,192 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: shared schemas'
+  version: 0.1.0
+  description: 'Schemas used by more than one inventory feature file. No paths.
+
+    '
+servers:
+- url: /api/v1
+paths: {}
+components:
+  schemas:
+    UomRef:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - allows_decimal
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        allows_decimal:
+          type: boolean
+    CategoryRef:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+    ItemType:
+      type: string
+      enum:
+      - raw
+      - semi_finished
+      - merchandise
+      - supply
+    ItemUom:
+      type: object
+      required:
+      - uom
+      - conversion_factor
+      - is_base
+      - status
+      - used
+      properties:
+        uom:
+          $ref: '#/components/schemas/UomRef'
+        conversion_factor:
+          type: string
+          pattern: ^\d{1,10}(\.\d{1,4})?$
+          example: '12.0000'
+          description: Base units in one of this unit; 1 for the base unit.
+        is_base:
+          type: boolean
+        status:
+          $ref: ../../common.yaml#/components/schemas/Status
+        used:
+          type: boolean
+          description: True when a document uses this unit of the item; factor is locked and it cannot be deleted.
+    ItemBarcode:
+      type: object
+      required:
+      - id
+      - uom_id
+      - code
+      properties:
+        id:
+          type: string
+          format: uuid
+        uom_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+    ItemMinStock:
+      type: object
+      required:
+      - location_id
+      - min_stock
+      properties:
+        location_id:
+          type: string
+          format: uuid
+        min_stock:
+          type: string
+          example: '120.0000'
+          description: In the base unit.
+    ItemLocks:
+      type: object
+      required:
+      - base_uom_reason
+      properties:
+        base_uom_reason:
+          type: string
+          nullable: true
+          enum:
+          - used
+          - has_extra_uoms
+          - has_min_stock
+          - has_barcodes
+          - null
+          description: Why base_uom_id cannot change; null when it can.
+    ItemDetail:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - item_type
+      - category
+      - base_uom
+      - description
+      - track_expiry
+      - status
+      - version
+      - default_purchase_uom_id
+      - default_sales_uom_id
+      - uoms
+      - barcodes
+      - min_stocks
+      - locks
+      - deletable
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        item_type:
+          $ref: '#/components/schemas/ItemType'
+        category:
+          type: object
+          allOf:
+          - $ref: '#/components/schemas/CategoryRef'
+          nullable: true
+        base_uom:
+          $ref: '#/components/schemas/UomRef'
+        description:
+          type: string
+          nullable: true
+        track_expiry:
+          type: boolean
+        status:
+          $ref: ../../common.yaml#/components/schemas/Status
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+        default_purchase_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        default_sales_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        uoms:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemUom'
+        barcodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemBarcode'
+        min_stocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemMinStock'
+        locks:
+          $ref: '#/components/schemas/ItemLocks'
+        deletable:
+          type: boolean
+          description: False when a document or stock movement uses the item.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time

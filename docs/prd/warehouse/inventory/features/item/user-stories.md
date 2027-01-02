@@ -53,7 +53,7 @@ Aturan `BR-CORE-INVENTORY-*` ada di [spek modul `inventory`](../../../../../arch
 
 #### Konteks
 
-Perilaku saat penanda "boleh desimal" diubah pada satuan yang sudah dipakai belum ditetapkan di spek; diputuskan di task desain.
+Penanda "boleh desimal" pada satuan yang sudah dipakai barang hanya boleh berubah dari tidak ke ya (BR-CORE-INVENTORY-060).
 
 #### Acceptance Criteria
 
@@ -830,7 +830,7 @@ Perlu tidaknya impor di fase 1 bergantung jumlah barang (pertanyaan 6, belum ter
 
 #### Konteks
 
-Permission untuk ekspor belum ditetapkan PRD; diputuskan di task desain.
+Ekspor memakai permission `inventory.item.view`.
 
 #### Acceptance Criteria
 

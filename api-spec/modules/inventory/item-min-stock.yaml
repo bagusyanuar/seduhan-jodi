@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: minimum stock'
+  version: 0.1.0
+  description: 'Contract: docs/architecture/modules/inventory-contract.md. Business rules: docs/architecture/modules/inventory.md.
+
+    Shared inventory schemas: ./shared.yaml. Shared components: ../../common.yaml.
+
+    '
+servers:
+- url: /api/v1
+tags:
+- name: minimum stock
+  description: Stok minimum per lokasi
+paths:
+  /items/{id}/min-stock:
+    put:
+      tags:
+      - minimum stock
+      operationId: updateItemMinStock
+      summary: Set or clear the minimum stock at a location
+      description: 'Permission: inventory.min_stock.manage. quantity is in uom_id and is stored in the base unit; null clears.
+        Unknown location, unit that is not an active unit of the item, or a decimal on a whole-number unit (before or after
+        conversion, BR-CORE-INVENTORY-012): 422 VALIDATION_ERROR. Does not change the item version.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMinStockRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    UpdateMinStockRequest:
+      type: object
+      required:
+      - location_id
+      - quantity
+      properties:
+        location_id:
+          type: string
+          format: uuid
+        uom_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Required when quantity is not null.
+        quantity:
+          type: string
+          nullable: true
+          pattern: ^\d{1,10}(\.\d{1,4})?$
+          example: '10'
