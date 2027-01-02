@@ -1,8 +1,10 @@
 <script module lang="ts">
+	import type { ListUrlAdapter } from '@seduhan/web-core';
 	import { userUseCases, type UserUseCases } from '../../application/user.use-cases';
 
 	export interface UserListPageProps {
 		useCases?: UserUseCases;
+		listUrl?: ListUrlAdapter;
 	}
 </script>
 
@@ -19,9 +21,12 @@
 	import type { UserStatus } from '../../domain/user.entity';
 	import { useUserPage } from '../hooks/use-user-page.svelte';
 
-	let { useCases }: UserListPageProps = $props();
+	let { useCases, listUrl }: UserListPageProps = $props();
 
-	const page = useUserPage(() => useCases ?? userUseCases);
+	const page = useUserPage(
+		() => useCases ?? userUseCases,
+		() => listUrl
+	);
 
 	const statusItems: SelectItem[] = [
 		{ value: '', label: 'Semua status' },
