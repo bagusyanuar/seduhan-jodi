@@ -10,11 +10,18 @@
 	import { FLOATING_SURFACE } from '../../utils/floating';
 	import type { TooltipProps } from './tooltip.types';
 
-	let { content, children, side = 'top', class: className, ...rest }: TooltipProps = $props();
+	let {
+		content,
+		children,
+		side = 'top',
+		disabled = false,
+		class: className,
+		...rest
+	}: TooltipProps = $props();
 </script>
 
 <TooltipPrimitive.Provider delayDuration={TOOLTIP_DELAY_MS}>
-	<TooltipPrimitive.Root>
+	<TooltipPrimitive.Root {disabled}>
 		<TooltipPrimitive.Trigger>
 			{#snippet child({ props })}
 				{@render children({ props })}

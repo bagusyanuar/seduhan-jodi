@@ -16,29 +16,21 @@
 	const Icon = $derived(item.icon);
 </script>
 
-{#snippet link(triggerProps: TriggerProps = {})}
-	<!-- The app owns the URL: it is an internal route of the SPA. -->
-	<!-- eslint-disable svelte/no-navigation-without-resolve -->
-	<a
-		{...triggerProps}
-		href={item.href}
-		class={sidebarLinkVariants({ current, collapsed })}
-		aria-current={current ? 'page' : undefined}
-	>
-		{#if Icon}
-			<Icon class={cn('size-4 shrink-0', current && 'text-brand-solid')} aria-hidden="true" />
-		{/if}
-		<span class={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
-	</a>
-	<!-- eslint-enable svelte/no-navigation-without-resolve -->
-{/snippet}
-
-{#if collapsed}
-	<Tooltip content={item.label} side="right">
-		{#snippet children({ props }: { props: TriggerProps })}
-			{@render link(props)}
-		{/snippet}
-	</Tooltip>
-{:else}
-	{@render link()}
-{/if}
+<Tooltip content={item.label} side="right" disabled={!collapsed}>
+	{#snippet children({ props }: { props: TriggerProps })}
+		<!-- The app owns the URL: it is an internal route of the SPA. -->
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
+		<a
+			{...props}
+			href={item.href}
+			class={sidebarLinkVariants({ current, collapsed })}
+			aria-current={current ? 'page' : undefined}
+		>
+			{#if Icon}
+				<Icon class={cn('size-4 shrink-0', current && 'text-brand-solid')} aria-hidden="true" />
+			{/if}
+			<span class={collapsed ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
+		</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+	{/snippet}
+</Tooltip>

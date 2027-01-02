@@ -11,4 +11,5 @@ export type TooltipProps = Omit<TooltipPrimitive.ContentProps, 'children' | 'chi
 	content: string;
 	children: Snippet<[{ props: TriggerProps }]>;
 	side?: 'top' | 'right' | 'bottom' | 'left';
+	disabled?: boolean;
 };

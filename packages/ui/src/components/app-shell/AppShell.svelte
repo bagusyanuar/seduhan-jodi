@@ -114,6 +114,7 @@
 	$effect(() => {
 		const mediaQuery = window.matchMedia('(min-width: 64rem)');
 		const handleKeydown = (event: KeyboardEvent) => {
+			if (event.repeat) return;
 			if (event.key !== '[') return;
 			if (event.ctrlKey || event.altKey || event.metaKey) return;
 			if (!mediaQuery.matches) return;

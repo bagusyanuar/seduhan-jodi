@@ -164,4 +164,27 @@ describe('AppShell', () => {
 		await expect.element(sheet).toBeVisible();
 		await expect.element(sheet.getByText('Yuli')).toBeVisible();
 	});
+
+	it('keeps focus on a sidebar link when [ toggles rail mode', async () => {
+		await page.viewport(1280, 720);
+		const screen = await render(AppShellDemo);
+		const dashboardLink = screen.getByRole('link', { name: 'Dashboard' });
+		(dashboardLink.element() as HTMLElement).focus();
+		await expect.element(dashboardLink).toHaveFocus();
+
+		await userEvent.keyboard('[[');
+		await expect
+			.element(screen.getByRole('button', { name: 'Lebarkan sidebar' }))
+			.toHaveAttribute('aria-expanded', 'false');
+		await expect.element(dashboardLink).toHaveFocus();
+	});
+
+	it('ignores repeated [ keydown events when holding the key', async () => {
+		await page.viewport(1280, 720);
+		const screen = await render(AppShellDemo);
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', repeat: true }));
+		await expect
+			.element(screen.getByRole('button', { name: 'Ciutkan sidebar' }))
+			.toHaveAttribute('aria-expanded', 'true');
+	});
 });
