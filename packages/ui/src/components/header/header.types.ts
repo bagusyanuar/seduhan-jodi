@@ -13,6 +13,7 @@ export interface HeaderLabels {
 	collapseSidebar: string;
 	expandSidebar: string;
 	account: string;
+	openProfile: string;
 	changePassword: string;
 	logout: string;
 }
@@ -24,6 +25,7 @@ export type HeaderProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'title'
 	actions?: Snippet;
 	user: { name: string; companyName: string };
 	onLogout: () => void;
+	onOpenProfile?: () => void;
 	onChangePassword?: () => void;
 	labels?: Partial<HeaderLabels>;
 };

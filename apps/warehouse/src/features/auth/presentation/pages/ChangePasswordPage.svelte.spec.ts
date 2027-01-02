@@ -131,6 +131,7 @@ describe('ChangePasswordPage', () => {
 				)
 			)
 			.toBeVisible();
+		await expect.element(screen.getByRole('button', { name: 'Simpan' })).toBeDisabled();
 		expect(navigated).toBe(false);
 		expect(changeCalls).toBe(1);
 
@@ -138,5 +139,47 @@ describe('ChangePasswordPage', () => {
 		expect(changeCalls).toBe(1);
 		expect(reloadCalls).toBe(2);
 		expect(navigated).toBe(true);
+	});
+
+	it('keeps Simpan disabled after a failed profile reload retry', async () => {
+		let changeCalls = 0;
+		const useCases: CredentialUseCases = {
+			login: () => Promise.resolve(ok({ accessToken: 'tok' })),
+			changePassword: () => {
+				changeCalls += 1;
+				return Promise.resolve(ok(undefined));
+			}
+		};
+
+		const screen = await render(ChangePasswordPageDemo, {
+			useCases,
+			isForced: () => true,
+			onReloadProfile: () =>
+				Promise.resolve(
+					err(
+						new UnprocessableError({
+							code: 'INTERNAL_ERROR',
+							message: 'Gagal memuat profil.',
+							status: 500
+						})
+					)
+				)
+		});
+
+		await page
+			.elementLocator(screen.container.querySelector('#current-password')!)
+			.fill('Sementara#2027');
+		await page.elementLocator(screen.container.querySelector('#new-password')!).fill('Gudang#2027');
+		await page
+			.elementLocator(screen.container.querySelector('#confirm-password')!)
+			.fill('Gudang#2027');
+		await screen.getByRole('button', { name: 'Simpan' }).click();
+
+		const submitBtn = screen.getByRole('button', { name: 'Simpan' });
+		await expect.element(submitBtn).toBeDisabled();
+
+		await screen.getByRole('button', { name: 'Muat ulang profil' }).click();
+		await expect.element(submitBtn).toBeDisabled();
+		expect(changeCalls).toBe(1);
 	});
 });

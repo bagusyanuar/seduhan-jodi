@@ -2,6 +2,7 @@ import {
 	err,
 	LockedError,
 	mockDelay,
+	NotFoundError,
 	ok,
 	UnauthorizedError,
 	UnprocessableError,
@@ -11,6 +12,8 @@ import {
 	type SessionProfile,
 	type TokenRefresher
 } from '@seduhan/web-core';
+import type { AccountSession } from '../domain/account-session.entity';
+import type { AccountRepository } from '../domain/account.repository';
 import type { CredentialRepository } from '../domain/credential.repository';
 
 const MOCK_ACCESS_TOKEN = 'mock-access-token';
@@ -126,7 +129,26 @@ function createInitialAccounts(): MutableAccount[] {
 	}));
 }
 
+function createInitialSessions(): Map<string, AccountSession[]> {
+	const map = new Map<string, AccountSession[]>();
+	INITIAL_ACCOUNTS.forEach((seed, index) => {
+		map.set(seed.username, [
+			{
+				id: `0195a1b2-0000-7000-8000-10000000010${index + 1}`,
+				userAgent:
+					'Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+				ip: `10.10.1.${40 + index}`,
+				createdAt: new Date('2027-01-01T08:00:00Z'),
+				lastUsedAt: new Date('2027-01-02T09:30:00Z'),
+				isCurrent: false
+			}
+		]);
+	});
+	return map;
+}
+
 let accounts: MutableAccount[] = createInitialAccounts();
+let sessionsByUsername: Map<string, AccountSession[]> = createInitialSessions();
 let activeUsername: string | null = null;
 const failureCounts = new Map<string, number>();
 const lockedUntilByIdentifier = new Map<string, Date>();
@@ -183,6 +205,7 @@ function findAccount(normalizedIdentifier: string): MutableAccount | undefined {
 export function resetAuthMock(): void {
 	activeUsername = null;
 	accounts = createInitialAccounts();
+	sessionsByUsername = createInitialSessions();
 	failureCounts.clear();
 	lockedUntilByIdentifier.clear();
 }
@@ -206,6 +229,13 @@ export const authRepositoryMock: AuthRepository = {
 	},
 	async logout(): Promise<Result<void>> {
 		await mockDelay(MOCK_DELAY_MS);
+		if (activeUsername !== null) {
+			const existing = sessionsByUsername.get(activeUsername) ?? [];
+			sessionsByUsername.set(
+				activeUsername,
+				existing.filter((s) => !s.isCurrent)
+			);
+		}
 		activeUsername = null;
 		return ok(undefined);
 	}
@@ -239,6 +269,24 @@ export const credentialRepositoryMock: CredentialRepository = {
 		failureCounts.delete(lockKey);
 		lockedUntilByIdentifier.delete(lockKey);
 		activeUsername = account.username;
+		const existing = (sessionsByUsername.get(account.username) ?? []).map((s) => ({
+			...s,
+			isCurrent: false
+		}));
+		const now = new Date();
+		const userAgent =
+			typeof navigator !== 'undefined'
+				? navigator.userAgent
+				: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36';
+		existing.push({
+			id: crypto.randomUUID(),
+			userAgent,
+			ip: '127.0.0.1',
+			createdAt: now,
+			lastUsedAt: now,
+			isCurrent: true
+		});
+		sessionsByUsername.set(account.username, existing);
 		return ok({ accessToken: MOCK_ACCESS_TOKEN });
 	},
 
@@ -273,6 +321,58 @@ export const credentialRepositoryMock: CredentialRepository = {
 
 		account.password = newPassword;
 		account.mustChangePassword = false;
+		const existing = sessionsByUsername.get(account.username) ?? [];
+		sessionsByUsername.set(
+			account.username,
+			existing.filter((s) => s.isCurrent)
+		);
+		return ok(undefined);
+	}
+};
+
+export const accountRepositoryMock: AccountRepository = {
+	async updateName(name: string): Promise<Result<void>> {
+		await mockDelay(MOCK_DELAY_MS);
+		if (activeUsername === null) return err(sessionInvalid());
+		const account = accounts.find((a) => a.username === activeUsername);
+		if (!account) return err(sessionInvalid());
+		account.name = name.trim();
+		return ok(undefined);
+	},
+
+	async listSessions(): Promise<Result<AccountSession[]>> {
+		await mockDelay(MOCK_DELAY_MS);
+		if (activeUsername === null) return err(sessionInvalid());
+		const sessions = sessionsByUsername.get(activeUsername) ?? [];
+		return ok(sessions.map((s) => ({ ...s })));
+	},
+
+	async revokeSession(id: string): Promise<Result<void>> {
+		await mockDelay(MOCK_DELAY_MS);
+		if (activeUsername === null) return err(sessionInvalid());
+		const sessions = sessionsByUsername.get(activeUsername) ?? [];
+		const exists = sessions.some((s) => s.id === id);
+		if (!exists) {
+			return err(
+				new NotFoundError({
+					code: 'NOT_FOUND',
+					message: 'Sesi tidak ditemukan.',
+					status: 404
+				})
+			);
+		}
+		sessionsByUsername.set(
+			activeUsername,
+			sessions.filter((s) => s.id !== id)
+		);
+		return ok(undefined);
+	},
+
+	async logoutAll(): Promise<Result<void>> {
+		await mockDelay(MOCK_DELAY_MS);
+		if (activeUsername === null) return err(sessionInvalid());
+		sessionsByUsername.set(activeUsername, []);
+		activeUsername = null;
 		return ok(undefined);
 	}
 };

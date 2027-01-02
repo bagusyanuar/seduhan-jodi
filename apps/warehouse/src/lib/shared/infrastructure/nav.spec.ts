@@ -63,6 +63,14 @@ describe('resolvePageMeta', () => {
 		expect(resolvePageMeta('/settings/').title).toBe('Pengaturan');
 		expect(resolvePageMeta('/nowhere').title).toBe('Warehouse App');
 	});
+
+	it('titles /account and /account/password with breadcrumb back to /account', () => {
+		expect(resolvePageMeta('/account')).toEqual({ title: 'Akun saya' });
+		expect(resolvePageMeta('/account/password')).toEqual({
+			title: 'Ganti password',
+			breadcrumbs: [{ label: 'Akun saya', href: '/account' }, { label: 'Ganti password' }]
+		});
+	});
 });
 
 describe('canViewPage', () => {

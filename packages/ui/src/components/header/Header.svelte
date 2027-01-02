@@ -8,6 +8,7 @@
 	import IconLogOut from '~icons/lucide/log-out';
 	import IconMenu from '~icons/lucide/menu';
 	import IconPanelLeft from '~icons/lucide/panel-left';
+	import IconUser from '~icons/lucide/user';
 	import { cn } from '../../utils/cn';
 	import { getAppShellContext } from '../app-shell';
 	import { Button } from '../button';
@@ -22,6 +23,7 @@
 		collapseSidebar: 'Ciutkan sidebar',
 		expandSidebar: 'Lebarkan sidebar',
 		account: 'Menu akun',
+		openProfile: 'Akun saya',
 		changePassword: 'Ganti password',
 		logout: 'Keluar'
 	};
@@ -32,6 +34,7 @@
 		actions,
 		user,
 		onLogout,
+		onOpenProfile,
 		onChangePassword,
 		labels,
 		class: className,
@@ -43,6 +46,9 @@
 	const initial = $derived(user.name.trim().charAt(0).toUpperCase());
 
 	const items: DropdownMenuItem[] = $derived([
+		...(onOpenProfile
+			? [{ label: text.openProfile, icon: openProfileIcon, onSelect: onOpenProfile }]
+			: []),
 		...(onChangePassword
 			? [{ label: text.changePassword, icon: changePasswordIcon, onSelect: onChangePassword }]
 			: []),
@@ -50,6 +56,7 @@
 	]);
 </script>
 
+{#snippet openProfileIcon()}<IconUser class="size-4" />{/snippet}
 {#snippet changePasswordIcon()}<IconKeyRound class="size-4" />{/snippet}
 {#snippet logoutIcon()}<IconLogOut class="size-4" />{/snippet}
 
