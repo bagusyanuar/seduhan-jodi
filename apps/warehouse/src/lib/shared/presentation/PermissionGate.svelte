@@ -10,8 +10,9 @@
 </script>
 
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { ForbiddenState } from '@seduhan/ui';
 	import { canViewPage } from '$lib/shared/infrastructure/nav';
-	import ForbiddenState from './ForbiddenState.svelte';
 
 	let { profile, pathname, children }: PermissionGateProps = $props();
 
@@ -21,5 +22,5 @@
 {#if allowed}
 	{@render children()}
 {:else}
-	<ForbiddenState />
+	<ForbiddenState homeHref={resolve('/(app)')} />
 {/if}

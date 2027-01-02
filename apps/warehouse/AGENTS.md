@@ -7,7 +7,7 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 ## Essentials
 - **SPA only** (`adapter-static`, `ssr = false`). Never create `+page.server.ts`, `hooks.server.ts`, or form actions. `+page.ts`/`+layout.ts` only guard and redirect.
 - **pnpm only**, run through the workspace: `pnpm --filter @seduhan/warehouse <script>` or `pnpm turbo run <task> --filter=@seduhan/warehouse`.
-- **API types and response schemas are hand-written** per feature in `infrastructure/<feature>.dto.ts` and verified against `api-spec/` via `pnpm turbo run contract` (ADR-0015). Shared HTTP/session/error plumbing lives in `@seduhan/web-core` (`packages/web-core`).
+- **API types and response schemas are hand-written** per feature in `infrastructure/<feature>.dto.ts` and verified against `api-spec/` via `pnpm turbo run contract` (ADR-0015). Shared HTTP/session/error plumbing lives in `@seduhan/web-core` (`packages/web-core`); SvelteKit, TanStack Query, and superforms glue (`createAppSession`, `createQueryClient`, `createListUrl`, `applyServerErrors`, `createLookup`) lives in `@seduhan/web-kit` (`packages/web-kit`).
 - **UI primitives** come from `@seduhan/ui` (`packages/ui`). Extend it instead of building one-off primitives here.
 - **No outlets** in this system: no outlet switcher, no outlet in query keys. Company scope comes from the session.
 - **Separate app, shared logic:** never import from `apps/cafe`. Logic needed by both apps moves to `packages/domain/<module>` (`svelte-architecture.md` section 7).
@@ -21,8 +21,8 @@ SvelteKit **SPA** (Svelte 5, Tailwind v4, TanStack Query/Table, superforms + Zod
 
 ## Layout
 - `src/routes/`: `+layout.ts` (`ssr = false`), `login/`, and the guarded `(app)/` group (shell, dashboard, `settings/` hub). Routes only guard and compose; screens live in `src/features/<feature>/presentation/pages/`.
-- `src/lib/shared/infrastructure/`: `api.ts` (api client + session wiring), `session-handlers.ts` (navigation on session end), `nav.ts` (menu, settings hub cards, page titles), `query-client.ts`, `di/mock-config.ts` (`MOCK_FLAGS`).
-- `src/lib/shared/forms/apply-server-errors.ts`: puts backend field errors on a superforms form.
+- `src/lib/shared/infrastructure/`: `api.ts` (wires `createAppSession` from `@seduhan/web-kit`), `list-url.svelte.ts` (wraps `createListUrl` from `@seduhan/web-kit`), `nav.ts` (menu, settings hub cards, page titles), `query-client.ts` (instance of `createQueryClient` from `@seduhan/web-kit`), `di/mock-config.ts` (`MOCK_FLAGS`).
+- Shared form/lookup glue (`applyServerErrors`, `createLookup`) lives in `@seduhan/web-kit`; `ForbiddenState` and `RouteError` live in `@seduhan/ui`.
 - `src/features/auth/`: auth repository (real and mock) and the temporary login page. `MOCK_FLAGS.auth` stays `true` until epic #78.
 - Configuration is in `vite.config.ts`: SvelteKit 3 rejects a `svelte.config.js`. `$lib` and `$features` are `alias` entries there (deprecated in SvelteKit 3, kept because the contract and rules use them).
 

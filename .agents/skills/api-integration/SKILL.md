@@ -52,7 +52,7 @@ list(params: UserListParams, filters?: UserListFilters): Promise<Result<Paginate
 - Debounce search before it reaches the query key.
 - `placeholderData: keepPreviousData` keeps rows visible during refetch; show an `isFetching` cue (`interaction-states`).
 - Query keys and invalidation: `feature-architecture` step 10.
-- Dropdowns use the entity's `/lookup` endpoint (`rbac-lookup.md`), not the admin list. In `apps/warehouse`, wire `<Combobox serverSearch ... />` with `createLookup` (`$lib/shared/lookup/create-lookup.svelte.ts`) during component init: it enables the `createInfiniteQuery` only on first open, debounces `search` (300 ms, capped at 100 chars, empty search immediate), deduplicates pages, keeps `selected()` visible before opening on edit forms, and exposes `loadMore`, `retry`, and `setOpen` for `onLoadMore`, `onRetry`, and `onOpenChange`.
+- Dropdowns use the entity's `/lookup` endpoint (`rbac-lookup.md`), not the admin list. Wire `<Combobox serverSearch ... />` with `createLookup` (`@seduhan/web-kit`) during component init: it enables the `createInfiniteQuery` only on first open, debounces `search` (300 ms, capped at 100 chars, empty search immediate), deduplicates pages, keeps `selected()` visible before opening on edit forms, and exposes `loadMore`, `retry`, and `setOpen` for `onLoadMore`, `onRetry`, and `onOpenChange`.
 
 ## 5. Changing a Signature
 Before changing a repository or use-case signature, find other consumers:

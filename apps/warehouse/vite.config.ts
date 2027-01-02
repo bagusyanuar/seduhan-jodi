@@ -28,6 +28,7 @@ export default defineConfig({
 		exclude: [
 			'@seduhan/ui',
 			'@seduhan/web-core',
+			'@seduhan/web-kit',
 			'bits-ui',
 			'@tanstack/svelte-table',
 			'@tanstack/svelte-store',

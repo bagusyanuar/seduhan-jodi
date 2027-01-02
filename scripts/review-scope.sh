@@ -63,7 +63,7 @@ lens_of() {
     */migrations/*|migrations/*) echo "migrations" ;;
     *.go|go.work|go.work.sum|*/go.mod|*/go.sum) echo "go" ;;
     api-spec/*) echo "api" ;;
-    apps/cafe/*|apps/warehouse/*|packages/ui/*|packages/web-core/*|packages/domain/*|packages/design-tokens/*) echo "svelte" ;;
+    apps/cafe/*|apps/warehouse/*|packages/ui/*|packages/web-core/*|packages/web-kit/*|packages/domain/*|packages/design-tokens/*) echo "svelte" ;;
     apps/pos/*|apps/kds/*|apps/ess/*|packages/dart/*|*.dart) echo "flutter" ;;
     docs/*) echo "docs" ;;
     .github/*|scripts/*|*.sh) echo "ci" ;;
@@ -104,7 +104,7 @@ skills_for_file() {
     svelte)
       case "$1" in *.svelte|*.svelte.ts) echo "svelte-runes" ;; esac
       case "$1" in apps/*/src/features/*|packages/domain/*) echo "feature-architecture" ;; esac
-      case "$1" in *.dto.ts|*.repository.impl.ts|*.repository.mock.ts|*mock-config*|packages/web-core/*) echo "api-integration" ;; esac
+      case "$1" in *.dto.ts|*.repository.impl.ts|*.repository.mock.ts|*mock-config*|packages/web-core/*|packages/web-kit/*) echo "api-integration" ;; esac
       case "$1" in *table*|*Table*) echo "tanstack-svelte" ;; esac
       case "$1" in *form*|*Form*) echo "superforms" ;; esac
       case "$1" in packages/ui/*.variants.ts|packages/ui/*.svelte) echo "cva-tailwind" ;; esac

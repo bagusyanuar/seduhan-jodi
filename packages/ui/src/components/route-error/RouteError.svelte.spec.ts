@@ -4,7 +4,7 @@ import RouteError from './RouteError.svelte';
 
 describe('RouteError', () => {
 	it('renders the 404 copy and dashboard link without a reload button', async () => {
-		const screen = await render(RouteError, { status: 404 });
+		const screen = await render(RouteError, { status: 404, homeHref: '/dashboard' });
 
 		await expect
 			.element(screen.getByRole('heading', { level: 1, name: 'Halaman tidak ditemukan' }))
@@ -14,7 +14,7 @@ describe('RouteError', () => {
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('link', { name: 'Ke Dashboard' }))
-			.toHaveAttribute('href', '/');
+			.toHaveAttribute('href', '/dashboard');
 		await expect
 			.element(screen.getByRole('button', { name: 'Muat ulang' }))
 			.not.toBeInTheDocument();
@@ -22,7 +22,7 @@ describe('RouteError', () => {
 
 	it('renders the generic error copy and calls onReload for non-404 statuses', async () => {
 		const onReload = vi.fn();
-		const screen = await render(RouteError, { status: 500, onReload });
+		const screen = await render(RouteError, { status: 500, homeHref: '/dashboard', onReload });
 
 		await expect
 			.element(screen.getByRole('heading', { level: 1, name: 'Terjadi kesalahan' }))
@@ -32,7 +32,7 @@ describe('RouteError', () => {
 			.toBeVisible();
 		await expect
 			.element(screen.getByRole('link', { name: 'Ke Dashboard' }))
-			.toHaveAttribute('href', '/');
+			.toHaveAttribute('href', '/dashboard');
 
 		await screen.getByRole('button', { name: 'Muat ulang' }).click();
 		expect(onReload).toHaveBeenCalledTimes(1);

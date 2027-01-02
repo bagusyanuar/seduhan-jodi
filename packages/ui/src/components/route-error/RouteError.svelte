@@ -1,15 +1,17 @@
 <script module lang="ts">
 	export interface RouteErrorProps {
 		status: number;
+		homeHref: string;
 		onReload?: () => void;
 	}
 </script>
 
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { Button, EmptyState, Typography } from '@seduhan/ui';
+	import Button from '../button/Button.svelte';
+	import EmptyState from '../empty-state/EmptyState.svelte';
+	import Typography from '../typography/Typography.svelte';
 
-	let { status, onReload = () => location.reload() }: RouteErrorProps = $props();
+	let { status, homeHref, onReload = () => location.reload() }: RouteErrorProps = $props();
 
 	const isNotFound = $derived(status === 404);
 </script>
@@ -29,10 +31,10 @@
 			{/snippet}
 			{#snippet action()}
 				{#if isNotFound}
-					<Button variant="primary" href={resolve('/(app)')}>Ke Dashboard</Button>
+					<Button variant="primary" href={homeHref}>Ke Dashboard</Button>
 				{:else}
 					<Button variant="primary" onclick={onReload}>Muat ulang</Button>
-					<Button variant="secondary" href={resolve('/(app)')}>Ke Dashboard</Button>
+					<Button variant="secondary" href={homeHref}>Ke Dashboard</Button>
 				{/if}
 			{/snippet}
 		</EmptyState>

@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import RouteError from '$lib/shared/presentation/RouteError.svelte';
+	import { RouteError } from '@seduhan/ui';
 </script>
 
-<RouteError status={page.status} />
+<RouteError status={page.status} homeHref={resolve('/(app)')} />

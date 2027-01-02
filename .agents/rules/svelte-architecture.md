@@ -1,11 +1,12 @@
 ---
 description: Backoffice SvelteKit SPA architecture. Feature-based Clean Architecture, hand-written DTOs and Zod schemas checked against api-spec, mappers, mock repositories, client-side guards, outlet scope, and the boundary between apps and the styled @seduhan/ui components.
 trigger: glob
-globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/domain/**,packages/ui/**"
+globs: "apps/cafe/**,apps/warehouse/**,packages/web-core/**,packages/web-kit/**,packages/domain/**,packages/ui/**"
 paths:
   - "apps/cafe/**"
   - "apps/warehouse/**"
   - "packages/web-core/**"
+  - "packages/web-kit/**"
   - "packages/domain/**"
   - "packages/ui/**"
 ---
@@ -86,7 +87,7 @@ Apps use **styled, fixed-look components** from `packages/ui`. The look is decid
 
 ## 7. Multiple Web Apps (ADR-0010)
 - Each app owns its routes, shell, menu, theme, and pages. **Never branch on the company or app name** in shared code; if two apps need different screens, each app has its own page.
-- Shared code lives only in packages: `@seduhan/ui` (presentational), `@seduhan/web-core` (`packages/web-core`: HTTP client, envelope/error mapping, session, company/outlet context, guards, `MOCK_FLAGS` plumbing), and `packages/domain/<module>` (headless: DTOs, entity, mapper, repository, use-cases, form schema; no `.svelte` files).
+- Shared code lives only in packages: `@seduhan/ui` (presentational), `@seduhan/web-core` (`packages/web-core`: HTTP client, envelope/error mapping, session, company/outlet context, guards, `MOCK_FLAGS` plumbing), `@seduhan/web-kit` (`packages/web-kit`: shared SvelteKit/TanStack Query/superforms glue), and `packages/domain/<module>` (headless: DTOs, entity, mapper, repository, use-cases, form schema; no `.svelte` files).
 - Dependency direction: `apps → packages`. Apps never import each other; packages never import apps.
 - Write a feature inside the app that needs it first. Move its non-UI layers to `packages/domain/<module>` when a second app needs the same logic, not earlier.
 - `apps/warehouse` has no outlets (single warehouse), so it has no outlet switcher and no outlet in query keys; company scope still comes from the session.
