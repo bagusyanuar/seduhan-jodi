@@ -67,7 +67,7 @@ Semua route selain `/login` ada di grup `(app)`. Task layar menyalakan kartunya 
 | Memuat | `Skeleton` |
 | Kosong | `EmptyState`; bila karena filter, ada tombol "Reset filter" |
 | Gagal memuat | `EmptyState` dengan pesan error dan tombol "Coba lagi" |
-| Tanpa permission | Komponen `NoAccess` (`lib/shared/presentation/`, dibuat #170). Halaman fitur **tidak di-mount**, jadi tidak ada request |
+| Tanpa permission | Komponen `ForbiddenState` (`@seduhan/ui` lewat `PermissionGate`). Halaman fitur **tidak di-mount**, jadi tidak ada request |
 | Menyimpan | `Button isLoading` |
 | Error validasi (422) | Pesan per field lewat `applyServerErrors`; sisanya di `Alert` di atas form |
 | Error lain dari server | `Alert` di form atau dialog, berisi pesan server |
@@ -91,7 +91,7 @@ flowchart TD
     S --> W{mustChangePassword?}
     W -- ya --> C["/account/password"]
     W -- tidak --> R[safeRedirectTarget dari redirectTo]
-    C --> R
+    C --> D["/"]
 ```
 
 ### 5.2 Halaman login
@@ -178,7 +178,7 @@ Satu halaman, empat `Card`, masing-masing dengan tombol simpan sendiri:
 
 | Kebutuhan | Tempat | Dibuat oleh |
 |---|---|---|
-| `NoAccess` | `lib/shared/presentation/` | #170 |
+| `ForbiddenState` + `PermissionGate` | `@seduhan/ui` & `lib/shared/presentation/` | #212 |
 | `reloadProfile()` | `packages/web-core` (`SessionStore`) | #170 |
 | Seed role mock, memakai kode role bawaan (`owner`, `admin`, `warehouse_staff`, `purchasing`, `sales_admin`, `finance`); seed user disesuaikan | `features/role/infrastructure/role.seed.ts` | #170 |
 | `onOpenProfile` | `packages/ui` (`Header`) | #171 |
@@ -213,7 +213,7 @@ Akun mock (palsu, hanya ada di mock), dibuat #170:
 | `baru` | `Sementara#2027` | Wajib ganti password |
 | `terkunci` | apa saja | `ACCOUNT_LOCKED` |
 
-Sesi mock tetap di memori: `page.goto` membuat user keluar, sehingga test membuka halaman terlarang lewat `goto`, masuk, lalu memeriksa `NoAccess`.
+Sesi mock tetap di memori: `page.goto` membuat user keluar, sehingga test membuka halaman terlarang lewat `goto`, masuk, lalu memeriksa `ForbiddenState`.
 
 Tiap task layar menguji: mapper dan schema (project `server`), state halaman dengan repository palsu (project `client`), dan satu alur utama plus satu penolakan (e2e). DTO baru didaftarkan ke contract check.
 
@@ -224,7 +224,7 @@ Tiap task layar menguji: mapper dan schema (project `server`), state halaman den
 | AUT-001, 002, 003 | `/login`: berhasil, `Alert` gagal, `Alert` terkunci | #170 |
 | AUT-004, 005 | Perpanjangan otomatis; menu "Keluar"; guard setelah tombol Back | #170 |
 | AUT-007 | `/account/password` tanpa shell | #170 |
-| AUT-013 | Menu tersaring dan `NoAccess` | #170 |
+| AUT-013 | Menu tersaring dan `ForbiddenState` | #170 |
 | AUT-006, 009 | `/account`, card sesi | #171 |
 | AUT-008 | `/account/password` dari menu akun | #171 |
 | USR-007 | `/account`, card profil | #171 |

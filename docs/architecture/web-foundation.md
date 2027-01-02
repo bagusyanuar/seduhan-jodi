@@ -833,8 +833,8 @@ apps/warehouse/
   vite.config.ts          # tailwindcss(), sveltekit({ preprocess, adapter: adapter-static (fallback 'index.html'), alias $lib, $features }), Icons({ compiler: 'svelte' }), optimizeDeps.exclude: ['@seduhan/ui', '@seduhan/web-core', '@seduhan/web-kit', 'bits-ui', '@tanstack/svelte-table', '@tanstack/svelte-store', '@tanstack/svelte-query', 'sveltekit-superforms']
   tsconfig.json           # extends @seduhan/config/tsconfig.base.json dan $app/tsconfig (dibuat `svelte-kit sync`); types memuat $app/types
   vitest.config.ts        # project server, client, contract
-  playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173
-  .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1
+  playwright.config.ts    # webServer: pnpm run build && pnpm run preview, port 4173, env VITE_MOCK=true
+  .env.example            # VITE_API_BASE_URL=http://localhost:8080/api/v1 dan # VITE_MOCK=true
   static/
     logo.svg              # logo sementara kotak "W" #155e75 (WF-Q1)
   src/
@@ -877,11 +877,11 @@ SvelteKit 3 menolak `svelte.config.js` (`config_file_unsupported`), menghapus mo
 
 Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settings/roles`, `org.role.view`), Riwayat login (`/settings/login-history`, `org.login_history.view`), Company dan lokasi (`/settings/company`, `org.company.manage`). Pada fase ini hanya kartu User yang mengarah ke halaman nyata (#91); kartu lain tampil `disabled` dengan teks "Segera" sampai epic #78 membuatnya. Grup Inventory, Pembelian, Distribusi, dan Keuangan ditambahkan oleh epic fiturnya masing-masing.
 
-### 9.3 Login sementara (#90)
+### 9.3 Login, wajib ganti password, dan mock (#90, #170)
 
-- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori, mengekspor `authRepositoryMock` (`AuthRepository`) dan `mockRefresher` (`TokenRefresher`). `mockRefresher.refresh()` gagal dengan `SESSION_INVALID` sampai user menekan "Masuk (mock)"; setelah itu mengembalikan token palsu. `getMe()` mengembalikan user mock dengan semua permission `org.*` di bagian 5.11 kontrak `org`.
-- `/login` berisi `Card` dengan judul "Masuk", paragraf "Layar login sebenarnya dibuat di epic #78." dan satu `Button variant="primary"` "Masuk (mock)". Setelah masuk, diarahkan ke `safeRedirectTarget(url.searchParams.get('redirectTo'), location.origin)`.
-- `features/auth/infrastructure/auth.repository.impl.ts` sudah memakai endpoint nyata (`/auth/me`, `/auth/logout`; refresh lewat `apiClient`) dengan DTO dari `web-core`, tetapi `MOCK_FLAGS.auth` tetap `true` sampai task INT AUT di epic #78.
+- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori dengan akun mock (`admin`, `kantor`, `staf`, `baru`, `terkunci`), mengekspor `authRepositoryMock`, `credentialRepositoryMock`, dan `mockRefresher`. Mock diaktifkan lewat `VITE_MOCK=true` (`MOCK_FLAGS` di `mock-config.ts`).
+- `/login` berisi `Card` dengan form superforms (`Username atau email`, `Password`, `Alert` untuk error dan pesan terkunci `ACCOUNT_LOCKED`). Setelah masuk, `session.signIn` memuat `/auth/me`; bila `mustChangePassword` benar, `(app)/+layout.ts` mengarahkan ke `/account/password` tanpa `AppShell`, dan setelah berhasil mengarahkan ke `/`.
+- `features/auth/infrastructure/auth.repository.impl.ts` memakai endpoint nyata (`/auth/login`, `/auth/me`, `/auth/logout`, `/auth/password`; refresh lewat `apiClient`).
 
 ### 9.4 Fitur contoh daftar user (#91)
 
@@ -911,7 +911,7 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 | `contract` | Node | `*.contract.spec.ts` | web-core, warehouse |
 
 - `expect.requireAssertions: true` di semua project (`svelte-testing.md` bagian 5).
-- E2E Playwright (`*.e2e.ts`) hanya di `apps/warehouse`, terhadap `pnpm run preview`. Wajib di #90: anonim ke `/` diarahkan ke `/login?redirectTo=%2F`, masuk mock kembali ke `/`, keluar kembali ke `/login`.
+- E2E Playwright (`*.e2e.ts`) hanya di `apps/warehouse`, terhadap `pnpm run preview` dengan `VITE_MOCK=true` (diatur di `playwright.config.ts`). Wajib di #90/#170: anonim ke `/` diarahkan ke `/login?redirectTo=%2F`, masuk kembali ke `/`, wajib ganti password, dan keluar kembali ke `/login`.
 - Test wajib per task tercantum di acceptance issue masing-masing; test refresh (#87) memakai fake adapter axios dari `@seduhan/web-core/testing`, bukan `vi.mock`.
 
 ## 11. CI
