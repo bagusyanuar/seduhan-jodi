@@ -1,7 +1,9 @@
 import { err, ok, ServerError } from '@seduhan/web-core';
+import { QueryClient } from '@tanstack/svelte-query';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { LocationLookupUseCases } from '$features/company/application/location-lookup.use-cases';
+import { locationLookupKeys } from '$features/company/presentation/hooks/company.query-keys';
 import CompanyTestHarness from './CompanyTestHarness.svelte';
 
 describe('WorkplaceLabel', () => {
@@ -23,22 +25,26 @@ describe('WorkplaceLabel', () => {
 	});
 
 	it('renders only company name after lookup fails without showing an error', async () => {
-		let settled = false;
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false } }
+		});
 		const useCases: LocationLookupUseCases = {
-			listWarehouses: vi.fn(() => {
-				settled = true;
-				return Promise.resolve(
+			listWarehouses: vi.fn(() =>
+				Promise.resolve(
 					err(new ServerError({ code: 'INTERNAL_ERROR', message: 'Gagal', status: 500 }))
-				);
-			})
+				)
+			)
 		};
 
 		const screen = await render(CompanyTestHarness, {
+			queryClient,
 			companyName: 'PT Yuli Distribusi',
 			locationLookupUseCases: useCases
 		});
 
-		await expect.poll(() => settled).toBe(true);
+		await expect
+			.poll(() => queryClient.getQueryState(locationLookupKeys.all)?.status)
+			.toBe('error');
 		await expect.element(screen.getByText('PT Yuli Distribusi', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('Gagal')).not.toBeInTheDocument();
 	});
