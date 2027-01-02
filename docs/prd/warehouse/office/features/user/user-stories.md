@@ -7,7 +7,7 @@
 | **Status** | Draft |
 | **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
-| **Terakhir diperbarui** | 2027-01-01 |
+| **Terakhir diperbarui** | 2027-01-02 |
 
 ## Daftar Story
 

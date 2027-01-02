@@ -4,7 +4,7 @@
 |---|---|
 | **Kode ID** | `WRH-OFC` |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | User stories [login](../prd/warehouse/office/features/auth/user-stories.md), [user](../prd/warehouse/office/features/user/user-stories.md), [role](../prd/warehouse/office/features/role/user-stories.md), [company](../prd/warehouse/office/features/company/user-stories.md); [`web-foundation.md`](./web-foundation.md); [`org-contract.md`](./modules/org-contract.md); [`ui-form-inputs.md`](./ui-form-inputs.md); `api-spec/modules/org/`; epic #78 |
@@ -129,12 +129,12 @@ Perpanjangan token, dua tab, dan sesi berakhir sudah ditangani `@seduhan/web-cor
 
 ### 7.1 Daftar (`/settings/users`)
 
-Menambah filter role (`Select`, dari `GET /roles/lookup`), tombol "Tambah user" (`org.user.manage`), dan tautan nama ke detail (tautan ditambahkan #176).
+Menambah filter role (`Select`, dari `GET /roles/lookup`, key URL `role` hanya menerima UUID), item fallback `"Role tidak tersedia"` saat ID di URL tidak ditemukan di daftar role aktif (atau `"Gagal memuat role"` bila lookup gagal), tombol `"Tambah user"` (`org.user.manage`), dan tautan nama ke detail (tautan ditambahkan #176).
 
 ### 7.2 Tambah dan ubah
 
-- `Dialog` berisi nama, username, email, dan daftar `Checkbox` role aktif. Minimal satu role.
-- Setelah tambah atau reset password, `TemporaryPasswordDialog` menampilkan password sekali dengan tombol salin, dan memberi tahu bahwa password tidak bisa dilihat lagi. Password tidak disimpan di cache query atau store.
+- `Dialog` berisi nama, username, email (opsional), dan daftar `Checkbox` role aktif. Minimal satu role. Role `Owner` tetap bisa dipilih oleh semua user yang berhak mengelola user; server yang memutuskan dan pesan penolakan (`OWNER_ONLY`) ditampilkan di `Alert` form.
+- Setelah tambah atau reset password, `TemporaryPasswordDialog` menampilkan password sekali dengan tombol salin, dan memberi tahu bahwa password tidak bisa dilihat lagi. Halaman menyimpan password di satu `$state` dan mengosongkannya ke `null` saat dialog ditutup; mutasi memakai `gcTime: 0` dan `reset()` agar password tidak bertahan di cache maupun store.
 - `OWNER_ONLY`, `USERNAME_TAKEN`, `EMAIL_TAKEN`, dan `LAST_OWNER` ditampilkan dari pesan server.
 
 ### 7.3 Detail (`/settings/users/[id]`)
@@ -195,7 +195,7 @@ Lookup memakai nama file sendiri supaya task paralel tidak menulis file yang sam
 
 ```ts
 const useMock = import.meta.env.VITE_MOCK === 'true';
-export const MOCK_FLAGS = { auth: useMock, user: useMock } as const;
+export const MOCK_FLAGS = { auth: useMock, user: useMock, role: useMock } as const;
 ```
 
 - Fitur baru menambah entri `useMock` yang sama. Entri bernilai `true` tetap hanya untuk fitur yang API-nya belum ada.

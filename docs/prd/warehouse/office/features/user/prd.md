@@ -11,7 +11,7 @@
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2027-01-01 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Fase rilis** | Fase 0–1 |
 | **Dokumen terkait** | [User stories](./user-stories.md), [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md), [Role dan permission](../role/prd.md) |
 
