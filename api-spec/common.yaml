@@ -108,8 +108,7 @@ components:
           - false
         message:
           type: string
-        data:
-          nullable: true
+        data: {}
         error:
           $ref: '#/components/schemas/Error'
     SuccessEnvelope:

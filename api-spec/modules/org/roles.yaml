@@ -9,6 +9,7 @@ servers:
 - url: /api/v1
 tags:
 - name: roles
+  description: Manajemen peran dan daftar izin
 paths:
   /roles:
     get:

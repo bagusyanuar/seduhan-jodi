@@ -9,7 +9,9 @@ servers:
 - url: /api/v1
 tags:
 - name: company
+  description: Profil perusahaan dan pengaturan pajak
 - name: locations
+  description: Daftar dan detail lokasi (gudang dan outlet)
 paths:
   /company:
     get:

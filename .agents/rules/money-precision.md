@@ -28,6 +28,7 @@ trigger: always_on
 | TypeScript | string at the boundary; a decimal library for arithmetic |
 
 Applies to stock quantities, recipe portions, UoM conversion factors, and thresholds.
+Rates and percentages (such as tax rates and discount percentages) also use decimal strings in the API and `decimal.Decimal` / `NUMERIC`, never `type: number` (floats).
 
 ## 3. Calculations Duplicated Across Stacks
 Price, tax (PB1/PPN), service charge, and discount calculations exist in both Go (authoritative) and Dart (display on the tablet).
