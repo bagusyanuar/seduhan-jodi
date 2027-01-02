@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signIn } from '$lib/testing/sign-in';
 
 test('the splash screen shows session check status then disappears and stays gone on navigation', async ({
 	page
@@ -24,7 +25,7 @@ test('the splash screen shows session check status then disappears and stays gon
 	);
 	expect(statuses).toContain('Memeriksa akun...');
 
-	await page.getByRole('button', { name: 'Masuk (mock)' }).click();
+	await signIn(page);
 	await expect(page).toHaveURL('/');
 	await expect(page.locator('#splash')).toHaveCount(0);
 

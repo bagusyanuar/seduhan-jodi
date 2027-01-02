@@ -31,30 +31,40 @@
 </script>
 
 {#if session.status === 'authenticated' && profile}
-	<AppShell scrollKey={page.url.pathname}>
-		{#snippet sidebar({ collapsed })}
-			<Sidebar items={navItems} currentPath={page.url.pathname} {collapsed}>
-				{#snippet brand()}
-					<AppBrand {collapsed} />
-				{/snippet}
-			</Sidebar>
-		{/snippet}
-		{#snippet header()}
-			<Header
-				title={meta.title}
-				breadcrumbs={meta.breadcrumbs}
-				user={{ name: profile.user.name, companyName: profile.company.name }}
-				onLogout={() => void handlers.signOutAndRedirect()}
-			>
-				{#snippet actions()}
-					<MockBadge active={hasActiveMock(MOCK_FLAGS)} />
-				{/snippet}
-			</Header>
-		{/snippet}
-		<PermissionGate {profile} pathname={page.url.pathname}>
+	{#if profile.user.mustChangePassword}
+		<main class="gap-surface flex min-h-dvh flex-col items-center justify-center p-6">
+			<div class="flex w-full max-w-md items-center justify-between">
+				<AppBrand />
+				<Button variant="ghost" onclick={() => void handlers.signOutAndRedirect()}>Keluar</Button>
+			</div>
 			{@render children()}
-		</PermissionGate>
-	</AppShell>
+		</main>
+	{:else}
+		<AppShell scrollKey={page.url.pathname}>
+			{#snippet sidebar({ collapsed })}
+				<Sidebar items={navItems} currentPath={page.url.pathname} {collapsed}>
+					{#snippet brand()}
+						<AppBrand {collapsed} />
+					{/snippet}
+				</Sidebar>
+			{/snippet}
+			{#snippet header()}
+				<Header
+					title={meta.title}
+					breadcrumbs={meta.breadcrumbs}
+					user={{ name: profile.user.name, companyName: profile.company.name }}
+					onLogout={() => void handlers.signOutAndRedirect()}
+				>
+					{#snippet actions()}
+						<MockBadge active={hasActiveMock(MOCK_FLAGS)} />
+					{/snippet}
+				</Header>
+			{/snippet}
+			<PermissionGate {profile} pathname={page.url.pathname}>
+				{@render children()}
+			</PermissionGate>
+		</AppShell>
+	{/if}
 {:else if session.status === 'unknown' && bootError}
 	<main class="flex min-h-dvh items-center justify-center p-6">
 		<EmptyState title="Sesi tidak bisa dimuat" class="w-full max-w-md">

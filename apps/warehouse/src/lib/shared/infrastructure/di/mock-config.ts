@@ -1,5 +1,7 @@
+const useMock = import.meta.env.VITE_MOCK === 'true';
+
 /**
- * Which repositories run against in-memory mocks. Flip a flag to `false` once the real
- * endpoint is wired. `auth` stays `true` until the real login lands (epic #78).
+ * Which repositories run against in-memory mocks. Set `VITE_MOCK=true` in `.env.local` to work
+ * without a running API; an entry stays `true` only when its backend endpoint does not exist yet.
  */
-export const MOCK_FLAGS = { auth: true, user: true } as const;
+export const MOCK_FLAGS = { auth: useMock, user: useMock } as const;

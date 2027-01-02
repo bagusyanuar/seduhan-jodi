@@ -12,6 +12,7 @@ export default defineConfig({
 	webServer: {
 		command: 'pnpm run build && pnpm run preview --port 4173 --strictPort',
 		port: 4173,
-		reuseExistingServer: !process.env.CI
+		reuseExistingServer: !process.env.CI,
+		env: { VITE_MOCK: 'true' }
 	}
 });
