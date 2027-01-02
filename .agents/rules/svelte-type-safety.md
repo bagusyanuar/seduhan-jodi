@@ -19,12 +19,12 @@ paths:
 
 ## 2. Explicit Types
 - Function parameters, return types, and complex variables have explicit types.
-- Domain entities live in `domain/<feature>.entity.ts`. Wire DTO types and response Zod schemas live in `infrastructure/<feature>.dto.ts` (verified against `api-spec/`).
+- Domain entities live in `domain/<feature>.entity.ts`.
 - Use SvelteKit's generated `./$types` for load functions.
 
 ## 3. Runtime Validation
 TypeScript types vanish at runtime. Data crossing a boundary is validated.
-- **API responses:** `parseApiResponse(schema, response.data)` (or `parseApiResponseWithMeta` for lists) with the hand-written Zod schema in `infrastructure/<feature>.dto.ts` (verified against `api-spec/` via `pnpm turbo run contract`). A type annotation on an HTTP response is a claim, not a check.
+- **API responses:** `parseApiResponse(schema, response.data)` (or `parseApiResponseWithMeta` for lists) with the feature's response schema (`svelte-architecture.md` section 2). A type annotation on an HTTP response is a claim, not a check.
 - **Forms:** Zod schema in `domain/<feature>.schema.ts`, pinned with `satisfies`, never with a `: z.ZodType<T>` annotation (the annotation widens the type and superForm loses `$form.<field>` inference).
 
 ```ts

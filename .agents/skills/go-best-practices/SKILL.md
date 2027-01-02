@@ -8,7 +8,7 @@ description: >-
 
 # Go Robustness Recipes
 
-Query basics (N+1, pagination, explicit columns, context, limit hacks) are in `go-query-optimization.md`; errors in `go-error-handling.md`; money in `money-precision.md`; indexes in the `db-migration` skill. They are not repeated here.
+Query basics (N+1, pagination, column selection, context, limit hacks) are in `go-query-optimization.md`; errors in `go-error-handling.md`; money in `money-precision.md`; indexes in the `db-migration` skill. They are not repeated here.
 
 ## 1. Database
 

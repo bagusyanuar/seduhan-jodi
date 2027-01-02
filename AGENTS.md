@@ -48,7 +48,7 @@ Details: [`.agents/team-workflow.md`](.agents/team-workflow.md) (read it when st
 ## Rules (`.agents/rules/`)
 
 Always on: `tooling`, `multi-outlet`, `money-precision`. `graphify` is path-scoped to `graphify-out/**`, so it is off in practice until a graph is generated and read.
-Scoped by path: `docs` (`docs/**`), `api-contract` (`api-spec/**`), `offline-sync` (`modules/sales`, sync and upload Go files, Dart); Go `go-*` and `rbac-lookup` (`**/*.go`, migrations; `go-authentication`, `go-events-outbox`, `go-data-modeling`, `rbac-lookup`, `go-response`, `go-validation` only on the layers they cover); Web `svelte-*` (`apps/warehouse|cafe/**`, `packages/ui|web-core|domain/**`; `svelte-testing` on test files, `svelte-tailwind` on markup and styles), `design-system` (markup and styles), `backoffice-layout` (app pages and navigation); Flutter `flutter-*` (`apps/pos|kds|ess/**`, `packages/dart/**`). App notes: `apps/<app>/AGENTS.md`.
+Scoped by path: `docs` (`docs/**`), `api-contract` (`api-spec/**`), `offline-sync` (`modules/sales`, sync and upload Go files, Dart); Go `go-*` and `rbac-lookup` (`**/*.go`, migrations; `go-foundation`, `go-authentication`, `go-events-outbox`, `go-data-modeling`, `rbac-lookup`, `go-response`, `go-validation` only on the layers they cover); Web `svelte-*` (`apps/warehouse|cafe/**`, `packages/ui|web-core|domain/**`; `svelte-testing` on test files, `svelte-tailwind` on markup and styles), `design-system` (markup and styles), `backoffice-layout` (app pages and navigation), `backoffice-nav-cafe` (`apps/cafe/**` pages and navigation); Flutter `flutter-*` (`apps/pos|kds|ess/**`, `packages/dart/**`). App notes: `apps/<app>/AGENTS.md`.
 
 ## Skills (`.agents/skills/`)
 

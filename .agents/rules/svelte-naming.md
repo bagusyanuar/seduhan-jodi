@@ -13,19 +13,11 @@ paths:
 
 # Naming Conventions
 
-This project strictly follows the naming conventions outlined below to ensure a clean, readable, and consistent codebase.
-
 ## 1. Svelte Components
-
-- **Rule:** `PascalCase`
-- **Reason:** Differentiates Svelte components from standard HTML elements.
-- **Example:** `ProjectCard.svelte`, `PrimaryButton.svelte`.
+- `PascalCase`: `ProjectCard.svelte`.
 
 ## 2. Directories and Folders
-
-- **Rule:** `kebab-case`
-- **Reason:** URL-friendly (important for SvelteKit routing) and avoids cross-platform case-sensitivity issues.
-- **Example:** `src/features/project-management/`, `src/lib/ui-components/`.
+- `kebab-case`: `src/features/project-management/`.
 
 ## 3. TypeScript Files (Business Logic & Architecture)
 
@@ -49,22 +41,13 @@ This project strictly follows the naming conventions outlined below to ensure a 
 - **Rule:** The `.svelte.ts` suffix is not decorative — it is what allows runes to compile in a non-component file. Use it only when the module actually contains `$state`, `$derived`, or `$effect`, and keep rune-free logic in a plain `.ts` file so it stays unit-testable outside the browser.
 
 ## 4. Variables and Functions
-
-- **Rule:** `camelCase`
-- **Reason:** Standard JavaScript/TypeScript convention.
-- **Example:** `fetchProjectList()`, `isLoading`, `projectData`.
+- `camelCase`: `fetchProjectList()`, `isLoading`.
 
 ## 5. Constants
-
-- **Rule:** `UPPER_SNAKE_CASE`
-- **Reason:** Indicates that the value is immutable and global.
-- **Example:** `MAX_UPLOAD_SIZE`, `API_BASE_URL`.
+- `UPPER_SNAKE_CASE` for global immutable values: `MAX_UPLOAD_SIZE`.
 
 ## 6. Interfaces, Types, and Classes
-
-- **Rule:** `PascalCase`
-- **Rule Exception:** Do NOT prefix Interfaces with an `I` (e.g., use `Project` instead of `IProject`). This is considered a TypeScript anti-pattern.
-- **Example:** `interface ProjectEntity`, `type TaskStatus`, `class ProjectRepository`.
+- `PascalCase`, with no `I` prefix: `Project`, not `IProject`.
 
 ## 7. Monorepo Packages
 

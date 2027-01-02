@@ -50,7 +50,7 @@ src/routes/        file-based routing; pages only compose feature pages
 
 - **Dependency direction:** `presentation → application → domain`, `infrastructure → domain`. `application` never imports `presentation`. `src/lib/shared/` never imports `src/features/`.
 - Features map to backend modules where possible (`sales`, `catalog`, `inventory`, `procurement`, `distribution`, `finance`, `hr`, `org`), split further by screen group when a module grows large.
-- Zod appears in two places per feature: form rules in `domain/<feature>.schema.ts` and response/DTO schemas in `infrastructure/<feature>.dto.ts` (verified against `api-spec/`).
+- Zod appears in two places per feature: form rules in `domain/<feature>.schema.ts` and response schemas in `infrastructure/<feature>.dto.ts` (section 2).
 
 ## 4. Mocks
 - Mock vs real is chosen **only** in `src/lib/shared/infrastructure/di/mock-config.ts` (`MOCK_FLAGS`), resolved by each feature's `<feature>.container.ts`. No `useMock` flags anywhere else.
