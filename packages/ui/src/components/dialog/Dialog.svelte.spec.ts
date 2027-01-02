@@ -92,4 +92,14 @@ describe('Dialog', () => {
 		await expect.element(page.getByRole('dialog')).toBeVisible();
 		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
 	});
+
+	it('respects caller interactOutsideBehavior when closeDisabled is false', async () => {
+		const screen = await render(DialogDemo, {
+			open: true,
+			interactOutsideBehavior: 'ignore'
+		});
+		await press(overlay());
+		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(screen.getByTestId('state')).toHaveTextContent('terbuka');
+	});
 });
