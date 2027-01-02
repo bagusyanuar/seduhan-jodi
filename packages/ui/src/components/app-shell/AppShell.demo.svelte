@@ -5,12 +5,16 @@
 	import AppShell from './AppShell.svelte';
 
 	/** Harness for the test and the stories. */
-	let { currentPath = '/' }: { currentPath?: string } = $props();
+	let {
+		currentPath = '/',
+		scrollKey = '/',
+		tall = false
+	}: { currentPath?: string; scrollKey?: string; tall?: boolean } = $props();
 
 	const items: NavItem[] = [{ label: 'Dashboard', href: '/', icon: IconHouse }];
 </script>
 
-<AppShell>
+<AppShell {scrollKey}>
 	{#snippet sidebar()}
 		<Sidebar {items} {currentPath}>
 			{#snippet brand()}<span class="text-lg font-semibold">Yuli</span>{/snippet}
@@ -24,4 +28,7 @@
 		/>
 	{/snippet}
 	<p>Isi halaman</p>
+	{#if tall}
+		<div class="h-[2000px]" data-testid="tall-spacer"></div>
+	{/if}
 </AppShell>

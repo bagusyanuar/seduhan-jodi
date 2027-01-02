@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import '../../theme.css';
 import AppShellDemo from './AppShell.demo.svelte';
 
 describe('AppShell', () => {
@@ -49,5 +50,17 @@ describe('AppShell', () => {
 		const link = screen.getByRole('link', { name: 'Lewati ke konten' });
 		const href = link.element().getAttribute('href');
 		expect(document.querySelector(href ?? '#none')).toBe(screen.getByRole('main').element());
+	});
+
+	it('resets the panel scroll position when scrollKey changes', async () => {
+		await page.viewport(1280, 720);
+		const screen = await render(AppShellDemo, { scrollKey: '/a', tall: true });
+		const main = screen.getByRole('main').element();
+		const panel = main.parentElement;
+		expect(panel).not.toBeNull();
+		panel!.scrollTop = 300;
+		expect(panel!.scrollTop).toBeGreaterThan(0);
+		await screen.rerender({ scrollKey: '/b', tall: true });
+		expect(panel!.scrollTop).toBe(0);
 	});
 });

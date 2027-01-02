@@ -11,7 +11,7 @@ export const sidebarLinkVariants = cva(
 		variants: {
 			current: {
 				true: 'bg-sidebar-active',
-				false: 'hover:bg-surface-muted active:bg-surface-muted'
+				false: 'hover:bg-sidebar-active active:bg-sidebar-active'
 			}
 		},
 		defaultVariants: { current: false }

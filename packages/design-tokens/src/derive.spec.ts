@@ -136,7 +136,7 @@ describe('placeholder seed', () => {
 				'info-surface': primitive('blue.50'),
 				'info-line': primitive('blue.200'),
 				'info-text': primitive('blue.700'),
-				sidebar: NEUTRAL['50'],
+				sidebar: NEUTRAL['100'],
 				'sidebar-active': NEUTRAL['200'],
 				overlay: 'oklch(0% 0 0 / 0.4)',
 				'focus-ring': primitive('blue.500'),
