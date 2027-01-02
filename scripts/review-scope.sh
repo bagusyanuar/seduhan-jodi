@@ -10,7 +10,8 @@
 # Rules are matched through the `paths:` list in each .agents/rules/*.md frontmatter; rules with
 # `trigger: always_on` always apply. Lenses and their skills are mapped below. Lenses with a checklist (.agents/skills/pr-review/
 # checklists/<lens>.md) print it instead of the skill list; the skills the changed files touch are
-# listed for on-demand reading (skills_for_file). It also suggests the model tier for the reviewer
+# listed for on-demand reading (skills_for_file). Rules that a checklist already distills are marked
+# "covered by checklist". It also suggests the model tier for the reviewer
 # (sonnet or opus, see risk_of in lib/review-risk.sh).
 # Requires: bash 3.2+, git; gh for PR mode.
 
@@ -27,7 +28,7 @@ while [ $# -gt 0 ]; do
     --base) shift; MODE="base"; BASE="${1:-origin/main}" ;;
     --files) shift; MODE="files"; while [ $# -gt 0 ]; do FILES="${FILES}${1}"$'\n'; shift; done; break ;;
     --repo) shift; REPO="${1:-}" ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $1" >&2; exit 2 ;;
     *) MODE="pr"; PR="$1" ;;
   esac
@@ -167,6 +168,12 @@ $FILES
 EOF
   if [ "$count" -gt 0 ]; then
     more=""; if [ "$count" -gt 1 ]; then more=" (+$((count - 1)) more)"; fi
+    case "$name" in
+      svelte-*)
+        if [ -f "$ROOT/$CHECKLIST_DIR/svelte.md" ] && printf '%s\n' "$LENSES" | grep -qx svelte; then
+          more="$more; covered by checklist"
+        fi ;;
+    esac
     MATCHED="${MATCHED}  - ${name} <- ${hits}${more}"$'\n'
   fi
 done
