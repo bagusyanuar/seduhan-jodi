@@ -1,0 +1,42 @@
+import { err, ok, ServerError } from '@seduhan/web-core';
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import type { LocationLookupUseCases } from '$features/company/application/location-lookup.use-cases';
+import CompanyTestHarness from './CompanyTestHarness.svelte';
+
+describe('WorkplaceLabel', () => {
+	it('renders company and warehouse name separated by middot', async () => {
+		const useCases: LocationLookupUseCases = {
+			listWarehouses: vi.fn(() =>
+				Promise.resolve(ok([{ id: 'w1', code: 'GDG', name: 'Gudang Utama Surabaya' }]))
+			)
+		};
+
+		const screen = await render(CompanyTestHarness, {
+			companyName: 'PT Yuli Distribusi',
+			locationLookupUseCases: useCases
+		});
+
+		await expect
+			.element(screen.getByText('PT Yuli Distribusi · Gudang Utama Surabaya'))
+			.toBeVisible();
+	});
+
+	it('renders only company name when lookup fails without showing an error', async () => {
+		const useCases: LocationLookupUseCases = {
+			listWarehouses: vi.fn(() =>
+				Promise.resolve(
+					err(new ServerError({ code: 'INTERNAL_ERROR', message: 'Gagal', status: 500 }))
+				)
+			)
+		};
+
+		const screen = await render(CompanyTestHarness, {
+			companyName: 'PT Yuli Distribusi',
+			locationLookupUseCases: useCases
+		});
+
+		await expect.element(screen.getByText('PT Yuli Distribusi')).toBeVisible();
+		await expect.element(screen.getByText('Gagal')).not.toBeInTheDocument();
+	});
+});

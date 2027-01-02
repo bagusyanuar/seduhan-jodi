@@ -20,10 +20,11 @@ const MOCK_ACCESS_TOKEN = 'mock-access-token';
 const MOCK_DELAY_MS = 150;
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
-const MOCK_COMPANY = {
+const INITIAL_COMPANY = {
 	id: '0195a1b2-0000-7000-8000-000000000002',
 	name: 'PT Yuli Distribusi'
 };
+let mockCompany = { ...INITIAL_COMPANY };
 
 /** Every org permission (docs/architecture/modules/org-contract.md section 5.11). */
 const ALL_ORG_PERMISSIONS = [
@@ -187,7 +188,7 @@ function toProfile(account: MutableAccount): SessionProfile {
 			email: account.email,
 			mustChangePassword: account.mustChangePassword
 		},
-		company: MOCK_COMPANY,
+		company: { ...mockCompany },
 		isOwner: account.isOwner,
 		permissions: new Set(account.permissions)
 	};
@@ -201,9 +202,15 @@ function findAccount(normalizedIdentifier: string): MutableAccount | undefined {
 	);
 }
 
+/** Updates the mock company name returned by `getMe()`. */
+export function setMockCompanyName(name: string): void {
+	mockCompany = { ...mockCompany, name };
+}
+
 /** Test helper: resets active session, lockouts, and account passwords/flags. */
 export function resetAuthMock(): void {
 	activeUsername = null;
+	mockCompany = { ...INITIAL_COMPANY };
 	accounts = createInitialAccounts();
 	sessionsByUsername = createInitialSessions();
 	failureCounts.clear();

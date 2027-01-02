@@ -5,6 +5,7 @@
 	import { AppShell, Button, EmptyState, Header, MockBadge, Sidebar, Spinner } from '@seduhan/ui';
 	import { hasActiveMock, ServerError } from '@seduhan/web-core';
 	import type { Snippet } from 'svelte';
+	import WorkplaceLabel from '$features/company/presentation/components/WorkplaceLabel.svelte';
 	import { handlers, session } from '$lib/shared/infrastructure/api';
 	import { MOCK_FLAGS } from '$lib/shared/infrastructure/di/mock-config';
 	import { resolvePageMeta, visibleNavItems } from '$lib/shared/infrastructure/nav';
@@ -60,6 +61,7 @@
 					onLogout={() => void handlers.signOutAndRedirect()}
 				>
 					{#snippet actions()}
+						<WorkplaceLabel />
 						<MockBadge active={hasActiveMock(MOCK_FLAGS)} />
 					{/snippet}
 				</Header>

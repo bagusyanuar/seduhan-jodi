@@ -78,12 +78,18 @@ test('the menu offers Dashboard and Pengaturan and marks the current page', asyn
 	);
 });
 
-test('the settings hub links the user card and shows the others as "Segera"', async ({ page }) => {
+test('the settings hub links available cards and shows the others as "Segera"', async ({
+	page
+}) => {
 	await page.goto('/settings');
 	await signIn(page);
 
 	await expect(page.getByRole('link', { name: /User/ })).toHaveAttribute('href', '/settings/users');
-	await expect(page.getByText('Segera')).toHaveCount(3);
+	await expect(page.getByRole('link', { name: /Company dan lokasi/ })).toHaveAttribute(
+		'href',
+		'/settings/company'
+	);
+	await expect(page.getByText('Segera')).toHaveCount(2);
 });
 
 test('collapsing the sidebar to rail mode survives a reload', async ({ page }) => {
