@@ -216,29 +216,28 @@ export const credentialRepositoryMock: CredentialRepository = {
 		await mockDelay(MOCK_DELAY_MS);
 		const normalized = identifier.trim().toLowerCase();
 		const account = findAccount(normalized);
+		const lockKey = account ? account.username : normalized;
 
 		if (account?.alwaysLocked) {
 			return err(accountLocked(new Date(Date.now() + LOCK_DURATION_MS)));
 		}
 
-		const existingLock = lockedUntilByIdentifier.get(normalized);
+		const existingLock = lockedUntilByIdentifier.get(lockKey);
 		if (existingLock && existingLock.getTime() > Date.now()) {
 			return err(accountLocked(existingLock));
 		}
 
 		if (!account || account.password !== password) {
-			const failures = (failureCounts.get(normalized) ?? 0) + 1;
-			failureCounts.set(normalized, failures);
+			const failures = (failureCounts.get(lockKey) ?? 0) + 1;
+			failureCounts.set(lockKey, failures);
 			if (failures >= LOCK_THRESHOLD) {
-				const until = new Date(Date.now() + LOCK_DURATION_MS);
-				lockedUntilByIdentifier.set(normalized, until);
-				return err(accountLocked(until));
+				lockedUntilByIdentifier.set(lockKey, new Date(Date.now() + LOCK_DURATION_MS));
 			}
 			return err(invalidCredentials());
 		}
 
-		failureCounts.delete(normalized);
-		lockedUntilByIdentifier.delete(normalized);
+		failureCounts.delete(lockKey);
+		lockedUntilByIdentifier.delete(lockKey);
 		activeUsername = account.username;
 		return ok({ accessToken: MOCK_ACCESS_TOKEN });
 	},

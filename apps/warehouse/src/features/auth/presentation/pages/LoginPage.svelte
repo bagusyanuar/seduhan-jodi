@@ -51,6 +51,10 @@
 		{/snippet}
 		<!-- svelte-ignore action_deprecated -->
 		<form method="POST" use:enhance class="gap-loose flex flex-col" novalidate>
+			{#if $message}
+				<Alert tone="danger" live>{$message}</Alert>
+			{/if}
+
 			<FormField label="Username atau email" for="identifier" required error={$errors.identifier}>
 				<TextField
 					id="identifier"
@@ -72,10 +76,6 @@
 					{...$constraints.password}
 				/>
 			</FormField>
-
-			{#if $message}
-				<Alert tone="danger" live>{$message}</Alert>
-			{/if}
 
 			<Button type="submit" variant="primary" isLoading={$submitting}>Masuk</Button>
 		</form>

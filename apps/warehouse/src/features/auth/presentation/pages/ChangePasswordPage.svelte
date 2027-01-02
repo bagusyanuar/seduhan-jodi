@@ -6,6 +6,7 @@
 	import type { Result, SessionProfile } from '@seduhan/web-core';
 	import type { CredentialUseCases } from '$features/auth/application/credential.use-cases';
 	import { useChangePasswordForm } from '$features/auth/presentation/hooks/use-change-password-form.svelte';
+	import { session } from '$lib/shared/infrastructure/api';
 
 	interface ChangePasswordPageProps {
 		useCases?: CredentialUseCases;
@@ -16,7 +17,9 @@
 
 	let { useCases, isForced, onReloadProfile, onSuccess }: ChangePasswordPageProps = $props();
 
-	const { form, errors, constraints, enhance, message, submitting } = untrack(() =>
+	const forced = $derived(isForced?.() ?? Boolean(session.profile?.user.mustChangePassword));
+
+	const passwordForm = untrack(() =>
 		useChangePasswordForm({
 			useCases,
 			isForced,
@@ -30,14 +33,34 @@
 				})
 		})
 	);
+	const { form, errors, constraints, enhance, message, submitting } = passwordForm;
 </script>
 
 <Card class="w-full max-w-md">
 	{#snippet header()}
-		<Typography variant="heading" as="h1">Ganti password</Typography>
+		<Typography variant="heading" as={forced ? 'h1' : 'h2'}>Ganti password</Typography>
 	{/snippet}
 	<!-- svelte-ignore action_deprecated -->
 	<form method="POST" use:enhance class="gap-loose flex flex-col" novalidate>
+		{#if $message}
+			<Alert tone="danger" live>
+				{$message}
+				{#snippet action()}
+					{#if passwordForm.profileReloadFailed}
+						<Button
+							type="button"
+							variant="secondary"
+							size="sm"
+							isLoading={passwordForm.reloadingProfile}
+							onclick={() => void passwordForm.retryReloadProfile()}
+						>
+							Muat ulang profil
+						</Button>
+					{/if}
+				{/snippet}
+			</Alert>
+		{/if}
+
 		<FormField
 			label="Password saat ini"
 			for="current-password"
@@ -86,10 +109,6 @@
 				{...$constraints.confirmPassword}
 			/>
 		</FormField>
-
-		{#if $message}
-			<Alert tone="danger" live>{$message}</Alert>
-		{/if}
 
 		<Button type="submit" variant="primary" isLoading={$submitting}>Simpan</Button>
 	</form>

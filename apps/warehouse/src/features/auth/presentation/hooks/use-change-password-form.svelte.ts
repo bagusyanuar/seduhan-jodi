@@ -27,6 +27,10 @@ export function useChangePasswordForm(options: UseChangePasswordFormOptions = {}
 	const mutations = useAuthMutations(options.useCases);
 	const reloadProfile = options.onReloadProfile ?? (() => session.reloadProfile());
 
+	let profileReloadFailed = $state(false);
+	let reloadingProfile = $state(false);
+	let pendingForcedRedirect = $state(false);
+
 	const form = superForm(defaults(zod4(changePasswordSchema)), {
 		SPA: true,
 		applyAction: false,
@@ -35,6 +39,7 @@ export function useChangePasswordForm(options: UseChangePasswordFormOptions = {}
 		async onUpdate({ form: validated }) {
 			if (!validated.valid) return;
 			validated.message = undefined;
+			profileReloadFailed = false;
 
 			const wasForced = options.isForced?.() ?? Boolean(session.profile?.user.mustChangePassword);
 
@@ -68,18 +73,53 @@ export function useChangePasswordForm(options: UseChangePasswordFormOptions = {}
 				return;
 			}
 
-			await reloadProfile();
+			const reloadResult = await reloadProfile();
+			if (!reloadResult.success) {
+				profileReloadFailed = true;
+				pendingForcedRedirect = wasForced;
+				validated.message =
+					'Password sudah tersimpan, tetapi profil gagal dimuat ulang. Muat ulang profil tanpa mengirim ulang password.';
+				return;
+			}
 
 			if (wasForced) {
 				await options.onSuccess?.(true);
 				return;
 			}
 
-			form.reset();
+			// superforms overwrites the form with `validated.data` after `onUpdate` when `resetForm` is false.
+			validated.data.currentPassword = '';
+			validated.data.newPassword = '';
+			validated.data.confirmPassword = '';
 			toast.success('Password berhasil diubah');
 			await options.onSuccess?.(false);
 		}
 	});
+
+	async function retryReloadProfile(): Promise<void> {
+		if (reloadingProfile) return;
+		reloadingProfile = true;
+		try {
+			const reloadResult = await reloadProfile();
+			if (!reloadResult.success) {
+				form.message.set(
+					'Password sudah tersimpan, tetapi profil masih gagal dimuat ulang. Coba lagi.'
+				);
+				return;
+			}
+			profileReloadFailed = false;
+			form.message.set(undefined);
+			if (pendingForcedRedirect) {
+				await options.onSuccess?.(true);
+			} else {
+				form.reset();
+				toast.success('Password berhasil diubah');
+				await options.onSuccess?.(false);
+			}
+		} finally {
+			reloadingProfile = false;
+		}
+	}
 
 	return {
 		form: form.form,
@@ -87,6 +127,13 @@ export function useChangePasswordForm(options: UseChangePasswordFormOptions = {}
 		constraints: form.constraints,
 		enhance: form.enhance,
 		message: form.message,
-		submitting: form.submitting
+		submitting: form.submitting,
+		get profileReloadFailed() {
+			return profileReloadFailed;
+		},
+		get reloadingProfile() {
+			return reloadingProfile;
+		},
+		retryReloadProfile
 	};
 }

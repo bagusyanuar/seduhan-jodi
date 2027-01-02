@@ -93,20 +93,21 @@ describe('authRepositoryMock and credentialRepositoryMock', () => {
 		}
 	});
 
-	it('returns INVALID_CREDENTIALS on wrong password and locks on the 5th failure', async () => {
-		for (let i = 1; i <= 4; i++) {
-			const res = await credentialRepositoryMock.login('admin', 'salah');
+	it('returns INVALID_CREDENTIALS through the 5th failure and locks on the 6th across username and email', async () => {
+		for (let i = 1; i <= 5; i++) {
+			const identifier = i % 2 === 0 ? 'admin@yuli.example' : 'admin';
+			const res = await credentialRepositoryMock.login(identifier, 'salah');
 			expect(res.success).toBe(false);
 			if (!res.success) {
 				expect(isErrorCode(res.error, 'INVALID_CREDENTIALS')).toBe(true);
 			}
 		}
 
-		const fifth = await credentialRepositoryMock.login('admin', 'salah');
-		expect(fifth.success).toBe(false);
-		if (!fifth.success) {
-			expect(fifth.error).toBeInstanceOf(LockedError);
-			expect(isErrorCode(fifth.error, 'ACCOUNT_LOCKED')).toBe(true);
+		const sixth = await credentialRepositoryMock.login('admin@yuli.example', 'Rahasia#2027');
+		expect(sixth.success).toBe(false);
+		if (!sixth.success) {
+			expect(sixth.error).toBeInstanceOf(LockedError);
+			expect(isErrorCode(sixth.error, 'ACCOUNT_LOCKED')).toBe(true);
 		}
 	});
 

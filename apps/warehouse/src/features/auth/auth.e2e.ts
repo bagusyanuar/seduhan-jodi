@@ -41,7 +41,9 @@ test('baru lands on /account/password without navigation, validates rules, and r
 
 	await expect(page.getByText('Minimal 1 huruf besar', { exact: true })).toBeVisible();
 	await expect(page.getByText('Minimal 1 karakter khusus', { exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Simpan' })).toBeEnabled();
 
+	await page.locator('#new-password').click();
 	await page.locator('#new-password').fill('Gudang#2027');
 	await expect(page.locator('#new-password')).toHaveValue('Gudang#2027');
 	await page.locator('#confirm-password').fill('Gudang#2027');
