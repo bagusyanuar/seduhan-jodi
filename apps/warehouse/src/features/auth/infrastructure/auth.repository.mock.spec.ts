@@ -1,6 +1,7 @@
 import { isErrorCode, LockedError } from '@seduhan/web-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+	accountRepositoryMock,
 	authRepositoryMock,
 	credentialRepositoryMock,
 	mockRefresher,
@@ -115,5 +116,61 @@ describe('authRepositoryMock and credentialRepositoryMock', () => {
 		await credentialRepositoryMock.login('admin', 'Rahasia#2027');
 		await authRepositoryMock.logout();
 		expect((await mockRefresher.refresh()).success).toBe(false);
+	});
+});
+
+describe('accountRepositoryMock', () => {
+	it('updates name and reflects it in getMe', async () => {
+		await credentialRepositoryMock.login('admin', 'Rahasia#2027');
+		const updated = await accountRepositoryMock.updateName('  Admin Baru  ');
+		expect(updated.success).toBe(true);
+
+		const me = await authRepositoryMock.getMe();
+		expect(me.success && me.data.user.name).toBe('Admin Baru');
+	});
+
+	it('lists seeded tablet + current session, revokes a session, and returns NOT_FOUND for unknown id', async () => {
+		await credentialRepositoryMock.login('admin', 'Rahasia#2027');
+		const before = await accountRepositoryMock.listSessions();
+		expect(before.success).toBe(true);
+		if (!before.success) return;
+
+		expect(before.data).toHaveLength(2);
+		const other = before.data.find((s) => !s.isCurrent);
+		expect(other).toBeDefined();
+		if (!other) return;
+
+		const revoked = await accountRepositoryMock.revokeSession(other.id);
+		expect(revoked.success).toBe(true);
+
+		const after = await accountRepositoryMock.listSessions();
+		expect(after.success && after.data).toHaveLength(1);
+
+		const unknown = await accountRepositoryMock.revokeSession(
+			'0195a1b2-0000-7000-8000-999999999999'
+		);
+		expect(!unknown.success && isErrorCode(unknown.error, 'NOT_FOUND')).toBe(true);
+	});
+
+	it('ends the active session on logoutAll', async () => {
+		await credentialRepositoryMock.login('admin', 'Rahasia#2027');
+		const res = await accountRepositoryMock.logoutAll();
+		expect(res.success).toBe(true);
+		expect((await mockRefresher.refresh()).success).toBe(false);
+		expect((await authRepositoryMock.getMe()).success).toBe(false);
+	});
+
+	it('leaves only the current session after changePassword', async () => {
+		await credentialRepositoryMock.login('admin', 'Rahasia#2027');
+		const before = await accountRepositoryMock.listSessions();
+		expect(before.success && before.data).toHaveLength(2);
+
+		await credentialRepositoryMock.changePassword('Rahasia#2027', 'Baru#2027!');
+		const after = await accountRepositoryMock.listSessions();
+		expect(after.success).toBe(true);
+		if (after.success) {
+			expect(after.data).toHaveLength(1);
+			expect(after.data[0]?.isCurrent).toBe(true);
+		}
 	});
 });

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { AppShell, Button, EmptyState, Header, MockBadge, Sidebar, Spinner } from '@seduhan/ui';
 	import { hasActiveMock, ServerError } from '@seduhan/web-core';
@@ -53,6 +55,8 @@
 					title={meta.title}
 					breadcrumbs={meta.breadcrumbs}
 					user={{ name: profile.user.name, companyName: profile.company.name }}
+					onOpenProfile={() => void goto(resolve('/(app)/account'))}
+					onChangePassword={() => void goto(resolve('/(app)/account/password'))}
 					onLogout={() => void handlers.signOutAndRedirect()}
 				>
 					{#snippet actions()}

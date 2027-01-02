@@ -110,6 +110,13 @@
 			/>
 		</FormField>
 
-		<Button type="submit" variant="primary" isLoading={$submitting}>Simpan</Button>
+		<Button
+			type="submit"
+			variant="primary"
+			isLoading={$submitting}
+			disabled={passwordForm.profileReloadFailed}
+		>
+			Simpan
+		</Button>
 	</form>
 </Card>
