@@ -13,7 +13,7 @@ Dokumentasi ini tinggal di repo yang sama dengan kode (*docs-as-code*). Setiap p
 | [`prd/`](./prd/) | Requirement produk: overview, glossary, persona, integrasi, PRD dan user story per sistem (`prd/warehouse/`, `prd/cafe/`), spek modul bersama di `architecture/modules/` | Product, client, semua tim | Draft (index tersedia) |
 | [`architecture/`](./architecture/) | Gambaran sistem, spek modul bersama (`modules/`), batas modul dan event, data model, Architecture Decision Records (ADR) | Engineer | Draft (ADR tersedia) |
 | [`api/`](./api/) | Panduan dan konvensi API (spec OpenAPI ada di `api-spec/` di root repo) | Engineer BE, FE, dan mobile | Direncanakan |
-| [`guides/`](./guides/) | Onboarding developer, setup lokal, konvensi kode, alur kerja git | Engineer baru | Direncanakan |
+| [`guides/`](./guides/) | Onboarding developer, setup lokal, konvensi kode, alur kerja git | Engineer baru | Draft (setup lokal tersedia) |
 | [`operations/`](./operations/) | Runbook deploy, setup hardware outlet (tablet, printer, edge server), troubleshooting | DevOps, tim support | Direncanakan |
 | [`templates/`](./templates/) | Template PRD, ADR, dan user story | Semua penulis dokumen | Aktif |
 
@@ -69,6 +69,6 @@ Gambaran singkat sebagai konteks. Detailnya ada di `architecture/`.
 - [ ] `architecture/`: overview sistem (belum), spek modul bersama, katalog modul dan event, kontrak platform `platform.md` (draft), kontrak fondasi web `web-foundation.md` (draft), dan kontrak komponen input form `ui-form-inputs.md` (draft)
 - [ ] `prd/warehouse/`: PRD sistem warehouse/Yuli (fase 1; area Office, Inventory, Distribution, dan Finance dalam draft; PRD fitur Distribution dan Finance menyusul)
 - [ ] `prd/cafe/`: PRD sistem cafe/Seduhan Jodi
-- [ ] `guides/`: setup lokal dan konvensi
+- [ ] `guides/`: setup lokal ([`setup-lokal.md`](./guides/setup-lokal.md), draft) dan konvensi
 - [ ] `api/`: konvensi API
 - [ ] `operations/`: setup hardware outlet
