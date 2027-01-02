@@ -10,6 +10,10 @@ apis:
     root: api-spec/modules/org/shared.yaml
     rules:
       no-unused-components: off
+  inventory-shared:
+    root: api-spec/modules/inventory/shared.yaml
+    rules:
+      no-unused-components: off
 
 rules:
   info-license: off

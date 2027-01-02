@@ -6,9 +6,9 @@
 | **Kode ID** | `CORE-INVENTORY` |
 | **Dipakai oleh** | Sistem warehouse (`apps/warehouse-api`) dan sistem cafe (`apps/cafe-api`) |
 | **Status** | Draft |
-| **Versi** | 0.6 |
+| **Versi** | 0.7 |
 | **Pemilik** | Bersama (ADR-0011): ditulis developer sistem warehouse, direview developer sistem cafe |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0008](../adr/0008-database-and-migration-strategy.md), [ADR-0010](../adr/0010-separate-systems-per-management.md), [ADR-0013](../adr/0013-docs-per-system.md), rule `money-precision.md`, rule `multi-outlet.md`, [Glossary bagian 7](../../prd/glossary.md#7-inventory-stok-dan-resep), PRD fitur warehouse [Barang dan satuan](../../prd/warehouse/inventory/features/item/prd.md), [Stok dan kartu stok](../../prd/warehouse/inventory/features/stock/prd.md), [Stock opname](../../prd/warehouse/inventory/features/stock-count/prd.md), dan [Penyesuaian stok dan waste](../../prd/warehouse/inventory/features/stock-adjustment/prd.md), [Integrasi](../../prd/integrations.md) |
 
 ## Riwayat Perubahan
@@ -21,6 +21,7 @@
 | 0.4 | 2026-12-25 | Tech lead project | Konsumsi event pembatalan penerimaan dari modul `procurement` |
 | 0.5 | 2026-12-25 | Tech lead project | Koreksi nilai stok dari selisih harga tagihan supplier (mutasi `cost_adjustment`) dan retur pembelian |
 | 0.6 | 2026-12-25 | Tech lead project | Konsumsi retur penjualan; rujukan katalog event |
+| 0.7 | 2027-01-02 | Developer sistem warehouse | Aturan perubahan "boleh desimal" (BR-CORE-INVENTORY-060), soft delete barang, `company_id` satuan barang, rujukan [kontrak teknis](./inventory-contract.md) |
 
 ---
 
@@ -69,6 +70,7 @@ Versi ini mencakup barang, satuan, stok, stock opname, serta penyesuaian stok da
 | BR-CORE-INVENTORY-014 | Faktor konversi satuan tambahan **tidak bisa diubah** setelah satuan itu dipakai di dokumen barang tersebut. Jika isi kemasan berubah, tambahkan satuan baru dan nonaktifkan yang lama. Satuan tambahan yang belum dipakai boleh diubah atau dihapus. | Supplier mengganti karton isi 12 menjadi isi 24: tambah satuan `ktn24` faktor 24, nonaktifkan `ktn`. Dokumen lama tetap terbaca isi 12. |
 | BR-CORE-INVENTORY-015 | Barang bisa menandai satu **satuan beli bawaan** dan satu **satuan jual bawaan** dari satuannya (dasar atau tambahan). Keduanya hanya isian awal di dokumen dan boleh diganti pengguna. Satuan beli per supplier diatur di modul `procurement`. | Susu UHT: beli bawaan `ktn`, jual bawaan `pcs`. |
 | BR-CORE-INVENTORY-016 | Satuan dari daftar company yang masih dipakai barang aktif tidak bisa dinonaktifkan. | |
+| BR-CORE-INVENTORY-060 | Penanda **boleh desimal** pada satuan yang sudah dipakai barang boleh diubah dari tidak ke ya, tetapi tidak dari ya ke tidak. | `sak` yang dipakai barang boleh dibuat desimal. `kg` yang dipakai barang tidak bisa dibuat bulat. |
 
 ### 2.4 Barcode
 
@@ -178,12 +180,14 @@ Versi ini mencakup barang, satuan, stok, stock opname, serta penyesuaian stok da
 
 ## 4. Data
 
+Definisi kolom, constraint, dan index untuk barang dan satuan: [kontrak teknis](./inventory-contract.md) bagian 5.
+
 | Entitas | Atribut kunci | Keterangan |
 |---|---|---|
 | Satuan (`inventory.uoms`) | `id`, `company_id`, `code`, `name`, `allows_decimal`, `status` | Kode unik per company |
 | Kategori (`inventory.item_categories`) | `id`, `company_id`, `name`, `status` | Nama unik per company |
-| Barang (`inventory.items`) | `id`, `company_id`, `code`, `name`, `item_type`, `category_id`, `base_uom_id`, `default_purchase_uom_id`, `default_sales_uom_id`, `track_expiry`, `description`, `status`, `created_by`, `updated_by` | Unik per (`company_id`, kode tanpa beda huruf besar-kecil) |
-| Satuan barang (`inventory.item_uoms`) | `id`, `item_id`, `uom_id`, `conversion_factor` (`NUMERIC(14,4)`), `status` | Baris satuan dasar berfaktor 1. Unik per (`item_id`, `uom_id`) |
+| Barang (`inventory.items`) | `id`, `company_id`, `code`, `name`, `item_type`, `category_id`, `base_uom_id`, `default_purchase_uom_id`, `default_sales_uom_id`, `track_expiry`, `description`, `status`, `created_by`, `updated_by`, `deleted_at` | Unik per (`company_id`, kode tanpa beda huruf besar-kecil) |
+| Satuan barang (`inventory.item_uoms`) | `id`, `company_id`, `item_id`, `uom_id`, `conversion_factor` (`NUMERIC(14,4)`), `status` | Baris satuan dasar berfaktor 1. Unik per (`item_id`, `uom_id`) |
 | Barcode (`inventory.item_barcodes`) | `id`, `company_id`, `item_id`, `item_uom_id`, `code` | Unik per (`company_id`, `code`) |
 | Pengaturan barang per lokasi (`inventory.item_location_settings`) | `item_id`, `location_id`, `company_id`, `min_stock` (`NUMERIC(14,4)`, satuan dasar) | `location_id` merujuk `org.locations` |
 | Saldo stok (`inventory.stock_balances`) | `company_id`, `location_id`, `item_id`, `on_hand_qty`, `reserved_qty`, `total_value` (`BIGINT`), `updated_at` | Unik per (`location_id`, `item_id`). Indeks diawali `location_id` |

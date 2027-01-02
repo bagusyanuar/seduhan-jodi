@@ -1,0 +1,303 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: item units'
+  version: 0.1.0
+  description: 'Contract: docs/architecture/modules/inventory-contract.md. Business rules: docs/architecture/modules/inventory.md.
+
+    Shared inventory schemas: ./shared.yaml. Shared components: ../../common.yaml.
+
+    '
+servers:
+- url: /api/v1
+tags:
+- name: item units
+  description: Satuan tambahan dan konversi barang
+paths:
+  /items/{id}/uoms:
+    post:
+      tags:
+      - item units
+      operationId: addItemUom
+      summary: Add an extra unit
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_UOM_DUPLICATE. Unknown or inactive unit, or factor
+        not above 0: 422 VALIDATION_ERROR.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddItemUomRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /items/{id}/uoms/{uom_id}:
+    put:
+      tags:
+      - item units
+      operationId: updateItemUom
+      summary: Change a conversion factor
+      description: 'Permission: inventory.item.manage. Conflicts: CONFLICT_STALE, ITEM_UOM_LOCKED, BASE_ITEM_UOM.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      - name: uom_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemUomRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+    delete:
+      tags:
+      - item units
+      operationId: deleteItemUom
+      summary: Delete an unused extra unit
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_UOM_LOCKED, ITEM_UOM_IS_DEFAULT, ITEM_UOM_HAS_BARCODES,
+        BASE_ITEM_UOM.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      - name: uom_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /items/{id}/uoms/{uom_id}/deactivate:
+    post:
+      tags:
+      - item units
+      operationId: deactivateItemUom
+      summary: Deactivate an extra unit
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_UOM_IS_DEFAULT, BASE_ITEM_UOM.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      - name: uom_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /items/{id}/uoms/{uom_id}/activate:
+    post:
+      tags:
+      - item units
+      operationId: activateItemUom
+      summary: Reactivate an extra unit
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_REFERENCE_INACTIVE.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      - name: uom_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /items/{id}/default-uoms:
+    put:
+      tags:
+      - item units
+      operationId: updateItemDefaultUoms
+      summary: Set default purchase and sales units
+      description: 'Permission: inventory.item.manage. null clears. A unit that is not an active unit of the item: 422 VALIDATION_ERROR.
+        Conflicts: CONFLICT_STALE.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDefaultUomsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    AddItemUomRequest:
+      type: object
+      required:
+      - uom_id
+      - conversion_factor
+      properties:
+        uom_id:
+          type: string
+          format: uuid
+        conversion_factor:
+          type: string
+          pattern: ^\d{1,10}(\.\d{1,4})?$
+          example: '12'
+    UpdateItemUomRequest:
+      type: object
+      required:
+      - conversion_factor
+      - version
+      properties:
+        conversion_factor:
+          type: string
+          pattern: ^\d{1,10}(\.\d{1,4})?$
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+    UpdateDefaultUomsRequest:
+      type: object
+      required:
+      - default_purchase_uom_id
+      - default_sales_uom_id
+      - version
+      properties:
+        default_purchase_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        default_sales_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version

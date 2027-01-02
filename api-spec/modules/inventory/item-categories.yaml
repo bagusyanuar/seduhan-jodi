@@ -1,0 +1,265 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: item categories'
+  version: 0.1.0
+  description: 'Contract: docs/architecture/modules/inventory-contract.md. Business rules: docs/architecture/modules/inventory.md.
+
+    Shared inventory schemas: ./shared.yaml. Shared components: ../../common.yaml.
+
+    '
+servers:
+- url: /api/v1
+tags:
+- name: item categories
+  description: Kategori barang
+paths:
+  /item-categories:
+    get:
+      tags:
+      - item categories
+      operationId: listItemCategories
+      summary: List item categories
+      description: 'Permission: inventory.item.view. search matches name.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      - name: status
+        in: query
+        schema:
+          $ref: ../../common.yaml#/components/schemas/Status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ItemCategory'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+    post:
+      tags:
+      - item categories
+      operationId: createItemCategory
+      summary: Create ItemCategory
+      description: 'Permission: inventory.item_category.manage. Conflicts: CATEGORY_NAME_TAKEN.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemCategoryRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ItemCategory'
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /item-categories/lookup:
+    get:
+      tags:
+      - item categories
+      operationId: lookupItemCategories
+      summary: Active item categories for pickers
+      description: 'Permission: login.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ItemCategoryLookupItem'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+  /item-categories/{id}:
+    put:
+      tags:
+      - item categories
+      operationId: updateItemCategory
+      summary: Update ItemCategory
+      description: 'Permission: inventory.item_category.manage. Conflicts: CONFLICT_STALE, CATEGORY_NAME_TAKEN.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemCategoryRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ItemCategory'
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /item-categories/{id}/deactivate:
+    post:
+      tags:
+      - item categories
+      operationId: deactivateItemCategory
+      summary: Deactivate ItemCategory
+      description: 'Permission: inventory.item_category.manage. Conflicts: CATEGORY_IN_USE (used by an active item, BR-CORE-INVENTORY-007).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ItemCategory'
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /item-categories/{id}/activate:
+    post:
+      tags:
+      - item categories
+      operationId: activateItemCategory
+      summary: Reactivate ItemCategory
+      description: 'Permission: inventory.item_category.manage.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: '#/components/schemas/ItemCategory'
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    ItemCategory:
+      type: object
+      required:
+      - id
+      - name
+      - status
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          $ref: ../../common.yaml#/components/schemas/Status
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+    CreateItemCategoryRequest:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    UpdateItemCategoryRequest:
+      type: object
+      required:
+      - name
+      - version
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+    ItemCategoryLookupItem:
+      $ref: ./shared.yaml#/components/schemas/CategoryRef

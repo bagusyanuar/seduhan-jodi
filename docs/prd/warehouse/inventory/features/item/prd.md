@@ -7,7 +7,7 @@
 | **Kode ID** | `WRH-INV-ITM` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner, manajemen Yuli |
 | **Approver (internal)** | Tech lead project |
@@ -23,6 +23,7 @@
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari jawaban INV2, INV3, INV4, dan G8 (kadaluarsa) |
 | 0.2 | 2027-01-02 | Developer sistem warehouse | Tautan ke user stories |
+| 0.3 | 2027-01-02 | Developer sistem warehouse | Keputusan desain: satuan awal diisi perintah setup, permission bawaan barang dan kategori, permission ekspor, stok minimum dan barcode diisi setelah barang tersimpan |
 
 ---
 
@@ -90,11 +91,12 @@ flowchart TD
     D -- Ya --> E[Tambah satuan + faktor konversi]
     E --> D
     D -- Tidak --> F[Pilih satuan beli dan jual bawaan]
-    F --> G[Atur lacak kadaluarsa, stok minimum, barcode]
+    F --> G[Atur lacak kadaluarsa]
     G --> H[Simpan]
     H --> I{Valid?}
     I -- Tidak --> B
     I -- Ya --> J[Barang aktif, bisa dipakai di PO dan pesanan]
+    J -.-> K[Isi stok minimum dan barcode di halaman barang]
 ```
 
 ### 6.2 Isi kemasan dari supplier berubah
@@ -135,7 +137,7 @@ flowchart LR
 | FR-WRH-INV-ITM-009 | Admin harus bisa menghapus barang yang belum pernah dipakai di dokumen atau mutasi. Untuk barang yang sudah dipakai, tombol hapus diganti nonaktifkan. | Must | BR-CORE-INVENTORY-003 |
 | FR-WRH-INV-ITM-010 | Admin harus bisa mengelola kategori barang: buat, ubah nama, nonaktifkan, aktifkan kembali. | Must | BR-CORE-INVENTORY-006, 007 |
 | FR-WRH-INV-ITM-011 | Admin harus bisa mengelola daftar satuan: buat, ubah nama, atur penanda boleh desimal, nonaktifkan, aktifkan kembali. | Must | BR-CORE-INVENTORY-008, 016 |
-| FR-WRH-INV-ITM-012 | Sistem harus menyediakan daftar satuan awal saat instalasi (BR-WRH-INV-ITM-003), yang bisa ditambah admin. | Must | Di-seed migration |
+| FR-WRH-INV-ITM-012 | Sistem harus menyediakan daftar satuan awal saat instalasi (BR-WRH-INV-ITM-003), yang bisa ditambah admin. | Must | Diisi perintah setup |
 | FR-WRH-INV-ITM-013 | Admin sebaiknya bisa menambah dan menghapus barcode barang, masing-masing terikat ke satu satuan barang itu. | Should | BR-CORE-INVENTORY-017 |
 | FR-WRH-INV-ITM-014 | Admin harus bisa mengatur penanda lacak kadaluarsa per barang, selama stok barang itu nol. | Must | BR-CORE-INVENTORY-019, 020 |
 | FR-WRH-INV-ITM-015 | Admin harus bisa mengisi stok minimum barang untuk gudang Yuli, dalam satuan dasar atau satuan tambahan yang dikonversi ke satuan dasar saat disimpan. | Must | BR-CORE-INVENTORY-021, BR-WRH-INV-ITM-002 |
@@ -166,16 +168,17 @@ Mengikuti NFR area (NFR-WRH-INV-001 sampai 007) dan [spek modul `inventory`](../
 
 ## 10. Role dan Permission
 
-Permission modul `inventory`: [spek modul](../../../../../architecture/modules/inventory.md) bagian 5. Permission role bawaan sistem warehouse (BR-WRH-OFC-ROL-001) untuk fitur ini, ❓ belum dikonfirmasi (INV5):
+Permission modul `inventory`: [spek modul](../../../../../architecture/modules/inventory.md) bagian 5. Permission role bawaan sistem warehouse (BR-WRH-OFC-ROL-001) untuk fitur ini, ❓ belum dikonfirmasi (INV5). Bawaan sementara: barang dan kategori hanya dikelola Owner dan Admin; role lain bisa diberi lewat role custom.
 
 | Aksi | Permission | Staf gudang | Purchasing | Admin penjualan | Finance | Admin | Owner |
 |---|---|---|---|---|---|---|---|
 | Lihat barang, kategori, satuan | `inventory.item.view` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Buat, ubah, nonaktifkan, hapus barang | `inventory.item.manage` | ❌ | ❓ | ❌ | ❌ | ✅ | ✅ |
+| Buat, ubah, nonaktifkan, hapus barang | `inventory.item.manage` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Impor barang | `inventory.item.import` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Kelola kategori | `inventory.item_category.manage` | ❌ | ❓ | ❌ | ❌ | ✅ | ✅ |
+| Kelola kategori | `inventory.item_category.manage` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Kelola daftar satuan | `inventory.uom.manage` | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Atur stok minimum | `inventory.min_stock.manage` | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ |
+| Ekspor daftar barang | `inventory.item.view` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Lookup barang | (login) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ## 11. Data dan Integrasi

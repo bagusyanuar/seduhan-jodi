@@ -1,0 +1,110 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: item barcodes'
+  version: 0.1.0
+  description: 'Contract: docs/architecture/modules/inventory-contract.md. Business rules: docs/architecture/modules/inventory.md.
+
+    Shared inventory schemas: ./shared.yaml. Shared components: ../../common.yaml.
+
+    '
+servers:
+- url: /api/v1
+tags:
+- name: barcodes
+  description: Barcode kemasan
+paths:
+  /items/{id}/barcodes:
+    post:
+      tags:
+      - barcodes
+      operationId: addItemBarcode
+      summary: Add a barcode to a unit of the item
+      description: 'Permission: inventory.item.manage. Conflicts: BARCODE_TAKEN with details.item_id and details.item_name.
+        Unit that is not an active unit of the item: 422 VALIDATION_ERROR.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddItemBarcodeRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /items/{id}/barcodes/{barcode_id}:
+    delete:
+      tags:
+      - barcodes
+      operationId: deleteItemBarcode
+      summary: Delete a barcode
+      description: 'Permission: inventory.item.manage.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      - name: barcode_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    AddItemBarcodeRequest:
+      type: object
+      required:
+      - uom_id
+      - code
+      properties:
+        uom_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 100

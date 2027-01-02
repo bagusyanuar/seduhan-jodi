@@ -1,0 +1,497 @@
+openapi: 3.0.3
+info:
+  title: 'Module inventory: items'
+  version: 0.1.0
+  description: 'Contract: docs/architecture/modules/inventory-contract.md. Business rules: docs/architecture/modules/inventory.md.
+
+    Shared inventory schemas: ./shared.yaml. Shared components: ../../common.yaml.
+
+    '
+servers:
+- url: /api/v1
+tags:
+- name: items
+  description: Barang
+paths:
+  /items:
+    get:
+      tags:
+      - items
+      operationId: listItems
+      summary: List items
+      description: 'Permission: inventory.item.view. search matches code and name (partial) and barcode (exact). name is an
+        exact, case-insensitive name match for the duplicate-name warning.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      - name: name
+        in: query
+        schema:
+          type: string
+          maxLength: 150
+      - name: category_id
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        schema:
+          $ref: ../../common.yaml#/components/schemas/Status
+      - name: sort_by
+        in: query
+        schema:
+          type: string
+          enum:
+          - code
+          - name
+          - created_at
+          default: name
+      - $ref: ../../common.yaml#/components/parameters/SortOrder
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ItemListItem'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+    post:
+      tags:
+      - items
+      operationId: createItem
+      summary: Create an item
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_CODE_TAKEN with details.item_id. Unknown or inactive
+        category or unit, or a disallowed item_type: 422 VALIDATION_ERROR.'
+      security:
+      - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+  /items/lookup:
+    get:
+      tags:
+      - items
+      operationId: lookupItems
+      summary: Active items for documents
+      description: 'Permission: login. search matches code and name (partial) and barcode (exact).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/Page
+      - $ref: ../../common.yaml#/components/parameters/PerPage
+      - $ref: ../../common.yaml#/components/parameters/Search
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/ItemLookupItem'
+                    meta:
+                      $ref: ../../common.yaml#/components/schemas/Meta
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+  /items/{id}:
+    get:
+      tags:
+      - items
+      operationId: getItem
+      summary: Item detail
+      description: 'Permission: inventory.item.view.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+    put:
+      tags:
+      - items
+      operationId: updateItem
+      summary: Update an item
+      description: 'Permission: inventory.item.manage. Replaces all item fields. Conflicts: CONFLICT_STALE, ITEM_CODE_TAKEN,
+        BASE_UOM_LOCKED, ITEM_HAS_STOCK (track_expiry changed while stock is not zero).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '400':
+          $ref: ../../common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+        '422':
+          $ref: ../../common.yaml#/components/responses/ValidationError
+    delete:
+      tags:
+      - items
+      operationId: deleteItem
+      summary: Delete an unused item
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_USED.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      nullable: true
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /items/{id}/deactivate:
+    post:
+      tags:
+      - items
+      operationId: deactivateItem
+      summary: Deactivate an item
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_HAS_STOCK with details.balances.'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+  /items/{id}/activate:
+    post:
+      tags:
+      - items
+      operationId: activateItem
+      summary: Reactivate an item
+      description: 'Permission: inventory.item.manage. Conflicts: ITEM_REFERENCE_INACTIVE (its category or one of its active
+        units is inactive).'
+      security:
+      - BearerAuth: []
+      parameters:
+      - $ref: ../../common.yaml#/components/parameters/IdPath
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: ../../common.yaml#/components/schemas/SuccessEnvelope
+                - type: object
+                  properties:
+                    data:
+                      $ref: ./shared.yaml#/components/schemas/ItemDetail
+        '401':
+          $ref: ../../common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: ../../common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: ../../common.yaml#/components/responses/NotFound
+        '409':
+          $ref: ../../common.yaml#/components/responses/Conflict
+components:
+  securitySchemes:
+    BearerAuth:
+      $ref: ../../common.yaml#/components/securitySchemes/BearerAuth
+  schemas:
+    CreateItemRequest:
+      type: object
+      required:
+      - code
+      - name
+      - base_uom_id
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        base_uom_id:
+          type: string
+          format: uuid
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        track_expiry:
+          type: boolean
+        item_type:
+          $ref: ./shared.yaml#/components/schemas/ItemType
+        uoms:
+          type: array
+          items:
+            type: object
+            required:
+            - uom_id
+            - conversion_factor
+            properties:
+              uom_id:
+                type: string
+                format: uuid
+              conversion_factor:
+                type: string
+                pattern: ^\d{1,10}(\.\d{1,4})?$
+                example: '12'
+        default_purchase_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        default_sales_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+    UpdateItemRequest:
+      type: object
+      required:
+      - code
+      - name
+      - category_id
+      - base_uom_id
+      - description
+      - track_expiry
+      - version
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        base_uom_id:
+          type: string
+          format: uuid
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        track_expiry:
+          type: boolean
+        version:
+          $ref: ../../common.yaml#/components/schemas/Version
+    ItemListItem:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - category
+      - base_uom
+      - extra_uoms
+      - track_expiry
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        category:
+          type: object
+          allOf:
+          - $ref: ./shared.yaml#/components/schemas/CategoryRef
+          nullable: true
+        base_uom:
+          $ref: ./shared.yaml#/components/schemas/UomRef
+        extra_uoms:
+          type: array
+          items:
+            type: object
+            required:
+            - code
+            - conversion_factor
+            properties:
+              code:
+                type: string
+              conversion_factor:
+                type: string
+            description: Active extra units only.
+        track_expiry:
+          type: boolean
+        status:
+          $ref: ../../common.yaml#/components/schemas/Status
+    ItemLookupItem:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - track_expiry
+      - base_uom_id
+      - default_purchase_uom_id
+      - default_sales_uom_id
+      - uoms
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        track_expiry:
+          type: boolean
+        base_uom_id:
+          type: string
+          format: uuid
+        default_purchase_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        default_sales_uom_id:
+          type: string
+          format: uuid
+          nullable: true
+        uoms:
+          type: array
+          items:
+            type: object
+            required:
+            - uom_id
+            - code
+            - name
+            - allows_decimal
+            - conversion_factor
+            - is_base
+            properties:
+              uom_id:
+                type: string
+                format: uuid
+              code:
+                type: string
+              name:
+                type: string
+              allows_decimal:
+                type: boolean
+              conversion_factor:
+                type: string
+              is_base:
+                type: boolean
