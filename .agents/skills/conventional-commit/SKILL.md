@@ -4,6 +4,7 @@ description: >-
   Write Conventional Commit messages scoped by app and module for this monorepo, split commits by
   scope, verify affected packages, and always confirm with the user before committing.
   Use when the user asks to commit, write a commit message, or perform git commits.
+  An agent executing a task issue follows `execute-task` instead.
 ---
 
 # Conventional Commit Workflow
