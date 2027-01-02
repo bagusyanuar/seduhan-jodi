@@ -113,7 +113,7 @@ Harga daftar dari situs penyedia pada 2027-01-02, belum termasuk pajak.
 - GitHub Actions membangun dua image, `warehouse-api` dan `warehouse-web`, **satu kali** per commit, diberi tag SHA, lalu didorong ke GHCR. Tidak ada build di VPS. Image bersifat public seperti repository-nya.
 - **Staging:** otomatis setiap merge ke `main` setelah CI lulus. Urutan: pull image, `migrate up`, `docker compose up -d`, cek `/readyz`.
 - **Production:** tag rilis `warehouse-vX.Y.Z` pada commit yang sudah berjalan di staging, lalu persetujuan manual lewat GitHub Environment. Urutan: backup, pull, `migrate up`, `up -d`, cek `/readyz`. Image diberi tag tambahan, tidak dibangun ulang.
-- `/healthz` dan `/readyz` dicek dari dalam VPS dan tidak diteruskan Nginx ke publik.
+- Deploy mengecek `/readyz` dari dalam VPS. Nginx meneruskan hanya `/readyz` ke publik untuk pemantau uptime, karena di bawah `/api/v1` tidak ada route `GET` tanpa login. `/healthz` tidak diteruskan.
 - **Rollback:** jalankan image versi sebelumnya **tanpa** langkah migrate (image lama tidak mengenal versi schema yang lebih baru), dan tanpa `migrate down`. Karena itu migration harus tetap cocok dengan kode versi sebelumnya: tambah dulu, hapus di rilis berikutnya.
 - Downtime beberapa detik saat restart diterima.
 - Koneksi deploy memakai SSH dengan user khusus, hanya kunci (tanpa password dan tanpa login root), dan kunci dibatasi ke script deploy. Tidak memakai self-hosted runner, karena repository public.
@@ -134,7 +134,7 @@ Harga daftar dari situs penyedia pada 2027-01-02, belum termasuk pajak.
 
 ### 7. Observability dan operasi outbox
 
-- Uptime dipantau layanan luar yang memeriksa halaman aplikasi dan satu route publik API. Log berupa JSON di Docker dengan rotasi. Disk terpakai di atas 80% memicu email.
+- Uptime dipantau layanan luar yang memeriksa halaman aplikasi dan `/readyz`, sehingga API atau database yang mati terdeteksi. Log berupa JSON di Docker dengan rotasi. Disk terpakai di atas 80% memicu email.
 - Server Prometheus dan Grafana **belum** dipasang di VPS. Metrics aplikasi, bila ditambahkan, hanya bisa diakses dari jaringan internal.
 - PLT1: baris outbox dan delivery berstatus `done` dihapus setelah 30 hari oleh job harian di worker. Baris `dead` tidak dihapus otomatis.
 - PLT2: delivery `dead` dilihat dan dijadwalkan ulang lewat command CLI di image API, bukan endpoint HTTP.
