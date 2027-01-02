@@ -29,12 +29,47 @@ describe('createListUrl', () => {
 			reset: false
 		});
 
-		current = new URL('https://app.test/users?page=2');
+		current = new URL('https://app.test/users?page=3');
 		resolveGoto?.();
 		await Promise.resolve();
 		await Promise.resolve();
 
-		expect(adapter.read().search).toBe('?page=2');
+		expect(adapter.read().search).toBe('?page=3');
+	});
+
+	it('keeps the newer pending URL when an earlier replace finishes', async () => {
+		let current = new URL('https://app.test/users?page=1');
+		const resolvers: Array<() => void> = [];
+		const goto = vi.fn(
+			() =>
+				new Promise<void>((resolve) => {
+					resolvers.push(resolve);
+				})
+		);
+
+		const adapter = createListUrl({
+			currentUrl: () => current,
+			pendingPathname: () => undefined,
+			goto
+		});
+
+		adapter.replace(new URL('https://app.test/users?page=2'));
+		adapter.replace(new URL('https://app.test/users?page=3'));
+
+		expect(adapter.read().search).toBe('?page=3');
+
+		resolvers[0]?.();
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(adapter.read().search).toBe('?page=3');
+
+		current = new URL('https://app.test/users?page=4');
+		resolvers[1]?.();
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(adapter.read().search).toBe('?page=4');
 	});
 
 	it('ignores replace while navigating to another pathname', () => {
