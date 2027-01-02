@@ -74,7 +74,7 @@ make release-prod APP=warehouse             # promosikan build staging terakhir
 
 - `release-dev` memasang tag di `origin/main` terbaru, bukan di branch lokal.
 - Menolak bila check CI commit itu gagal atau masih berjalan, atau commit itu sudah punya tag `-dev`.
-- `release-prod` memasang tag pada commit `-dev` terakhir di siklus terbuka.
+- `release-prod` memasang tag pada commit `-dev` terakhir di siklus terbuka. Tanpa `HOTFIX=1`, hanya tag `-dev` yang commit-nya ada di `main` yang dilihat.
 - Script menampilkan versi, commit, dan daftar perubahan, lalu meminta konfirmasi.
 
 ### 4. Image dan deploy
@@ -102,6 +102,7 @@ Aturan jalur cadangan:
 - **Tidak boleh memuat migration.** Migration hotfix yang lebih baru akan membuat migration lama di `main` yang belum dirilis tidak pernah dijalankan di production. Bila butuh migration, pakai jalur utama.
 - Deploy staging untuk hotfix melewati langkah migrate, karena schema staging sudah lebih baru.
 - CI juga berjalan pada push ke branch `hotfix/**`.
+- `make release-prod APP=warehouse HOTFIX=1` mengambil tag `-dev` terakhir dari branch hotfix yang sedang aktif, bukan dari `main`.
 
 ## Konsekuensi
 
