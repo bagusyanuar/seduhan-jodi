@@ -880,7 +880,7 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 
 ### 9.3 Login, wajib ganti password, dan mock (#90, #170)
 
-- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori dengan akun mock (`admin`, `kantor`, `staf`, `baru`, `terkunci`), mengekspor `authRepositoryMock`, `credentialRepositoryMock`, dan `mockRefresher`. Mock diaktifkan lewat `VITE_MOCK=true` (`MOCK_FLAGS` di `mock-config.ts`).
+- `features/auth/infrastructure/auth.repository.mock.ts`: sesi dalam memori dengan akun mock (`admin`, `kantor`, `staf`, `baru`, `terkunci`), mengekspor `authRepositoryMock`, `credentialRepositoryMock`, `accountRepositoryMock`, dan `mockRefresher`. Mock diaktifkan lewat `VITE_MOCK=true` (`MOCK_FLAGS` di `mock-config.ts`).
 - `/login` berisi `Card` dengan form superforms (`Username atau email`, `Password`, `Alert` untuk error dan pesan terkunci `ACCOUNT_LOCKED`). Setelah masuk, `session.signIn` memuat `/auth/me`; bila `mustChangePassword` benar, `(app)/+layout.ts` mengarahkan ke `/account/password` tanpa `AppShell`, dan setelah berhasil mengarahkan ke `/`.
 - `features/auth/infrastructure/auth.repository.impl.ts` memakai endpoint nyata (`/auth/login`, `/auth/me`, `/auth/logout`, `/auth/password`; refresh lewat `apiClient`).
 
