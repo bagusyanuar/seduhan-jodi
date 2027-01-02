@@ -22,13 +22,15 @@ describe('WorkplaceLabel', () => {
 			.toBeVisible();
 	});
 
-	it('renders only company name when lookup fails without showing an error', async () => {
+	it('renders only company name after lookup fails without showing an error', async () => {
+		let settled = false;
 		const useCases: LocationLookupUseCases = {
-			listWarehouses: vi.fn(() =>
-				Promise.resolve(
+			listWarehouses: vi.fn(() => {
+				settled = true;
+				return Promise.resolve(
 					err(new ServerError({ code: 'INTERNAL_ERROR', message: 'Gagal', status: 500 }))
-				)
-			)
+				);
+			})
 		};
 
 		const screen = await render(CompanyTestHarness, {
@@ -36,7 +38,8 @@ describe('WorkplaceLabel', () => {
 			locationLookupUseCases: useCases
 		});
 
-		await expect.element(screen.getByText('PT Yuli Distribusi')).toBeVisible();
+		await expect.poll(() => settled).toBe(true);
+		await expect.element(screen.getByText('PT Yuli Distribusi', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('Gagal')).not.toBeInTheDocument();
 	});
 });

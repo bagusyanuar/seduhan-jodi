@@ -9,7 +9,7 @@
 	interface WarehouseCardProps {
 		warehouse: Warehouse;
 		useCases?: CompanyUseCases;
-		onRefetchWarehouse?: () => Promise<Result<Warehouse | null>>;
+		onRefetchWarehouse: () => Promise<Result<Warehouse | null>>;
 	}
 
 	let { warehouse, useCases, onRefetchWarehouse }: WarehouseCardProps = $props();

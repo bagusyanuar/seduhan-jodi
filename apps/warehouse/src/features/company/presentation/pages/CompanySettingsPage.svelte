@@ -1,16 +1,15 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { createQuery } from '@tanstack/svelte-query';
 	import { Button, Card, EmptyState, ForbiddenState, Skeleton, Typography } from '@seduhan/ui';
 	import { ForbiddenError, isErrorCode, type Result, type SessionProfile } from '@seduhan/web-core';
 	import { companyUseCases } from '$features/company/application/company.container';
 	import type { CompanyUseCases } from '$features/company/application/company.use-cases';
-	import type { Company, Warehouse } from '$features/company/domain/company.entity';
 	import CompanyProfileCard from '$features/company/presentation/components/CompanyProfileCard.svelte';
 	import SystemInfoCard from '$features/company/presentation/components/SystemInfoCard.svelte';
 	import TaxStatusCard from '$features/company/presentation/components/TaxStatusCard.svelte';
 	import WarehouseCard from '$features/company/presentation/components/WarehouseCard.svelte';
-	import { companyKeys } from '$features/company/presentation/hooks/company.query-keys';
+	import { useCompany } from '$features/company/presentation/hooks/use-company.svelte';
 
 	interface CompanySettingsPageProps {
 		useCases?: CompanyUseCases;
@@ -19,23 +18,9 @@
 
 	let { useCases = companyUseCases, onReloadProfile }: CompanySettingsPageProps = $props();
 
-	const companyQuery = createQuery(() => ({
-		queryKey: companyKeys.detail(),
-		queryFn: async () => {
-			const result = await useCases.get();
-			if (!result.success) throw result.error;
-			return result.data;
-		}
-	}));
-
-	const warehouseQuery = createQuery(() => ({
-		queryKey: companyKeys.warehouse(),
-		queryFn: async () => {
-			const result = await useCases.getWarehouse();
-			if (!result.success) throw result.error;
-			return result.data;
-		}
-	}));
+	const { companyQuery, warehouseQuery, refetchCompany, refetchWarehouse } = useCompany(
+		untrack(() => useCases)
+	);
 
 	function isForbidden(error: unknown): boolean {
 		return error instanceof ForbiddenError || isErrorCode(error, 'FORBIDDEN');
@@ -45,38 +30,13 @@
 		(companyQuery.isError && isForbidden(companyQuery.error)) ||
 			(warehouseQuery.isError && isForbidden(warehouseQuery.error))
 	);
-
-	async function refetchCompany(): Promise<Result<Company>> {
-		const res = await companyQuery.refetch();
-		if (res.isError) {
-			return {
-				success: false,
-				error: res.error as never
-			};
-		}
-		if (!res.data) {
-			return useCases.get();
-		}
-		return { success: true, data: res.data };
-	}
-
-	async function refetchWarehouse(): Promise<Result<Warehouse | null>> {
-		const res = await warehouseQuery.refetch();
-		if (res.isError) {
-			return {
-				success: false,
-				error: res.error as never
-			};
-		}
-		return { success: true, data: res.data ?? null };
-	}
 </script>
 
 {#if forbidden}
 	<ForbiddenState homeHref={resolve('/(app)')} />
 {:else}
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-		{#if companyQuery.isError}
+		{#if companyQuery.isError && !companyQuery.data}
 			<Card>
 				{#snippet header()}
 					<Typography variant="heading" as="h2">Profil</Typography>
@@ -113,7 +73,7 @@
 			/>
 		{/if}
 
-		{#if warehouseQuery.isError}
+		{#if warehouseQuery.isError && warehouseQuery.data === undefined}
 			<Card>
 				{#snippet header()}
 					<Typography variant="heading" as="h2">Gudang</Typography>
@@ -161,7 +121,7 @@
 			</Card>
 		{/if}
 
-		{#if companyQuery.isError}
+		{#if companyQuery.isError && !companyQuery.data}
 			<Card>
 				{#snippet header()}
 					<Typography variant="heading" as="h2">Pajak</Typography>
@@ -191,7 +151,7 @@
 			<TaxStatusCard tax={companyQuery.data.tax} />
 		{/if}
 
-		{#if companyQuery.isError}
+		{#if companyQuery.isError && !companyQuery.data}
 			<Card>
 				{#snippet header()}
 					<Typography variant="heading" as="h2">Info sistem</Typography>

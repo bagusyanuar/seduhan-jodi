@@ -4,7 +4,7 @@
 |---|---|
 | **Kode ID** | `WRH-OFC` |
 | **Status** | Draft |
-| **Versi** | 0.2 |
+| **Versi** | 0.3 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | User stories [login](../prd/warehouse/office/features/auth/user-stories.md), [user](../prd/warehouse/office/features/user/user-stories.md), [role](../prd/warehouse/office/features/role/user-stories.md), [company](../prd/warehouse/office/features/company/user-stories.md); [`web-foundation.md`](./web-foundation.md); [`org-contract.md`](./modules/org-contract.md); [`ui-form-inputs.md`](./ui-form-inputs.md); `api-spec/modules/org/`; epic #78 |
@@ -165,6 +165,7 @@ Satu halaman, empat `Card`, masing-masing dengan tombol simpan sendiri:
 - NPWP: titik dan strip dibuang sebelum dikirim; harus 15 atau 16 digit. Baca saja selama `tax.is_pkp` benar.
 - Kode gudang: 2 sampai 10 huruf besar atau angka.
 - Header menampilkan "<nama company> · <nama gudang>" di semua halaman `(app)`: nama company dari profil sesi, nama gudang dari `GET /locations/lookup?type=warehouse`. Di layar sempit disembunyikan (nama company tetap ada di menu akun). Setelah simpan, panggil `reloadProfile()` dan batalkan query lookup lokasi.
+- Saat `CONFLICT_STALE`, tombol "Muat ulang" memuat ulang query terkait dan mengisi ulang form serta versinya (refetch latar tidak menimpa isian form).
 
 ## 10. Riwayat login
 
@@ -195,7 +196,7 @@ Lookup memakai nama file sendiri supaya task paralel tidak menulis file yang sam
 
 ```ts
 const useMock = import.meta.env.VITE_MOCK === 'true';
-export const MOCK_FLAGS = { auth: useMock, user: useMock } as const;
+export const MOCK_FLAGS = { auth: useMock, company: useMock, user: useMock } as const;
 ```
 
 - Fitur baru menambah entri `useMock` yang sama. Entri bernilai `true` tetap hanya untuk fitur yang API-nya belum ada.

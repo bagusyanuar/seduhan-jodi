@@ -10,7 +10,7 @@
 		company: Company;
 		useCases?: CompanyUseCases;
 		onReloadProfile?: () => Promise<Result<SessionProfile>>;
-		onRefetchCompany?: () => Promise<Result<Company>>;
+		onRefetchCompany: () => Promise<Result<Company>>;
 	}
 
 	let { company, useCases, onReloadProfile, onRefetchCompany }: CompanyProfileCardProps = $props();

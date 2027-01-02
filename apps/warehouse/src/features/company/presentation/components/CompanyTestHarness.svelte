@@ -16,6 +16,8 @@
 		locationLookupUseCases?: LocationLookupUseCases;
 		companyName?: string;
 		onReloadProfile?: () => Promise<Result<SessionProfile>>;
+		onRefetchCompany?: () => Promise<Result<Company>>;
+		onRefetchWarehouse?: () => Promise<Result<Warehouse | null>>;
 	}
 
 	let {
@@ -30,15 +32,26 @@
 		companyUseCases,
 		locationLookupUseCases,
 		companyName,
-		onReloadProfile
+		onReloadProfile,
+		onRefetchCompany,
+		onRefetchWarehouse
 	}: Props = $props();
 </script>
 
 <QueryClientProvider client={queryClient}>
 	{#if company && companyUseCases}
-		<CompanyProfileCard {company} useCases={companyUseCases} {onReloadProfile} />
+		<CompanyProfileCard
+			{company}
+			useCases={companyUseCases}
+			{onReloadProfile}
+			onRefetchCompany={onRefetchCompany ?? (() => companyUseCases.get())}
+		/>
 	{:else if warehouse && companyUseCases}
-		<WarehouseCard {warehouse} useCases={companyUseCases} />
+		<WarehouseCard
+			{warehouse}
+			useCases={companyUseCases}
+			onRefetchWarehouse={onRefetchWarehouse ?? (() => companyUseCases.getWarehouse())}
+		/>
 	{:else if locationLookupUseCases}
 		<WorkplaceLabel {companyName} useCases={locationLookupUseCases} />
 	{/if}

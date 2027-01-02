@@ -57,8 +57,7 @@ export class CompanyRepositoryMock implements CompanyRepository {
 			return err(
 				new ConflictError({
 					code: 'CONFLICT_STALE',
-					message:
-						'Data company sudah diubah oleh pengguna lain. Muat ulang untuk melihat versi terbaru.',
+					message: 'Data sudah diubah oleh pengguna lain, silakan muat ulang',
 					status: 409
 				})
 			);
@@ -69,7 +68,7 @@ export class CompanyRepositoryMock implements CompanyRepository {
 			return err(
 				new ValidationError({
 					code: 'VALIDATION_ERROR',
-					message: 'Validasi gagal.',
+					message: 'Data yang dikirim belum valid',
 					status: 422,
 					fieldErrors: {
 						npwp: ['NPWP harus 15 atau 16 digit angka']
@@ -82,7 +81,7 @@ export class CompanyRepositoryMock implements CompanyRepository {
 			return err(
 				new ForbiddenError({
 					code: 'FORBIDDEN',
-					message: 'NPWP tidak dapat diubah saat status PKP aktif.',
+					message: 'NPWP tidak bisa diubah saat status PKP aktif',
 					status: 403
 				})
 			);
@@ -138,8 +137,7 @@ export class CompanyRepositoryMock implements CompanyRepository {
 			return err(
 				new ConflictError({
 					code: 'CONFLICT_STALE',
-					message:
-						'Data gudang sudah diubah oleh pengguna lain. Muat ulang untuk melihat versi terbaru.',
+					message: 'Data sudah diubah oleh pengguna lain, silakan muat ulang',
 					status: 409
 				})
 			);
@@ -150,7 +148,7 @@ export class CompanyRepositoryMock implements CompanyRepository {
 			return err(
 				new ValidationError({
 					code: 'VALIDATION_ERROR',
-					message: 'Validasi gagal.',
+					message: 'Data yang dikirim belum valid',
 					status: 422,
 					fieldErrors: {
 						code: ['Kode harus 2 sampai 10 huruf besar atau angka']
@@ -164,7 +162,7 @@ export class CompanyRepositoryMock implements CompanyRepository {
 			return err(
 				new ConflictError({
 					code: 'LOCATION_CODE_TAKEN',
-					message: 'Kode lokasi sudah digunakan.',
+					message: 'Kode lokasi sudah digunakan',
 					status: 409
 				})
 			);

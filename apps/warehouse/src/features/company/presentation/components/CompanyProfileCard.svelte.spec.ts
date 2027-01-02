@@ -79,26 +79,62 @@ describe('CompanyProfileCard', () => {
 		await expect.poll(() => onReloadProfile.mock.calls.length).toBe(1);
 	});
 
-	it('handles CONFLICT_STALE and refills form with server data on "Muat ulang"', async () => {
-		const freshCompany = makeCompany({ name: 'PT Yuli Terbaru', version: 3 });
-		const useCases = makeFakeUseCases({
-			update: vi.fn(() =>
-				Promise.resolve(
-					err(
-						new ConflictError({
-							code: 'CONFLICT_STALE',
-							message: 'Data sudah diubah orang lain.',
-							status: 409
-						})
-					)
-				)
-			),
-			get: vi.fn(() => Promise.resolve(ok(freshCompany)))
-		});
+	it('updates version across consecutive saves', async () => {
+		const useCases = makeFakeUseCases();
+		const onReloadProfile = vi.fn(() => Promise.resolve(ok(makeProfile('PT Yuli Jaya'))));
 
 		const screen = await render(CompanyTestHarness, {
-			company: makeCompany(),
-			companyUseCases: useCases
+			company: makeCompany({ version: 1 }),
+			companyUseCases: useCases,
+			onReloadProfile
+		});
+
+		await screen.getByLabelText(/Nama company/).fill('PT Yuli Satu');
+		await screen.getByRole('button', { name: 'Simpan' }).click();
+		await expect
+			.poll(() => (useCases.update as ReturnType<typeof vi.fn>).mock.calls.length)
+			.toBe(1);
+
+		await screen.getByLabelText(/Nama company/).fill('PT Yuli Dua');
+		await screen.getByRole('button', { name: 'Simpan' }).click();
+		await expect
+			.poll(() => (useCases.update as ReturnType<typeof vi.fn>).mock.calls.length)
+			.toBe(2);
+
+		expect(useCases.update).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({ name: 'PT Yuli Dua', version: 2 })
+		);
+	});
+
+	it('handles CONFLICT_STALE, refills form and version on "Muat ulang", and sends new version on next save', async () => {
+		const freshCompany = makeCompany({ name: 'PT Yuli Terbaru', version: 3 });
+		let updateCalls = 0;
+		const useCases = makeFakeUseCases({
+			update: vi.fn((input: UpdateCompanyInput) => {
+				updateCalls += 1;
+				if (updateCalls === 1) {
+					return Promise.resolve(
+						err(
+							new ConflictError({
+								code: 'CONFLICT_STALE',
+								message: 'Data sudah diubah orang lain.',
+								status: 409
+							})
+						)
+					);
+				}
+				return Promise.resolve(ok(makeCompany({ ...input, version: input.version + 1 })));
+			}),
+			get: vi.fn(() => Promise.resolve(ok(freshCompany)))
+		});
+		const onReloadProfile = vi.fn(() => Promise.resolve(ok(makeProfile('PT Yuli Terbaru'))));
+
+		const screen = await render(CompanyTestHarness, {
+			company: makeCompany({ version: 1 }),
+			companyUseCases: useCases,
+			onReloadProfile,
+			onRefetchCompany: () => useCases.get()
 		});
 
 		await screen.getByLabelText(/Nama company/).fill('PT Yuli Lama');
@@ -108,17 +144,38 @@ describe('CompanyProfileCard', () => {
 		await screen.getByRole('button', { name: 'Muat ulang' }).click();
 
 		await expect.element(screen.getByLabelText(/Nama company/)).toHaveValue('PT Yuli Terbaru');
+
+		await screen.getByRole('button', { name: 'Simpan' }).click();
+		await expect
+			.poll(() => (useCases.update as ReturnType<typeof vi.fn>).mock.calls.length)
+			.toBe(2);
+		expect(useCases.update).toHaveBeenNthCalledWith(
+			2,
+			expect.objectContaining({ name: 'PT Yuli Terbaru', version: 3 })
+		);
 	});
 
-	it('makes NPWP readonly when company is PKP', async () => {
+	it('makes NPWP readonly when company is PKP and sends it unchanged on submit', async () => {
+		const useCases = makeFakeUseCases();
+		const onReloadProfile = vi.fn(() => Promise.resolve(ok(makeProfile())));
+
 		const screen = await render(CompanyTestHarness, {
 			company: makeCompany({
 				npwp: '012345678901000',
 				tax: { isPkp: true, pkpSince: '2026-01-01', locked: true }
 			}),
-			companyUseCases: makeFakeUseCases()
+			companyUseCases: useCases,
+			onReloadProfile
 		});
 
 		await expect.element(screen.getByLabelText('NPWP')).toHaveAttribute('readonly');
+		await screen.getByRole('button', { name: 'Simpan' }).click();
+
+		await expect
+			.poll(() => (useCases.update as ReturnType<typeof vi.fn>).mock.calls.length)
+			.toBe(1);
+		expect(useCases.update).toHaveBeenCalledWith(
+			expect.objectContaining({ npwp: '012345678901000' })
+		);
 	});
 });

@@ -23,7 +23,7 @@ export interface UseCompanyProfileFormOptions {
 	useCases?: CompanyUseCases;
 	initialCompany: Company;
 	onReloadProfile?: () => Promise<Result<SessionProfile>>;
-	onRefetchCompany?: () => Promise<Result<Company>>;
+	onRefetchCompany: () => Promise<Result<Company>>;
 }
 
 const fieldLabels: Record<keyof CompanyProfileInput, string> = {
@@ -54,7 +54,7 @@ export function useCompanyProfileForm(options: UseCompanyProfileFormOptions) {
 	const useCases = options.useCases ?? companyUseCases;
 	const mutations = useCompanyMutations(useCases);
 	const reloadProfile = options.onReloadProfile ?? (() => session.reloadProfile());
-	const refetchCompany = options.onRefetchCompany ?? (() => useCases.get());
+	const refetchCompany = options.onRefetchCompany;
 
 	let currentVersion = $state(options.initialCompany.version);
 	let profileReloadFailed = $state(false);

@@ -12,7 +12,7 @@ import { useCompanyMutations } from './use-company-mutations.svelte';
 export interface UseWarehouseFormOptions {
 	useCases?: CompanyUseCases;
 	initialWarehouse: Warehouse;
-	onRefetchWarehouse?: () => Promise<Result<Warehouse | null>>;
+	onRefetchWarehouse: () => Promise<Result<Warehouse | null>>;
 }
 
 const fieldLabels: Record<keyof WarehouseInput, string> = {
@@ -38,7 +38,7 @@ function toFormValues(warehouse: Warehouse): WarehouseInput {
 export function useWarehouseForm(options: UseWarehouseFormOptions) {
 	const useCases = options.useCases ?? companyUseCases;
 	const mutations = useCompanyMutations(useCases);
-	const refetchWarehouse = options.onRefetchWarehouse ?? (() => useCases.getWarehouse());
+	const refetchWarehouse = options.onRefetchWarehouse;
 
 	let currentVersion = $state(options.initialWarehouse.version);
 	let reloading = $state(false);
