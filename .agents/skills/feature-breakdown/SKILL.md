@@ -86,7 +86,7 @@ Tasks may be executed by a cheaper agent (for example Antigravity) that should m
 3. **Public API**: exact type and function signatures, copied from the contract.
 4. **Steps**: ordered, each small enough to verify.
 5. **Tests**: required test names and scenarios, including failure and concurrency cases.
-6. **Verify**: local commands and the expected result.
+6. **Verify**: local commands and the expected result; these must pass before the PR. A manual check against a running API goes on its own line marked "optional, does not block the PR or the merge", because the user has to start the database and the API. If it was not run, the PR's Testing section says so.
 7. **Pitfalls**: traps specific to the task, and what to stop and ask about. Name the likely out-of-scope failures for this task (for example a Storybook a11y contrast failure caused by design tokens, a bug in a package the task only consumes), so the executor recognizes them and stops (scope stop rule below).
 8. **PR**: branch name and Conventional Commit title.
 
