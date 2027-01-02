@@ -1,4 +1,4 @@
-import { err, ok, ServerError } from '@seduhan/web-core';
+import { err, ForbiddenError, ok, ServerError } from '@seduhan/web-core';
 import { createFakeListUrl } from '@seduhan/web-core/testing';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -177,4 +177,38 @@ describe('UserListPage', () => {
 		await expect.poll(() => searches.at(-1)).toBe('Adi Nugroho');
 		await expect.element(input).toHaveValue('Adi Nugroho');
 	});
+
+	it.each(['FORBIDDEN', 'OWNER_ONLY'] as const)(
+		'renders ForbiddenState without retry or search field when the API returns %s',
+		async (code) => {
+			const forbiddenUseCases: UserUseCases = {
+				listUsers: () =>
+					Promise.resolve(
+						err(
+							new ForbiddenError({
+								code,
+								message: 'Akses ditolak.',
+								status: 403
+							})
+						)
+					)
+			};
+
+			const screen = await render(UserListPageDemo, {
+				useCases: forbiddenUseCases,
+				listUrl: createFakeListUrl('http://localhost/settings/users')
+			});
+
+			await expect.element(screen.getByText('Kamu tidak punya akses ke halaman ini')).toBeVisible();
+			await expect
+				.element(screen.getByRole('link', { name: 'Ke Dashboard' }))
+				.toHaveAttribute('href', '/');
+			await expect
+				.element(screen.getByRole('button', { name: 'Coba lagi' }))
+				.not.toBeInTheDocument();
+			await expect
+				.element(screen.getByPlaceholder('Cari nama, username, atau email...'))
+				.not.toBeInTheDocument();
+		}
+	);
 });

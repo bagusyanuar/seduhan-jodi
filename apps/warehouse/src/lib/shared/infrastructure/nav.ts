@@ -84,20 +84,37 @@ export interface PageMeta {
 
 const SETTINGS_CRUMB: Breadcrumb = { label: 'Pengaturan', href: SETTINGS_HREF };
 
-const PAGES: readonly { path: string; meta: PageMeta }[] = [
+interface PageEntry {
+	path: string;
+	meta: PageMeta;
+	permissions?: readonly string[];
+}
+
+const PAGES: readonly PageEntry[] = [
 	{
 		path: '/settings/users',
-		meta: { title: 'User', breadcrumbs: [SETTINGS_CRUMB, { label: 'User' }] }
+		meta: { title: 'User', breadcrumbs: [SETTINGS_CRUMB, { label: 'User' }] },
+		permissions: ['org.user.view']
 	},
-	{ path: SETTINGS_HREF, meta: { title: 'Pengaturan' } },
+	{ path: SETTINGS_HREF, meta: { title: 'Pengaturan' }, permissions: SETTINGS_PERMISSIONS },
 	{ path: '/', meta: { title: 'Dashboard' } }
 ];
 
-/** Header title and breadcrumbs of the page at `pathname`; the longest matching path wins. */
-export function resolvePageMeta(pathname: string): PageMeta {
+function matchPage(pathname: string): PageEntry | undefined {
 	const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-	const match = PAGES.find(
+	return PAGES.find(
 		(page) => path === page.path || (page.path !== '/' && path.startsWith(`${page.path}/`))
 	);
-	return match?.meta ?? { title: APP_NAME };
+}
+
+/** Header title and breadcrumbs of the page at `pathname`; the longest matching path wins. */
+export function resolvePageMeta(pathname: string): PageMeta {
+	return matchPage(pathname)?.meta ?? { title: APP_NAME };
+}
+
+/** Client-side UX gate; returns true when no permission is required or the user holds any of them. */
+export function canViewPage(profile: SessionProfile | null, pathname: string): boolean {
+	const match = matchPage(pathname);
+	if (match?.permissions === undefined || match.permissions.length === 0) return true;
+	return canAny(profile, match.permissions);
 }

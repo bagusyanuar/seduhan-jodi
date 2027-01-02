@@ -1,6 +1,12 @@
 import type { SessionProfile } from '@seduhan/web-core';
 import { describe, expect, it } from 'vitest';
-import { resolvePageMeta, visibleNavItems } from './nav';
+import {
+	canViewPage,
+	resolvePageMeta,
+	SETTINGS_PERMISSIONS,
+	SETTINGS_SECTIONS,
+	visibleNavItems
+} from './nav';
 
 function profileWith(...permissions: string[]): SessionProfile {
 	return {
@@ -56,5 +62,40 @@ describe('resolvePageMeta', () => {
 	it('tolerates a trailing slash and falls back to the app name', () => {
 		expect(resolvePageMeta('/settings/').title).toBe('Pengaturan');
 		expect(resolvePageMeta('/nowhere').title).toBe('Warehouse App');
+	});
+});
+
+describe('canViewPage', () => {
+	it('requires org.user.view for the user list', () => {
+		expect(canViewPage(profileWith('org.user.view'), '/settings/users')).toBe(true);
+		expect(canViewPage(profileWith('org.role.view'), '/settings/users')).toBe(false);
+	});
+
+	it('accepts any hub permission for /settings and rejects none', () => {
+		expect(canViewPage(profileWith('org.role.view'), '/settings')).toBe(true);
+		expect(canViewPage(profileWith(), '/settings')).toBe(false);
+		expect(canViewPage(profileWith('inventory.stock.view'), '/settings')).toBe(false);
+	});
+
+	it('denies each available settings section to a profile holding only the other hub permissions', () => {
+		for (const section of SETTINGS_SECTIONS.filter((item) => item.available)) {
+			const otherPermissions = SETTINGS_PERMISSIONS.filter((p) => p !== section.permission);
+			expect(canViewPage(profileWith(...otherPermissions), section.href)).toBe(false);
+		}
+	});
+
+	it('allows / and unknown paths', () => {
+		expect(canViewPage(profileWith(), '/')).toBe(true);
+		expect(canViewPage(profileWith(), '/nowhere')).toBe(true);
+	});
+
+	it('tolerates a trailing slash', () => {
+		expect(canViewPage(profileWith('org.user.view'), '/settings/users/')).toBe(true);
+		expect(canViewPage(profileWith('org.role.view'), '/settings/users/')).toBe(false);
+		expect(canViewPage(profileWith('org.role.view'), '/settings/')).toBe(true);
+	});
+
+	it('denies /settings when profile is null', () => {
+		expect(canViewPage(null, '/settings')).toBe(false);
 	});
 });
