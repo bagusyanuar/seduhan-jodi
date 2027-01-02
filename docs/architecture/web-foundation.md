@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.39 |
+| **Versi** | 0.40 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -72,6 +72,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.37 | 2027-01-02 | Developer warehouse | Package `@seduhan/web-kit` menampung glue bersama antar aplikasi web (`createQueryClient`, `createSessionHandlers`, `createAppSession`, `createListUrl`, `applyServerErrors`, `createLookup`); `ForbiddenState` dan `RouteError` pindah ke `@seduhan/ui` dengan prop `homeHref` (bagian 3, 7.1, 7.4, 9.1, 9.5, 10, #220) |
 | 0.38 | 2027-01-02 | Developer warehouse | `Header` mendapat prop opsional `onOpenProfile?: () => void` dengan label bawaan "Akun saya" (bagian 6.5, #171) |
 | 0.39 | 2027-01-02 | Developer warehouse | Pembaruan bagian 9.4 dan 7.7 (#172): `UserRepository.create`, lookup role (`MOCK_FLAGS.role`), filter role di `UserListPage`, tombol `"Tambah user"`, dialog form tambah user, dan `TemporaryPasswordDialog` |
+| 0.40 | 2027-01-02 | Developer warehouse | Pembaruan bagian 9.2 (#174): kartu hub "Company dan lokasi" aktif dan mengarah ke `/settings/company` |
 
 ---
 
@@ -877,7 +878,7 @@ SvelteKit 3 menolak `svelte.config.js` (`config_file_unsupported`), menghapus mo
 | (tanpa label) | Dashboard | `/` | - |
 | Sistem | Pengaturan | `/settings` | `canAny` dari kartu hub |
 
-Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settings/roles`, `org.role.view`), Riwayat login (`/settings/login-history`, `org.login_history.view`), Company dan lokasi (`/settings/company`, `org.company.manage`). Pada fase ini hanya kartu User yang mengarah ke halaman nyata (#91); kartu lain tampil `disabled` dengan teks "Segera" sampai epic #78 membuatnya. Grup Inventory, Pembelian, Distribusi, dan Keuangan ditambahkan oleh epic fiturnya masing-masing.
+Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settings/roles`, `org.role.view`), Riwayat login (`/settings/login-history`, `org.login_history.view`), Company dan lokasi (`/settings/company`, `org.company.manage`). Kartu yang belum dibuat tampil `disabled` dengan teks "Segera" sampai task-nya di epic #78 selesai (saat ini aktif: User #91, Company dan lokasi #174). Grup Inventory, Pembelian, Distribusi, dan Keuangan ditambahkan oleh epic fiturnya masing-masing.
 
 ### 9.3 Login, wajib ganti password, dan mock (#90, #170)
 

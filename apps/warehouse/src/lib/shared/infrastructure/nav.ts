@@ -43,7 +43,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 		description: 'Ubah data perusahaan, pajak, dan gudang.',
 		href: '/settings/company',
 		permission: 'org.company.manage',
-		available: false
+		available: true
 	}
 ];
 
@@ -106,6 +106,14 @@ const PAGES: readonly PageEntry[] = [
 		path: '/settings/users',
 		meta: { title: 'User', breadcrumbs: [SETTINGS_CRUMB, { label: 'User' }] },
 		permissions: ['org.user.view']
+	},
+	{
+		path: '/settings/company',
+		meta: {
+			title: 'Company dan lokasi',
+			breadcrumbs: [SETTINGS_CRUMB, { label: 'Company dan lokasi' }]
+		},
+		permissions: ['org.company.manage']
 	},
 	{ path: SETTINGS_HREF, meta: { title: 'Pengaturan' }, permissions: SETTINGS_PERMISSIONS },
 	{ path: '/', meta: { title: 'Dashboard' } }

@@ -71,12 +71,21 @@ describe('resolvePageMeta', () => {
 			breadcrumbs: [{ label: 'Akun saya', href: '/account' }, { label: 'Ganti password' }]
 		});
 	});
+
+	it('titles /settings/company with breadcrumb back to Pengaturan', () => {
+		expect(resolvePageMeta('/settings/company')).toEqual({
+			title: 'Company dan lokasi',
+			breadcrumbs: [{ label: 'Pengaturan', href: '/settings' }, { label: 'Company dan lokasi' }]
+		});
+	});
 });
 
 describe('canViewPage', () => {
-	it('requires org.user.view for the user list', () => {
+	it('requires org.user.view for the user list and org.company.manage for company settings', () => {
 		expect(canViewPage(profileWith('org.user.view'), '/settings/users')).toBe(true);
 		expect(canViewPage(profileWith('org.role.view'), '/settings/users')).toBe(false);
+		expect(canViewPage(profileWith('org.company.manage'), '/settings/company')).toBe(true);
+		expect(canViewPage(profileWith('org.user.view'), '/settings/company')).toBe(false);
 	});
 
 	it('accepts any hub permission for /settings and rejects none', () => {
