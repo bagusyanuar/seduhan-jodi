@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { AccountUseCases } from '../../application/account.use-cases';
-import type { AccountSession } from '../../domain/account.repository';
+import type { AccountSession } from '../../domain/account-session.entity';
 import AccountPageDemo from './AccountPage.demo.svelte';
 
 const PROFILE: SessionProfile = {
@@ -239,22 +239,26 @@ describe('AccountPage - Sessions', () => {
 			profile: PROFILE
 		});
 
-		const revokeBtn = screen.getByRole('button', { name: 'Putuskan sesi Chrome di Android' });
+		const revokeBtn = screen.getByRole('button', {
+			name: 'Putuskan sesi Chrome di Android (10.10.1.40)'
+		});
 		await revokeBtn.click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Putuskan', exact: true }).click();
 		expect(revokeSession).toHaveBeenCalledTimes(1);
 		expect(revokeSession).toHaveBeenCalledWith('sess-tablet');
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 
-		// NOT_FOUND closes dialog
+		// NOT_FOUND closes dialog and shows error toast
 		await revokeBtn.click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Putuskan', exact: true }).click();
 		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Sesi sudah berakhir.')).toBeVisible();
 
-		// Other error keeps dialog open
+		// Other error keeps dialog open and shows error toast
 		await revokeBtn.click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Putuskan', exact: true }).click();
 		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(page.getByText('Gagal memutus sesi.')).toBeVisible();
 	});
 
 	it('logoutAll calls end, clear, and navigate in order on success, and none on error', async () => {
@@ -282,7 +286,7 @@ describe('AccountPage - Sessions', () => {
 			}
 		});
 
-		// Error: none called
+		// Error: none called, dialog stays open, error toast shown
 		await screen.getByRole('button', { name: 'Keluar dari semua perangkat' }).click();
 		await page
 			.getByRole('dialog')
@@ -290,6 +294,7 @@ describe('AccountPage - Sessions', () => {
 			.click();
 		expect(order).toEqual([]);
 		await expect.element(page.getByRole('dialog')).toBeVisible();
+		await expect.element(page.getByText('Gagal keluar.')).toBeVisible();
 
 		// Success: end -> clear -> navigate
 		await page

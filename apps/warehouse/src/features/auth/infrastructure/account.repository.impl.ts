@@ -1,6 +1,7 @@
 import { parseApiResponse, safeApiCall, type ApiClient, type Result } from '@seduhan/web-core';
 import { z } from 'zod';
-import type { AccountRepository, AccountSession } from '../domain/account.repository';
+import type { AccountSession } from '../domain/account-session.entity';
+import type { AccountRepository } from '../domain/account.repository';
 import { mapSessionDtoToEntity, mapUpdateNameToDto } from './account.mapper';
 import { sessionDto } from './auth.dto';
 

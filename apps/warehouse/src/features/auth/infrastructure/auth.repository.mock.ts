@@ -12,7 +12,8 @@ import {
 	type SessionProfile,
 	type TokenRefresher
 } from '@seduhan/web-core';
-import type { AccountRepository, AccountSession } from '../domain/account.repository';
+import type { AccountSession } from '../domain/account-session.entity';
+import type { AccountRepository } from '../domain/account.repository';
 import type { CredentialRepository } from '../domain/credential.repository';
 
 const MOCK_ACCESS_TOKEN = 'mock-access-token';

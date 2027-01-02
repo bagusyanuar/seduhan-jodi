@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Toaster } from '@seduhan/ui';
 	import type { Result, SessionProfile } from '@seduhan/web-core';
 	import { QueryClient, QueryClientProvider } from '@tanstack/svelte-query';
 	import type { AccountUseCases } from '../../application/account.use-cases';
@@ -29,6 +30,7 @@
 </script>
 
 <QueryClientProvider client={queryClient}>
+	<Toaster />
 	<AccountPage
 		{useCases}
 		{profile}

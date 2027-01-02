@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { profileSchema } from './account.schema';
+import { profileSchema } from './profile.schema';
 
 describe('profileSchema', () => {
 	it('rejects empty string and whitespace-only string', () => {

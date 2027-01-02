@@ -3,7 +3,7 @@ import {
 	accountUseCases,
 	type AccountUseCases
 } from '$features/auth/application/account.use-cases';
-import { accountKeys } from './account-keys';
+import { accountKeys } from './account.query-keys';
 
 export function useSessionsQuery(useCases: AccountUseCases = accountUseCases) {
 	return createQuery(() => ({

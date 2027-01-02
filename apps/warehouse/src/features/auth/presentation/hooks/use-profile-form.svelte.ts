@@ -10,7 +10,7 @@ import { applyServerErrors } from '@seduhan/web-kit';
 import { defaults, superForm } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import type { AccountUseCases } from '$features/auth/application/account.use-cases';
-import { profileSchema } from '$features/auth/domain/account.schema';
+import { profileSchema } from '$features/auth/domain/profile.schema';
 import { session } from '$lib/shared/infrastructure/api';
 import { useAccountMutations } from './use-account-mutations.svelte';
 

@@ -5,7 +5,7 @@ import {
 	type CredentialUseCases
 } from '$features/auth/application/credential.use-cases';
 import type { LoginInput } from '$features/auth/domain/auth.schema';
-import { accountKeys } from './account-keys';
+import { accountKeys } from './account.query-keys';
 
 function unwrap<T>(result: Result<T>): T {
 	if (!result.success) throw result.error;

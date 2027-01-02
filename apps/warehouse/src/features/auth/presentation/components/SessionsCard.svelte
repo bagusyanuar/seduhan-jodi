@@ -21,10 +21,10 @@
 	import { AppError, formatDateTime, isErrorCode, mapApiError } from '@seduhan/web-core';
 	import { useQueryClient } from '@tanstack/svelte-query';
 	import type { AccountUseCases } from '$features/auth/application/account.use-cases';
-	import type { AccountSession } from '$features/auth/domain/account.repository';
+	import type { AccountSession } from '$features/auth/domain/account-session.entity';
 	import { describeUserAgent } from '$features/auth/domain/user-agent';
 	import { useAccountMutations } from '$features/auth/presentation/hooks/use-account-mutations.svelte';
-	import { useSessionsQuery } from '$features/auth/presentation/hooks/use-account-queries.svelte';
+	import { useSessionsQuery } from '$features/auth/presentation/hooks/use-account-sessions.svelte';
 	import { session } from '$lib/shared/infrastructure/api';
 
 	interface SessionsCardProps {
@@ -55,6 +55,11 @@
 	function openRevoke(target: AccountSession): void {
 		revokeTarget = target;
 		revokeOpen = true;
+	}
+
+	function sessionLabel(item: AccountSession): string {
+		const device = describeUserAgent(item.userAgent);
+		return item.ip ? `${device} (${item.ip})` : device;
 	}
 
 	async function handleConfirmRevoke(): Promise<void> {
@@ -150,7 +155,7 @@
 								<Button
 									variant="ghost"
 									size="sm"
-									aria-label="Putuskan sesi {describeUserAgent(item.userAgent)}"
+									aria-label="Putuskan sesi {sessionLabel(item)}"
 									onclick={() => openRevoke(item)}
 								>
 									Putuskan
@@ -174,7 +179,7 @@
 	bind:open={revokeOpen}
 	title="Putuskan sesi?"
 	consequence={revokeTarget
-		? `Sesi pada ${describeUserAgent(revokeTarget.userAgent)} akan diputus dan harus masuk kembali.`
+		? `Sesi pada ${sessionLabel(revokeTarget)} akan diputus dan harus masuk kembali.`
 		: ''}
 	confirmLabel="Putuskan"
 	tone="danger"

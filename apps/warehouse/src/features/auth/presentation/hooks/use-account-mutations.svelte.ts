@@ -4,7 +4,7 @@ import {
 	accountUseCases,
 	type AccountUseCases
 } from '$features/auth/application/account.use-cases';
-import { accountKeys } from './account-keys';
+import { accountKeys } from './account.query-keys';
 
 function unwrap<T>(result: Result<T>): T {
 	if (!result.success) throw result.error;

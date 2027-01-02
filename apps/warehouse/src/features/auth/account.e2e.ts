@@ -24,12 +24,12 @@ test('admin manages profile, revokes tablet session, and logs out from all devic
 	await page.keyboard.press('Escape');
 
 	// Revoke the seeded tablet session (Chrome di Android)
-	await page.getByRole('button', { name: 'Putuskan sesi Chrome di Android' }).click();
+	await page.getByRole('button', { name: 'Putuskan sesi Chrome di Android (10.10.1.40)' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Putuskan', exact: true }).click();
 	await expect(page.getByText('Sesi diputus')).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Putuskan sesi Chrome di Android' })).toHaveCount(
-		0
-	);
+	await expect(
+		page.getByRole('button', { name: 'Putuskan sesi Chrome di Android (10.10.1.40)' })
+	).toHaveCount(0);
 
 	// Logout from all devices -> lands on /login without leftover overlay/scroll-lock
 	await page.getByRole('button', { name: 'Keluar dari semua perangkat' }).click();

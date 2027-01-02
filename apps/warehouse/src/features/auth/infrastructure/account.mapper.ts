@@ -1,5 +1,5 @@
 import { parseDateTime } from '@seduhan/web-core';
-import type { AccountSession } from '../domain/account.repository';
+import type { AccountSession } from '../domain/account-session.entity';
 import type { SessionDto, UpdateProfileRequestDto } from './auth.dto';
 
 export function mapSessionDtoToEntity(dto: SessionDto): AccountSession {
