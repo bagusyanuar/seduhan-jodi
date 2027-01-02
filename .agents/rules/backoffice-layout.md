@@ -14,11 +14,15 @@ paths:
 ## 1. App Shell
 - **Sidebar:** labelled, fixed left. Group labels, icon + text per item, collapsible groups, optional collapse to an icon rail (user-invoked, not the default).
 - **Sticky header:** page title and breadcrumb, **active outlet switcher** (only outlets the user can access; switching resets outlet-scoped queries; not present in `apps/warehouse`, which has no outlets), global search (`Cmd+K` command palette), notifications, profile.
-- Each web app (ADR-0010) has its own shell and navigation. The table below is the Seduhan Jodi app's starting point; `apps/warehouse` defines its own (stock, purchasing, sales orders, shipments, invoices, finance) in its PRD.
+- Each web app (ADR-0010) has its own shell and navigation (section 2).
 - **Main content:** owns the page padding (`p-6 lg:p-8`); full width, no `max-w-*` on dashboard pages.
 - Mobile: sidebar becomes a sheet; grids collapse to one column.
 
 ## 2. Navigation (initial, refine per PRD)
+
+Navigation and master data placement differ per app. Apply only the subsection of the app you are editing.
+
+### 2.1 `apps/cafe`
 
 | Group | Section | Examples |
 |---|---|---|
@@ -33,6 +37,20 @@ paths:
 
 - Master data and configuration live under `/settings/*`, reached through the settings hub page, not top-level sidebar items. Every `/settings/*` page has a breadcrumb back to the hub.
 - Menu items and hub cards are filtered by permission for the active outlet.
+
+### 2.2 `apps/warehouse`
+
+| Group | Sidebar items |
+|---|---|
+| (no group) | Dashboard |
+| Inventory | Barang, stok, stock opname, penyesuaian stok |
+| Pembelian | Supplier, PO, penerimaan barang, tagihan supplier, retur pembelian |
+| Penjualan | Customer, sales order, pengiriman |
+| Keuangan | Defined by the Finance PRD |
+| Sistem | Pengaturan (hub): user, role, company and warehouse, item categories, units |
+
+- Place master data by how often it is used. Records that operational staff open in daily work (items, suppliers, customers) are sidebar items in their own group. Data that is set up once and rarely changed (users, roles, company and warehouse, item categories, units) and configuration live under `/settings/*`, reached through the settings hub page. Every `/settings/*` page has a breadcrumb back to the hub.
+- Menu items and hub cards are filtered by permission.
 
 ## 3. Content Grid
 - KPI row at the top when a page summarizes data (`grid-cols-2 lg:grid-cols-4`).
