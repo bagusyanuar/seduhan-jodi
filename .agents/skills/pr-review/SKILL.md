@@ -22,7 +22,7 @@ This skill holds no stack rules of its own: it **routes** to `.agents/rules/` an
   gh pr diff <N> --name-only     # file list first; then read the diff per file or per area
   gh pr checks <N>               # once, see pass 7
   gh issue view <issue> --json title,body --jq '.title, .body'   # every closing issue: scope, acceptance, Implementation plan (no comments)
-  gh pr view <N> --json comments --jq '[.comments[].body | select(contains("<!-- pr-review:"))] | last'   # latest earlier verdict only
+  gh pr view <N> --json comments --jq '[.comments[].body | select(contains("<!-- pr-review:") and (test("<!-- pr-review:[^\n]*carried_from=") | not))] | last'   # latest full verdict only (a carried one has no findings)
   ```
 - Read the diff in parts (`gh pr diff <N> | awk` per file, or `git diff <base>...<head> -- <path>` after checkout), skipping lockfiles and generated files (`pnpm-lock.yaml`, `theme.generated.css`, snapshots) unless the plan is about them.
 - Check out the head (`gh pr checkout <N>`, or `git fetch origin pull/<N>/head` in a worktree) when you need to read whole files or run tests. Never push to the PR branch while reviewing.
@@ -114,12 +114,12 @@ The hidden marker line is what the merge gate reads; keep its format exactly, an
 - If your `gh` token cannot edit the board (no `project` scope, for example in a cloud VM), say so in your reply so the user or another session moves it.
 
 ## 7. Re-review After Fixes
-- Read the previous review comments. Add a section `### Temuan sebelumnya` above `### Temuan` with one line per earlier finding, by its earlier code: `- ✅ B1 diperbaiki di <short sha>` or `- ❌ M1 belum diperbaiki: <why>`. New findings get new codes continuing the numbering (B2, M2, ...). The status line covers only passes the new commits touch (others `➖`, meaning not re-checked); do not restate earlier passes or findings beyond that one line each.
+- Read only the latest full verdict (section 1), never older comments. Add a section `### Temuan sebelumnya` above `### Temuan` with one line per finding that verdict lists (its `Temuan sebelumnya` and `Temuan`), by its earlier code: `- ✅ B1 diperbaiki di <short sha>` or `- ❌ M1 belum diperbaiki: <why>`. A `❌` line restates the problem with its `file:line`, so the next round does not need older comments. New findings get new codes continuing the numbering (B2, M2, ...). The status line covers only passes the new commits touch (others `➖`, meaning not re-checked); do not restate earlier passes or findings beyond that one line each.
 - Review only the new commits (`git diff <previous reviewed sha>..<head>`), plus the code they interact with; do not re-review what the earlier verdict already passed. Rerun only the tests those commits touch, without mutation testing unless a fix is on a risky path, and without waiting for CI (pass 7).
 - A narrow re-review fits the lighter model tier (sonnet) even when the first review needed opus, unless the fix itself touches a high-risk area (`scripts/lib/review-risk.sh`).
 - Post a new comment with a new marker for the new head. The newest marker counts; older ones are history.
 - **Frozen scope.** A new finding in code that did not change since the previous review counts only as a blocker. Anything lower becomes a follow-up issue (created before the merge, linked in the comment), never a reason for `changes_requested`. No new minors in a re-review.
-- **Round limit by risk.** Count earlier `<!-- pr-review:` markers on the PR.
+- **Round limit by risk.** Count earlier `<!-- pr-review:` markers on the PR without loading the comments: `gh pr view <N> --json comments --jq '[.comments[].body | select(contains("<!-- pr-review:"))] | length'`.
   - **High-risk PRs** (`scripts/review-scope.sh` suggests opus): no round limit while blockers remain, and every blocker fix needs proof: a test that fails without the fix, or a database constraint.
   - **Other PRs** (UI components, docs, tooling, single-module CRUD): after the second re-review, if the verdict would still be `changes_requested`, stop. Post the verdict and ask the user to choose per open finding: fix it in this PR, accept it as a major and merge, or move it to a follow-up issue. Give each option's risk and your recommendation.
   - Blockers on money, outlet or company scope, races on writes, and security are never accepted or deferred under the limit; they are fixed in this PR.
