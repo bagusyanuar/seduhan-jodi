@@ -43,7 +43,7 @@ Operational screens need dropdown data without admin access.
 - Path: `GET /api/v1/<resources>/lookup`, authenticated, no admin permission.
 - **Payload allowlist:** `id`, display label (`name`), and required operational fields (`code`, `sku`, `uom`). **Forbidden:** password/PIN hashes, contact PII, cost prices, HPP, margins, audit metadata.
 - Active records only by default; exclude `DEVELOPER` users.
-- Scoped to the caller's outlet (`multi-outlet.md`). Paginated with `search`.
+- Scoped to the caller's company, plus the outlet or location for outlet-level and stock data (`multi-outlet.md`; the warehouse system has no outlets). Paginated with `search`.
 
 ## 4. Fiber Route Order
 Register static routes **before** parameterized ones, or `/:id` captures `lookup`:

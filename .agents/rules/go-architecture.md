@@ -63,7 +63,7 @@ Skip a layer that has nothing to do rather than scaffolding it empty.
 - **Dependency rule:** dependencies point inward. `domain` knows nothing about outer layers.
 - **domain/**: pure Go only. **FORBIDDEN** to import `github.com/gofiber/fiber/v3` or `gorm.io/gorm`. Declares entities, repository interfaces, sentinel errors, and the module's published event types.
 - **usecase/**: **FORBIDDEN** to import Fiber. Depends on interfaces, not implementations. `context.Context` is the first argument of every method.
-- **infrastructure/**: the only place for GORM. Implements domain interfaces. Always `db.WithContext(ctx)`.
+- **infrastructure/**: the only place for GORM. Implements domain interfaces. Always `trx.GetDB(ctx, r.db).WithContext(ctx)`, never `r.db` directly.
 - **delivery/**: the only place for `fiber.Ctx`. Parse, validate, call usecase, map errors, respond. **No business logic or queries.**
 
 ## 3. Module Boundaries

@@ -11,9 +11,14 @@ paths:
 This project uses Uber's **Zap** logger wrapped in `pkg/logger`.
 
 ## 1. Dependency Injection for Loggers
-*   Pass `*zap.Logger` into Usecase constructors:
+*   Pass `*zap.Logger` into a usecase through its `Deps`:
     ```go
-    func NewOrderUsecase(repo OrderRepository, log *zap.Logger) *OrderUsecase
+    type Deps struct {
+        // repositories, trx.Manager, ...
+        Log *zap.Logger
+    }
+
+    func NewService(deps Deps) *Service // a nil Log becomes zap.NewNop()
     ```
 *   Do not use global `log.Println` or package-level singletons directly in business logic.
 
@@ -21,10 +26,10 @@ This project uses Uber's **Zap** logger wrapped in `pkg/logger`.
 *   Always use strongly typed Zap fields instead of `fmt.Sprintf`:
     ```go
     // Good:
-    uc.log.Error("failed to create order", zap.String("order_id", order.ID), zap.Error(err))
+    s.deps.Log.Error("failed to create order", zap.String("order_id", order.ID), zap.Error(err))
 
     // Bad:
-    uc.log.Error(fmt.Sprintf("failed to create order %s: %v", order.ID, err))
+    s.deps.Log.Error(fmt.Sprintf("failed to create order %s: %v", order.ID, err))
     ```
 
 ## 3. What NOT to Log

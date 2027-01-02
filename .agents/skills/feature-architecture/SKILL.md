@@ -129,13 +129,13 @@ Factory taking the repository, plus a pre-wired singleton. Pass-through is fine;
 Only for state the whole feature or app shares (the `org` feature's session and active outlet are examples). Export the class and the singleton. Session-like state is tri-state; one-time hydration is single-flight.
 
 ### 10. Query keys, queries, and mutations (`presentation/hooks/`)
-Keys include the active outlet for outlet-level data:
+`apps/warehouse` has no outlets: never put an outlet in its keys. In `apps/cafe`, keys for outlet-level data also take the active outlet ID, before `params`.
 
 ```ts
 export const menuItemKeys = {
   all: ['menu-item'] as const,
   lists: () => [...menuItemKeys.all, 'list'] as const,
-  list: (outletId: string, params: MenuItemListParams) => [...menuItemKeys.lists(), outletId, params] as const
+  list: (params: MenuItemListParams) => [...menuItemKeys.lists(), params] as const
 };
 ```
 
