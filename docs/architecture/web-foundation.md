@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.30 |
+| **Versi** | 0.32 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -23,7 +23,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 - [6. `@seduhan/ui`](#6-seduhanui): 6.1 Konvensi; 6.2 Komponen dasar; 6.3 Komponen overlay; 6.4 Tabel; 6.5 Shell; 6.6 Storybook
 - [7. `@seduhan/web-core`](#7-seduhanweb-core): 7.1 Result dan error; 7.2 Envelope dan parser; 7.3 createApiClient dan alur refresh; 7.4 Sesi; 7.5 Guard; 7.6 Permission dan navigasi; 7.7 Mock; 7.8 List dan format
 - [8. DTO dan Contract Check (#84)](#8-dto-dan-contract-check-84): 8.1 Konvensi DTO; 8.2 API contract; 8.3 Bundle spec; 8.4 Aturan perbandingan; 8.5 Hasil spike
-- [9. `apps/warehouse` (#90, #91)](#9-appswarehouse-90-91): 9.1 Struktur; 9.2 Navigasi fase 0; 9.3 Login sementara; 9.4 Fitur contoh daftar user
+- [9. `apps/warehouse` (#90, #91)](#9-appswarehouse-90-91): 9.1 Struktur; 9.2 Navigasi fase 0; 9.3 Login sementara; 9.4 Fitur contoh daftar user; 9.5 Halaman error dan akses ditolak
 - [10. Test](#10-test)
 - [11. CI](#11-ci)
 - [12. Pemetaan ke Task](#12-pemetaan-ke-task)
@@ -64,6 +64,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.29 | 2027-01-02 | Developer warehouse | `createListState` dan `listViewState` di `@seduhan/web-core` menyimpan search, filter, sort, dan halaman di URL serta `pageSize` di `localStorage` (`seduhan.list.page-size`), dengan adapter SvelteKit di `apps/warehouse` dan `UserListPage` memakainya (bagian 7.8, #183) |
 | 0.30 | 2027-01-02 | Developer warehouse | `Dialog` dengan `closeDisabled` juga menahan tombol Escape dan klik di luar panel seperti `Sheet`, sehingga `ConfirmDialog` tidak perlu meneruskan kedua prop perilaku secara terpisah (bagian 6.3, #199) |
 | 0.31 | 2027-01-02 | Developer warehouse | `AppShell` memakai frame inset dari `lg` dengan panel berborder dan scroll di dalam panel serta prop `scrollKey` (reset scroll dan memindahkan fokus ke `<main>` setelah mount), warna token `sidebar` terang menjadi `neutral.100`, dan `SidebarLink` memakai `bg-sidebar-active` saat hover serta ikon `text-brand-solid` dan `font-semibold` pada item aktif (bagian 6.5, #194) |
+| 0.32 | 2027-01-02 | Developer warehouse | Halaman error rute (`+error.svelte`, `RouteError`) dan state tidak punya akses (`PermissionGate`, `ForbiddenState`, cabang `FORBIDDEN`/`OWNER_ONLY` di `UserListPage`, `canViewPage` di `nav.ts`) (bagian 9.5, #212) |
 
 ---
 
@@ -879,6 +880,14 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 | Repository | `UserRepository.list(params: ListParams<'name' \| 'username' \| 'created_at' \| 'last_login_at'>, filters: { status?, roleId? }): Promise<Result<PaginatedResult<User>>>` ke `GET /users` |
 | Mock | 35 user seed yang lolos `userListItemDto.parse`, search pada nama, username, email; sort dan pagination sama dengan API; `mockDelay` |
 | Halaman | `/settings/users`, breadcrumb Pengaturan > User, toolbar (cari dengan debounce 300 ms, filter status), `DataTable` kolom Nama, Username, Email, Role, Status (`Badge`), Login terakhir; empat state (`interaction-states`); tombol Tambah belum ada (#78) |
+
+### 9.5 Halaman error dan akses ditolak (#212)
+
+- **Error rute (`+error.svelte`, `RouteError`)**: dipasang di `src/routes/+error.svelte`. Menampilkan varian `404` ("Halaman tidak ditemukan" dengan tautan "Ke Dashboard") dan varian generik untuk status lain ("Terjadi kesalahan" dengan tombol "Muat ulang" dan tautan "Ke Dashboard"); pesan error internal tidak pernah ditampilkan. Karena memakai `adapter-static` dan SvelteKit membungkus node rute dalam `<svelte:boundary>`, error pada `load` maupun render bermuara di sini di luar `AppShell`.
+- **Akses ditolak (`PermissionGate`, `ForbiddenState`)**: tampil di dalam `AppShell` dengan pesan "Kamu tidak punya akses ke halaman ini" dan tautan "Ke Dashboard", berasal dari dua jalur:
+  1. **Gerbang izin klien**: `(app)/+layout.svelte` membungkus `children` dalam `PermissionGate` yang memeriksa `canViewPage(profile, pathname)` dari `nav.ts` sebelum halaman dimuat sehingga request data halaman tidak ikut terkirim.
+  2. **Respons API `FORBIDDEN` atau `OWNER_ONLY`**: halaman daftar (seperti `UserListPage`) memeriksa `isErrorCode(error, 'FORBIDDEN', 'OWNER_ONLY')` dan mengganti toolbar serta tabel dengan `ForbiddenState` tanpa tombol "Coba lagi". Error lain tetap menampilkan cabang error tabel dengan "Coba lagi".
+- **Aturan halaman baru**: setiap halaman baru di `apps/warehouse` wajib mendaftarkan izinnya pada entri `PAGES` di `nav.ts` (yang paling panjang cocok lebih dulu; halaman di bawah `/settings/*` tanpa entri sendiri mewarisi izin any-of milik hub `/settings`). Pemeriksaan klien hanya untuk UX; API tetap menjadi otoritas.
 
 ## 10. Test
 

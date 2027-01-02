@@ -7,6 +7,7 @@
 	import { MOCK_FLAGS } from '$lib/shared/infrastructure/di/mock-config';
 	import { resolvePageMeta, visibleNavItems } from '$lib/shared/infrastructure/nav';
 	import AppBrand from '$lib/shared/presentation/AppBrand.svelte';
+	import PermissionGate from '$lib/shared/presentation/PermissionGate.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -50,7 +51,9 @@
 				{/snippet}
 			</Header>
 		{/snippet}
-		{@render children()}
+		<PermissionGate {profile} pathname={page.url.pathname}>
+			{@render children()}
+		</PermissionGate>
 	</AppShell>
 {:else if session.status === 'unknown' && bootError}
 	<main class="flex min-h-dvh items-center justify-center p-6">
