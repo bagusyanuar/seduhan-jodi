@@ -4,9 +4,9 @@
 |---|---|
 | **Kode ID** | `WRH-OFC` |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
-| **Terakhir diperbarui** | 2027-01-01 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | User stories [login](../prd/warehouse/office/features/auth/user-stories.md), [user](../prd/warehouse/office/features/user/user-stories.md), [role](../prd/warehouse/office/features/role/user-stories.md), [company](../prd/warehouse/office/features/company/user-stories.md); [`web-foundation.md`](./web-foundation.md); [`org-contract.md`](./modules/org-contract.md); [`ui-form-inputs.md`](./ui-form-inputs.md); `api-spec/modules/org/`; epic #78 |
 
 ## Daftar Isi
@@ -37,7 +37,7 @@ Dokumen ini menetapkan halaman, state, dan keputusan bersama untuk layar Office 
 | WO-2 | Mock diaktifkan lewat `VITE_MOCK=true`, bukan konstanta `true` di kode (bagian 12) | CI web tidak menjalankan API |
 | WO-3 | Profil dan sesi di satu halaman `/account`; ganti password di `/account/password` | `onPasswordChangeRequired` sudah menuju `/account/password` |
 | WO-4 | Tambah dan ubah user memakai `Dialog`; detail user dan semua form role berupa halaman | Form user pendek, form role panjang |
-| WO-5 | Tidak menunggu `DescriptionList` dan `Tabs` (#111): detail user memakai `<dl>` di komponen fitur, tanpa tab | #111 belum dikerjakan. Ganti ke `DescriptionList` setelah ada |
+| WO-5 | Tidak menunggu `DescriptionList` dan `Tabs` (#111): detail user memakai `<dl>` di komponen fitur, tanpa tab; `/account` sudah memakai `DescriptionList` (#171) | #111 belum dikerjakan saat #170–#172; ganti detail user ke `DescriptionList` setelah #111 selesai |
 | WO-6 | Bagian PKP hanya menampilkan status terkunci | Form aktivasi dibuat bersama fitur pajak `TAX` |
 | WO-7 | Nama company dan gudang tampil lewat snippet `actions` pada `Header` | Tidak perlu mengubah komponen bersama |
 | WO-8 | Riwayat login menunggu `DateRangePicker` (#110) | Filter tanggal bagian dari `US-WRH-OFC-AUT-010` |
