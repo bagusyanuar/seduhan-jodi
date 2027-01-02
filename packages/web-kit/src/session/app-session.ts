@@ -36,7 +36,9 @@ export function createAppSession(deps: AppSessionDeps): {
 		getAccessToken: () => session.accessToken,
 		setAccessToken: (token) => session.setAccessToken(token),
 		onSessionEnded: (reason) => handlers.onSessionEnded(reason),
-		onPasswordChangeRequired: () => handlers.onPasswordChangeRequired()
+		onPasswordChangeRequired: () => {
+			void handlers.onPasswordChangeRequired();
+		}
 	});
 
 	const session: SessionStore = createSessionStore({
