@@ -1,8 +1,10 @@
 import { getContext, setContext } from 'svelte';
 
-/** What the AppShell offers the Header: a way to open the sidebar sheet on small screens. */
+/** What the AppShell offers the Header: sheet opening on small screens and rail toggle from lg. */
 export interface AppShellContext {
 	openSidebar(): void;
+	readonly collapsed: boolean;
+	toggleSidebar(): void;
 }
 
 const KEY = Symbol('seduhan-app-shell');

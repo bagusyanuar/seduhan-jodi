@@ -1,10 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../../theme.css';
 import AppShellDemo from './AppShell.demo.svelte';
 
 describe('AppShell', () => {
+	beforeEach(() => {
+		window.localStorage.removeItem('seduhan.sidebar');
+	});
+
+	afterEach(() => {
+		window.localStorage.removeItem('seduhan.sidebar');
+	});
 	it('has exactly one <main> that holds the page content', async () => {
 		const screen = await render(AppShellDemo);
 		expect(document.querySelectorAll('main')).toHaveLength(1);
@@ -70,5 +77,91 @@ describe('AppShell', () => {
 		expect(document.activeElement).not.toBe(main);
 		await screen.rerender({ scrollKey: '/b' });
 		expect(document.activeElement).toBe(main);
+	});
+
+	it('toggles between expanded and rail on header button click and survives a remount', async () => {
+		await page.viewport(1280, 720);
+		const first = await render(AppShellDemo);
+		const collapseBtn = first.getByRole('button', { name: 'Ciutkan sidebar' });
+		await expect.element(collapseBtn).toHaveAttribute('aria-expanded', 'true');
+
+		await collapseBtn.click();
+		const expandBtn = first.getByRole('button', { name: 'Lebarkan sidebar' });
+		await expect.element(expandBtn).toHaveAttribute('aria-expanded', 'false');
+		expect(window.localStorage.getItem('seduhan.sidebar')).toBe('collapsed');
+		await first.unmount();
+
+		const second = await render(AppShellDemo);
+		await expect
+			.element(second.getByRole('button', { name: 'Lebarkan sidebar' }))
+			.toHaveAttribute('aria-expanded', 'false');
+	});
+
+	it('falls back to expanded when storage has a broken value', async () => {
+		await page.viewport(1280, 720);
+		window.localStorage.setItem('seduhan.sidebar', 'broken');
+		const screen = await render(AppShellDemo);
+		await expect
+			.element(screen.getByRole('button', { name: 'Ciutkan sidebar' }))
+			.toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('toggles with [ at lg and ignores [ in an input, in a dialog, or with modifiers', async () => {
+		await page.viewport(1280, 720);
+		const screen = await render(AppShellDemo);
+		const input = document.createElement('input');
+		const dialog = document.createElement('div');
+		dialog.setAttribute('role', 'dialog');
+		document.body.append(input);
+
+		try {
+			// Ignored when typing in an input
+			input.focus();
+			await userEvent.keyboard('[[');
+			await expect
+				.element(screen.getByRole('button', { name: 'Ciutkan sidebar' }))
+				.toHaveAttribute('aria-expanded', 'true');
+
+			// Ignored with Ctrl, Alt, or Meta
+			input.blur();
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', ctrlKey: true }));
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', altKey: true }));
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: '[', metaKey: true }));
+			await expect
+				.element(screen.getByRole('button', { name: 'Ciutkan sidebar' }))
+				.toHaveAttribute('aria-expanded', 'true');
+
+			// Ignored while a dialog is open
+			document.body.append(dialog);
+			await userEvent.keyboard('[[');
+			await expect
+				.element(screen.getByRole('button', { name: 'Ciutkan sidebar' }))
+				.toHaveAttribute('aria-expanded', 'true');
+			dialog.remove();
+
+			// Toggles when none of the guards match
+			await userEvent.keyboard('[[');
+			await expect
+				.element(screen.getByRole('button', { name: 'Lebarkan sidebar' }))
+				.toHaveAttribute('aria-expanded', 'false');
+		} finally {
+			input.remove();
+			dialog.remove();
+		}
+	});
+
+	it('opens the mobile sheet expanded even when desktop is collapsed', async () => {
+		await page.viewport(1280, 720);
+		const screen = await render(AppShellDemo);
+		await screen.getByRole('button', { name: 'Ciutkan sidebar' }).click();
+		await expect
+			.element(screen.getByRole('button', { name: 'Lebarkan sidebar' }))
+			.toHaveAttribute('aria-expanded', 'false');
+
+		await page.viewport(500, 800);
+		await screen.getByRole('button', { name: 'Buka menu' }).click();
+		const sheet = page.getByRole('dialog', { name: 'Menu' });
+		await expect.element(sheet).toBeVisible();
+		await expect.element(sheet.getByText('Yuli')).toBeVisible();
 	});
 });

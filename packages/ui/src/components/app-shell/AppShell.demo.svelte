@@ -15,9 +15,11 @@
 </script>
 
 <AppShell {scrollKey}>
-	{#snippet sidebar()}
-		<Sidebar {items} {currentPath}>
-			{#snippet brand()}<span class="text-lg font-semibold">Yuli</span>{/snippet}
+	{#snippet sidebar({ collapsed })}
+		<Sidebar {items} {currentPath} {collapsed}>
+			{#snippet brand()}<span class="text-lg font-semibold">
+					{collapsed ? 'Y' : 'Yuli'}
+				</span>{/snippet}
 		</Sidebar>
 	{/snippet}
 	{#snippet header()}

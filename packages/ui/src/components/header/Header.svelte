@@ -7,6 +7,7 @@
 	import IconKeyRound from '~icons/lucide/key-round';
 	import IconLogOut from '~icons/lucide/log-out';
 	import IconMenu from '~icons/lucide/menu';
+	import IconPanelLeft from '~icons/lucide/panel-left';
 	import { cn } from '../../utils/cn';
 	import { getAppShellContext } from '../app-shell';
 	import { Button } from '../button';
@@ -18,6 +19,8 @@
 	const DEFAULT_LABELS: HeaderLabels = {
 		breadcrumbs: 'Jejak halaman',
 		openSidebar: 'Buka menu',
+		collapseSidebar: 'Ciutkan sidebar',
+		expandSidebar: 'Lebarkan sidebar',
 		account: 'Menu akun',
 		changePassword: 'Ganti password',
 		logout: 'Keluar'
@@ -71,6 +74,16 @@
 			onclick={() => shell.openSidebar()}
 		>
 			<IconMenu class="size-4" aria-hidden="true" />
+		</Button>
+		<Button
+			variant="ghost"
+			size="icon"
+			class="hidden lg:inline-flex"
+			aria-label={shell.collapsed ? text.expandSidebar : text.collapseSidebar}
+			aria-expanded={!shell.collapsed}
+			onclick={() => shell.toggleSidebar()}
+		>
+			<IconPanelLeft class="size-4" aria-hidden="true" />
 		</Button>
 	{/if}
 

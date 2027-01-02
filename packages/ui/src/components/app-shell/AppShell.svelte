@@ -9,13 +9,40 @@
 	};
 
 	export type AppShellProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
-		sidebar: Snippet;
+		sidebar: Snippet<[{ collapsed: boolean }]>;
 		header: Snippet;
 		/** Changing this value scrolls the desktop inset panel back to the top. */
 		scrollKey?: string;
 		children?: Snippet;
 		labels?: Partial<AppShellLabels>;
 	};
+
+	const SIDEBAR_STORAGE_KEY = 'seduhan.sidebar';
+
+	function readSidebarCollapsed(): boolean {
+		if (typeof window === 'undefined') return false;
+		try {
+			return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'collapsed';
+		} catch {
+			return false;
+		}
+	}
+
+	function writeSidebarCollapsed(collapsed: boolean): void {
+		if (typeof window === 'undefined') return;
+		try {
+			window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? 'collapsed' : 'expanded');
+		} catch {
+			// Ignore storage errors (private mode, quota exceeded).
+		}
+	}
+
+	function isEditableTarget(target: EventTarget | null): boolean {
+		if (!(target instanceof HTMLElement)) return false;
+		if (target.isContentEditable) return true;
+		const tag = target.tagName;
+		return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+	}
 </script>
 
 <script lang="ts">
@@ -43,11 +70,23 @@
 
 	const text = $derived({ ...DEFAULT_LABELS, ...labels });
 	let sheetOpen = $state(false);
+	let collapsed = $state(readSidebarCollapsed());
 	let panelRef = $state<HTMLDivElement | null>(null);
 	let mainRef = $state<HTMLElement | null>(null);
 	const mainId = $props.id();
 
-	setAppShellContext({ openSidebar: () => (sheetOpen = true) });
+	function toggleSidebar(): void {
+		collapsed = !collapsed;
+		writeSidebarCollapsed(collapsed);
+	}
+
+	setAppShellContext({
+		openSidebar: () => (sheetOpen = true),
+		get collapsed() {
+			return collapsed;
+		},
+		toggleSidebar
+	});
 
 	let hasMounted = false;
 	$effect(() => {
@@ -71,6 +110,24 @@
 		return () => mediaQuery.removeEventListener('change', sync);
 	});
 
+	// Toggle desktop sidebar rail on `[` unless typing in a field, inside a dialog, or modified.
+	$effect(() => {
+		const mediaQuery = window.matchMedia('(min-width: 64rem)');
+		const handleKeydown = (event: KeyboardEvent) => {
+			if (event.key !== '[') return;
+			if (event.ctrlKey || event.altKey || event.metaKey) return;
+			if (!mediaQuery.matches) return;
+			if (isEditableTarget(event.target)) return;
+			if (document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]') !== null) {
+				return;
+			}
+			event.preventDefault();
+			toggleSidebar();
+		};
+		window.addEventListener('keydown', handleKeydown);
+		return () => window.removeEventListener('keydown', handleKeydown);
+	});
+
 	/** Following a link in the sheet leaves the page it was opened on, so close it. */
 	function closeOnNavigate(event: MouseEvent): void {
 		if (event.target instanceof Element && event.target.closest('a[href]') !== null) {
@@ -81,7 +138,8 @@
 
 <div
 	class={cn(
-		'bg-canvas text-ink lg:bg-sidebar min-h-dvh lg:grid lg:h-dvh lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-1 lg:overflow-hidden',
+		'bg-canvas text-ink lg:bg-sidebar min-h-dvh lg:grid lg:h-dvh lg:grid-rows-1 lg:overflow-hidden motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-150 motion-safe:lg:ease-out',
+		collapsed ? 'lg:grid-cols-[4rem_minmax(0,1fr)]' : 'lg:grid-cols-[16rem_minmax(0,1fr)]',
 		className
 	)}
 	{...rest}
@@ -101,7 +159,7 @@
 
 	<aside class="hidden lg:block lg:min-h-0">
 		<div class="h-full">
-			{@render sidebar()}
+			{@render sidebar({ collapsed })}
 		</div>
 	</aside>
 
@@ -114,7 +172,7 @@
 				aria-describedby={undefined}
 			>
 				<DialogPrimitive.Title class="sr-only">{text.sidebarTitle}</DialogPrimitive.Title>
-				{@render sidebar()}
+				{@render sidebar({ collapsed: false })}
 				<DialogPrimitive.Close
 					class={cn(
 						'text-ink hover:bg-surface-muted absolute top-3 right-3 flex size-9 items-center justify-center rounded-md',
