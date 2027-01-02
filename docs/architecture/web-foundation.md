@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.35 |
+| **Versi** | 0.36 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -68,6 +68,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.33 | 2027-01-02 | Developer warehouse | Mode rail sidebar di `AppShell` (`16rem`/`4rem`, penyimpanan `seduhan.sidebar`, pintasan `[`, sheet selalu lebar), `Sidebar` (`collapsed`, tooltip, pembatas grup), dan `Header` (tombol ciutkan/lebarkan sidebar) (bagian 6.5, #195) |
 | 0.34 | 2027-01-02 | Developer warehouse | `Tooltip` menerima prop `disabled` untuk mematikan tooltip tanpa memasang ulang pemicunya, dipakai `SidebarLink` saat sidebar lebar (bagian 6.3, #195) |
 | 0.35 | 2027-01-02 | Developer warehouse | CI web dipecah menjadi job `web` dan `ui-test` supaya test browser `@seduhan/ui` tidak berebut CPU dengan task lain; `playwright install-deps` tidak lagi dijalankan saat cache browser kena (bagian 11, #203) |
+| 0.36 | 2027-01-02 | Developer warehouse | WF-Q2 ditutup oleh ADR-0016 (issue #134): aplikasi dan API satu origin di VPS, `VITE_API_BASE_URL=/api/v1` di staging dan production, Storybook di Cloudflare Pages |
 
 ---
 
@@ -953,6 +954,6 @@ Path filter (`pull_request` dan `push` ke `main`): `apps/warehouse/**`, `apps/ca
 | # | Pertanyaan | Dampak | Sementara |
 |---|---|---|---|
 | WF-Q1 | Logo brand dari client (overview Q8, Q19). Warna utama `warehouse` sudah dipilih: petrol (K4, 2026-12-29) | Logo di sidebar, halaman login, splash screen, dan favicon | Kotak berhuruf "W" (`static/logo.svg`) dan teks "Warehouse App" |
-| WF-Q2 | Hosting aplikasi web dan Storybook (ADR hosting) | Deploy, publish Storybook. Aplikasi dan API wajib satu site karena cookie `SameSite=Strict` (bagian 7.3), dan origin aplikasi masuk `HTTP_ALLOWED_ORIGINS` | Lokal saja |
+| WF-Q2 | Hosting aplikasi web dan Storybook. **Ditutup** 2027-01-02 ([ADR-0016](./adr/0016-hosting-deploy-backup.md)) | Deploy, publish Storybook | Satu origin per aplikasi (SPA di `/`, API di `/api`, bagian 7.3), Storybook di Cloudflare Pages |
 | WF-Q3 | Zona waktu tampilan tanggal (company atau browser) | `formatDateTime` | Zona waktu browser |
 | WF-Q4 | Kapan upgrade dari Node 22 (EOL 2027-04-30) ke LTS berikutnya | `.nvmrc`, `engines.node`, CI, mesin developer | Node 22; upgrade lewat PR sendiri sebelum 2027-04-30 |
