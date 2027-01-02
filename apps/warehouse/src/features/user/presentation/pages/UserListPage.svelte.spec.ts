@@ -148,4 +148,33 @@ describe('UserListPage', () => {
 		expect(listUrl.read().searchParams.get('page')).toBe('2');
 		expect(requestedPages).toEqual([99, 2]);
 	});
+
+	it('keeps trailing space when typing a two-word search across debounce', async () => {
+		const searches: Array<string | undefined> = [];
+		const recordingUseCases: UserUseCases = {
+			listUsers: (params) => {
+				searches.push(params.search);
+				return Promise.resolve(
+					ok({
+						items: [SAMPLE_USER],
+						meta: { page: params.page, perPage: params.perPage, totalData: 1, totalPages: 1 }
+					})
+				);
+			}
+		};
+
+		const listUrl = createFakeListUrl('http://localhost/settings/users');
+		const screen = await render(UserListPageDemo, { useCases: recordingUseCases, listUrl });
+
+		await expect.element(screen.getByText('Adi Nugroho')).toBeVisible();
+		const input = screen.getByPlaceholder('Cari nama, username, atau email...');
+
+		await input.fill('Adi ');
+		await expect.poll(() => searches.at(-1)).toBe('Adi');
+		await expect.element(input).toHaveValue('Adi ');
+
+		await input.fill('Adi Nugroho');
+		await expect.poll(() => searches.at(-1)).toBe('Adi Nugroho');
+		await expect.element(input).toHaveValue('Adi Nugroho');
+	});
 });
