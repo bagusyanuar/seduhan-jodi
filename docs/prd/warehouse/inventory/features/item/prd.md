@@ -7,13 +7,13 @@
 | **Kode ID** | `WRH-INV-ITM` |
 | **PRD global area** | [../../prd.md](../../prd.md) |
 | **Status** | Draft |
-| **Versi** | 0.1 |
+| **Versi** | 0.2 |
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner, manajemen Yuli |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Fase rilis** | Fase 1 |
-| **Dokumen terkait** | [spek modul `inventory`](../../../../../architecture/modules/inventory.md), [Glossary bagian 7](../../../../glossary.md#7-inventory-stok-dan-resep), [Role dan permission](../../../office/features/role/prd.md), user stories (menyusul) |
+| **Dokumen terkait** | [spek modul `inventory`](../../../../../architecture/modules/inventory.md), [Glossary bagian 7](../../../../glossary.md#7-inventory-stok-dan-resep), [Role dan permission](../../../office/features/role/prd.md), [user stories](./user-stories.md) |
 
 > PRD ini mewarisi aturan lintas fitur dari [PRD Inventory](../../prd.md) dan perilaku modul dari [spek modul `inventory`](../../../../../architecture/modules/inventory.md). Di sini hanya yang spesifik untuk sistem warehouse.
 
@@ -22,6 +22,7 @@
 | Versi | Tanggal | Penulis | Perubahan |
 |---|---|---|---|
 | 0.1 | 2026-12-25 | Tech lead project | Draft awal, dari jawaban INV2, INV3, INV4, dan G8 (kadaluarsa) |
+| 0.2 | 2027-01-02 | Developer sistem warehouse | Tautan ke user stories |
 
 ---
 

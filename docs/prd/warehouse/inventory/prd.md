@@ -8,11 +8,11 @@
 | **Permukaan (app)** | `warehouse` (web) |
 | **Modul backend** | `inventory`, `procurement` |
 | **Status** | Draft |
-| **Versi** | 0.9 |
+| **Versi** | 0.10 |
 | **Pemilik area** | Developer sistem warehouse (ADR-0011) |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2026-12-25 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [Index sistem warehouse](../README.md), [Overview produk](../../overview.md), [Glossary](../../glossary.md), [Persona](../../personas.md), [Integrasi](../../integrations.md), spek modul [inventory](../../../architecture/modules/inventory.md) dan [procurement](../../../architecture/modules/procurement.md), [ADR-0013](../../../architecture/adr/0013-docs-per-system.md) |
 
 ## Riwayat Perubahan
@@ -28,6 +28,7 @@
 | 0.7 | 2026-12-25 | Tech lead project | INV5 (sebagian), INV10, INV15 terjawab; PRD fitur `SUP`, `PRC`, `RCV`; spek modul `procurement` (Draft) |
 | 0.8 | 2026-12-25 | Tech lead project | INV11, INV12, INV13 terjawab; PRD fitur `SIN` dan `RTN`; uang muka di PO; area Finance warehouse dibutuhkan di fase 1 |
 | 0.9 | 2026-12-25 | Tech lead project | Nama event tagihan supplier diselaraskan dengan katalog event |
+| 0.10 | 2027-01-02 | Developer sistem warehouse | INV8 terjawab; user stories fitur `ITM`; contoh BR-WRH-INV-001 dan 002 memakai satuan dasar `pcs` |
 
 ---
 
@@ -131,8 +132,8 @@ Alur lintas area ada di [integrations.md](../../integrations.md) bagian 5.
 
 | ID | Aturan | Contoh |
 |---|---|---|
-| BR-WRH-INV-001 | Stok disimpan dan dihitung dalam **satuan dasar** barang. Satuan lain (satuan beli, satuan jual) dikonversi dengan faktor konversi ke satuan dasar. | Satuan dasar susu UHT = ml. Beli 2 karton dengan konversi 1 karton = 12.000 ml, stok bertambah 24.000 ml. |
-| BR-WRH-INV-002 | Setiap perubahan stok dicatat sebagai **mutasi stok** yang merujuk dokumen sumbernya (penerimaan, pengiriman, opname, penyesuaian, waste, retur). Saldo stok adalah jumlah semua mutasi di lokasi itu. Mutasi tidak diedit atau dihapus. | Saldo 10.000 ml, penerimaan +24.000 ml, pengiriman −6.000 ml: saldo 28.000 ml. |
+| BR-WRH-INV-001 | Stok disimpan dan dihitung dalam **satuan dasar** barang. Satuan lain (satuan beli, satuan jual) dikonversi dengan faktor konversi ke satuan dasar. | Satuan dasar susu UHT = `pcs` (kotak 1 liter). Beli 2 karton dengan konversi 1 karton = 12 `pcs`, stok bertambah 24 `pcs`. |
+| BR-WRH-INV-002 | Setiap perubahan stok dicatat sebagai **mutasi stok** yang merujuk dokumen sumbernya (penerimaan, pengiriman, opname, penyesuaian, waste, retur). Saldo stok adalah jumlah semua mutasi di lokasi itu. Mutasi tidak diedit atau dihapus. | Saldo 10 `pcs`, penerimaan +24 `pcs`, pengiriman −6 `pcs`: saldo 28 `pcs`. |
 | BR-WRH-INV-003 | Dokumen yang sudah berdampak ke stok tidak bisa diedit. Koreksi memakai dokumen pembalik atau penyesuaian (BR-SYS-005). | Penerimaan tercatat 25 karton padahal 24: dibuat penyesuaian −1 karton dengan alasan, bukan mengedit penerimaan. |
 | BR-WRH-INV-004 | Stok dihitung **per lokasi**. Sistem warehouse punya satu lokasi (gudang). | |
 | BR-WRH-INV-005 | Kode barang unik dalam satu company. Barang yang sudah punya mutasi stok tidak bisa dihapus, hanya dinonaktifkan. Barang nonaktif tidak bisa dipakai di dokumen baru. | |
@@ -248,7 +249,7 @@ Pertanyaan yang sudah ada di glossary tidak diulang: tipe barang (G7), batch dan
 | INV5 | Siapa di Yuli yang membuat PO, mengelola master barang, dan menyetujui PO? Apakah ada batas nilai PO yang butuh approval owner? | Owner, manajemen Yuli | Sebagian | PO dibuat purchasing dan semua PO disetujui owner, tanpa batas nilai (2026-12-25, `PRC`). Pengelola master barang masih terbuka (PRD `ITM` pertanyaan 3) |
 | INV6 | Siapa yang menyetujui penyesuaian stok dan pencatatan barang rusak di Yuli? | Owner, manajemen Yuli | Terjawab | Owner, untuk penyesuaian, waste, dan finalisasi opname (2026-12-25, `ADJ`, `OPN`) |
 | INV7 | Apakah stok gudang Yuli boleh minus (misalnya barang dikirim sebelum penerimaan dari supplier dicatat)? | Manajemen Yuli | Terjawab | Tidak boleh minus (2026-12-25, `STK`, BR-WRH-INV-011) |
-| INV8 | Apakah perlu mencatat posisi barang di rak atau area gudang? | Manajemen Yuli | Terbuka | |
+| INV8 | Apakah perlu mencatat posisi barang di rak atau area gudang? | Manajemen Yuli | Terjawab | Untuk sekarang gudang hanya satu ruangan, jadi posisi rak atau area tidak dicatat di fase 1 (dijawab developer sistem warehouse, 2027-01-02). Ditinjau lagi jika tata gudang berubah |
 | INV9 | Seberapa sering stock opname dilakukan? Apakah gudang berhenti beroperasi selama opname, atau opname dilakukan per kelompok barang? | Manajemen Yuli | Terjawab | Opname penuh dan parsial per kategori atau barang; barang yang diopname dibekukan; hitung buta (2026-12-25, `OPN`). Frekuensi opname penuh masih ditanyakan (PRD `OPN` pertanyaan 1) |
 | INV10 | Apakah penerimaan barang tanpa PO diperbolehkan? | Manajemen Yuli | Terjawab | Tidak boleh; penerimaan wajib merujuk PO disetujui, barang bonus lewat baris PO Rp0 (2026-12-25, `RCV`) |
 | INV11 | Apakah retur ke supplier sering terjadi? Bagaimana penyelesaiannya: potong tagihan, barang diganti, atau uang kembali? | Manajemen Yuli | Terjawab | Penyelesaian dipilih per retur (potong tagihan, ganti barang, uang kembali), disetujui owner (2026-12-25, `RTN`). Frekuensi masih ditanyakan |
