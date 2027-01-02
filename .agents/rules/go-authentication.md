@@ -1,16 +1,24 @@
 ---
 description: Authentication. RS256 JWT with kid/JWKS (PowerSync), refresh rotation, web cookies vs POS device sessions, bcrypt, staff PIN, per-system keys, SSO-ready identities.
 trigger: glob
-globs: "**/modules/org/**/*.go,**/delivery/**/*.go,**/pkg/jwt/**,**/pkg/password/**,**/pkg/contextutil/**,**/platform/middleware/**,**/platform/authkeys/**,**/*auth*.go"
+globs: "**/*auth*.go,**/*session*.go,**/*login*.go,**/*password*.go,**/*identity*.go,**/*device*.go,**/usecase/auth/**,**/usecase/access/**,**/usecase/user/**,**/usecase/setup/**,**/modules/org/**/*user*.go,**/pkg/jwt/**,**/pkg/password/**,**/pkg/contextutil/**,**/platform/middleware/**,**/platform/authkeys/**"
 paths:
-  - "**/modules/org/**/*.go"
-  - "**/delivery/**/*.go"
+  - "**/*auth*.go"
+  - "**/*session*.go"
+  - "**/*login*.go"
+  - "**/*password*.go"
+  - "**/*identity*.go"
+  - "**/*device*.go"
+  - "**/usecase/auth/**"
+  - "**/usecase/access/**"
+  - "**/usecase/user/**"
+  - "**/usecase/setup/**"
+  - "**/modules/org/**/*user*.go"
   - "**/pkg/jwt/**"
   - "**/pkg/password/**"
   - "**/pkg/contextutil/**"
   - "**/platform/middleware/**"
   - "**/platform/authkeys/**"
-  - "**/*auth*.go"
 ---
 
 # Authentication Rules

@@ -34,6 +34,7 @@ Roles are assigned **per outlet** unless marked company-wide (the Yuli system ha
 | `SALES_ADMIN` | Company (Yuli) | Customers, price lists, sales orders, invoices |
 
 ## 2. Permissions
+- Every authenticated route uses `guard.Auth()`. Read identity and scope from `middleware.SubjectFrom(c)` or `pkg/contextutil`, never from the request.
 - Endpoints check **permission codes** `<module>.<resource>.<action>` (`catalog.menu_item.update`, `sales.order.void`, `procurement.purchase_order.approve`), never role names. No role skips the check; the Owner role simply holds every permission, including new ones.
 - Roles and permissions belong to one system (ADR-0010). Built-in roles per system and admin-defined roles: Office PRD, feature `ROL`.
 - New permission codes are seeded in the module's migration and removed in its `.down.sql`.
