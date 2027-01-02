@@ -192,3 +192,17 @@ if [ -n "$REASONS" ]; then
 else
   echo "Reviewer model: sonnet${CHANGED_LINES:+ ($CHANGED_LINES changed lines, no high-risk area)}"
 fi
+
+# Whether the merge gate needs a review at all (pr-review skill, section 8).
+EXEMPT='^(\.agents/|\.claude/|scripts/|docs/|\.github/ISSUE_TEMPLATE/)|^(AGENTS\.md|CLAUDE\.md|apps/[^/]+/AGENTS\.md|\.github/labels\.yml|\.github/project\.json|\.github/pull_request_template\.md)$'
+CODE="$(printf '%s\n' "$FILES" | grep -vE "$EXEMPT" | sed '/^$/d' || true)"
+MUST="$(printf '%s\n' "$CODE" | grep -E '^(api-spec/|\.github/workflows/)|/delivery/.*\.go$' || true)"
+if [ -z "$CODE" ]; then
+  echo "Review required: no (tooling and docs only)"
+elif [ -n "$REASONS" ]; then
+  echo "Review required: yes (reasons above)"
+elif [ -n "$MUST" ]; then
+  echo "Review required: yes (API spec, delivery, or CI workflow)"
+else
+  echo "Review required: no (low risk, CI is the gate)"
+fi
