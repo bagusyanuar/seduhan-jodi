@@ -1,5 +1,6 @@
 import {
 	mapPaginationMeta,
+	parseApiResponse,
 	parseApiResponseWithMeta,
 	safeApiCall,
 	toListQuery,
@@ -8,10 +9,15 @@ import {
 	type Result
 } from '@seduhan/web-core';
 import { z } from 'zod';
-import type { User } from '../domain/user.entity';
+import type { CreatedUser, User } from '../domain/user.entity';
 import type { UserListFilters, UserListParams, UserRepository } from '../domain/user.repository';
-import { userListItemDto } from './user.dto';
-import { mapUserListItemDtoToEntity } from './user.mapper';
+import type { CreateUserInput } from '../domain/user.schema';
+import { userListItemDto, userWithTemporaryPasswordDto } from './user.dto';
+import {
+	mapCreateUserInputToDto,
+	mapUserListItemDtoToEntity,
+	mapUserWithTemporaryPasswordDtoToEntity
+} from './user.mapper';
 
 const userListResponseDto = z.array(userListItemDto);
 
@@ -35,6 +41,14 @@ export class UserRepositoryImpl implements UserRepository {
 				items: data.map(mapUserListItemDtoToEntity),
 				meta: mapPaginationMeta(meta)
 			};
+		});
+	}
+
+	create(input: CreateUserInput): Promise<Result<CreatedUser>> {
+		return safeApiCall(async () => {
+			const response = await this.#http().post<unknown>('/users', mapCreateUserInputToDto(input));
+			const data = parseApiResponse(userWithTemporaryPasswordDto, response.data);
+			return mapUserWithTemporaryPasswordDtoToEntity(data);
 		});
 	}
 }

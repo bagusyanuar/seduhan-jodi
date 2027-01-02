@@ -6,7 +6,7 @@
 | **Kode ID** | `WEB-FOUNDATION` |
 | **Dipakai oleh** | `apps/warehouse` (sistem Yuli), nanti `apps/cafe` (sistem Seduhan Jodi) dan aplikasi web lain |
 | **Status** | Draft |
-| **Versi** | 0.38 |
+| **Versi** | 0.39 |
 | **Pemilik** | Bersama (ADR-0011): dibangun developer sistem warehouse di fase 0, direview developer sistem cafe |
 | **Terakhir diperbarui** | 2027-01-02 |
 | **Dokumen terkait** | [ADR-0001](./adr/0001-monorepo-pnpm-turborepo.md), [ADR-0006](./adr/0006-backoffice-svelte-spa.md), [ADR-0010](./adr/0010-separate-systems-per-management.md), [ADR-0011](./adr/0011-team-split-and-module-ownership.md), ADR-0015 (DTO tulis tangan dan contract check, issue #80), [kontrak `org`](./modules/org-contract.md) bagian 7 dan 13, [`api-spec/`](../../api-spec/), rule `svelte-*.md`, `design-system.md`, `backoffice-layout.md`, `api-contract.md`, `money-precision.md`, epic #79 |
@@ -71,6 +71,7 @@ Dokumen ini panjang. Baca per bagian: `grep -n '^##' <file>` untuk nomor baris, 
 | 0.36 | 2027-01-02 | Developer warehouse | WF-Q2 ditutup oleh ADR-0016 (issue #134): aplikasi dan API satu origin di VPS, `VITE_API_BASE_URL=/api/v1` di staging dan production, Storybook di Cloudflare Pages |
 | 0.37 | 2027-01-02 | Developer warehouse | Package `@seduhan/web-kit` menampung glue bersama antar aplikasi web (`createQueryClient`, `createSessionHandlers`, `createAppSession`, `createListUrl`, `applyServerErrors`, `createLookup`); `ForbiddenState` dan `RouteError` pindah ke `@seduhan/ui` dengan prop `homeHref` (bagian 3, 7.1, 7.4, 9.1, 9.5, 10, #220) |
 | 0.38 | 2027-01-02 | Developer warehouse | `Header` mendapat prop opsional `onOpenProfile?: () => void` dengan label bawaan "Akun saya" (bagian 6.5, #171) |
+| 0.39 | 2027-01-02 | Developer warehouse | Pembaruan bagian 9.4 dan 7.7 (#172): `UserRepository.create`, lookup role (`MOCK_FLAGS.role`), filter role di `UserListPage`, tombol `"Tambah user"`, dialog form tambah user, dan `TemporaryPasswordDialog` |
 
 ---
 
@@ -713,7 +714,7 @@ export function mockDelay(ms?: number): Promise<void>;          // default 400 m
 export function hasActiveMock(flags: Record<string, boolean>): boolean;
 ```
 
-Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts` (`export const MOCK_FLAGS = { auth: true, user: true } as const;`).
+Daftar flag tetap di aplikasi: `src/lib/shared/infrastructure/di/mock-config.ts` (`export const MOCK_FLAGS = { auth: useMock, user: useMock, role: useMock } as const;`).
 
 ### 7.8 List dan format (#88)
 
@@ -884,15 +885,15 @@ Kartu hub `/settings`: User (`/settings/users`, `org.user.view`), Role (`/settin
 - `/login` berisi `Card` dengan form superforms (`Username atau email`, `Password`, `Alert` untuk error dan pesan terkunci `ACCOUNT_LOCKED`). Setelah masuk, `session.signIn` memuat `/auth/me`; bila `mustChangePassword` benar, `(app)/+layout.ts` mengarahkan ke `/account/password` tanpa `AppShell`, dan setelah berhasil mengarahkan ke `/`.
 - `features/auth/infrastructure/auth.repository.impl.ts` memakai endpoint nyata (`/auth/login`, `/auth/me`, `/auth/logout`, `/auth/password`; refresh lewat `apiClient`).
 
-### 9.4 Fitur contoh daftar user (#91)
+### 9.4 Fitur contoh user (#91, #172)
 
 | Bagian | Isi |
 |---|---|
-| Entity | `User { id, name, username, email: string \| null, status: 'active' \| 'inactive', mustChangePassword, lastLoginAt: Date \| null, roles: { id, code: string \| null, name }[] }` |
-| DTO | `userListItemDto` (`org/users#UserListItem`), `roleRefDto` (`org/users#RoleRef`); `last_login_at` memakai `dateTimeStringSchema.nullable().optional()` dan mapper memanggil `parseDateTime` |
-| Repository | `UserRepository.list(params: ListParams<'name' \| 'username' \| 'created_at' \| 'last_login_at'>, filters: { status?, roleId? }): Promise<Result<PaginatedResult<User>>>` ke `GET /users` |
-| Mock | 35 user seed yang lolos `userListItemDto.parse`, search pada nama, username, email; sort dan pagination sama dengan API; `mockDelay` |
-| Halaman | `/settings/users`, breadcrumb Pengaturan > User, toolbar (cari dengan debounce 300 ms, filter status), `DataTable` kolom Nama, Username, Email, Role, Status (`Badge`), Login terakhir; empat state (`interaction-states`); tombol Tambah belum ada (#78) |
+| Entity | `User { id, name, username, email: string \| null, status: 'active' \| 'inactive', mustChangePassword, lastLoginAt: Date \| null, roles: { id, code: string \| null, name }[] }`, `CreatedUser { user, temporaryPassword }` |
+| DTO | `userListItemDto` (`org/users#UserListItem`), `roleRefDto` (`org/users#RoleRef`), `createUserRequestDto` (`org/users#CreateUserRequest`), `userDetailDto` (`org/users#UserDetail`), `userWithTemporaryPasswordDto` (`org/users#UserWithTemporaryPassword`); `last_login_at` memakai `dateTimeStringSchema.nullable().optional()` dan mapper memanggil `parseDateTime` |
+| Repository | `UserRepository.list(params: ListParams<'name' \| 'username' \| 'created_at' \| 'last_login_at'>, filters: { status?, roleId? }): Promise<Result<PaginatedResult<User>>>` (`GET /users`) dan `UserRepository.create(input: CreateUserInput): Promise<Result<CreatedUser>>` (`POST /users`) |
+| Mock | 35 user seed yang lolos `userListItemDto.parse`, search pada nama, username, email; sort dan pagination sama dengan API; `create` memvalidasi role aktif, `OWNER_ONLY`, dan duplikasi username/email (termasuk user nonaktif); `mockDelay` |
+| Halaman | `/settings/users`, breadcrumb Pengaturan > User, toolbar (cari dengan debounce 300 ms, filter status, filter role dari `GET /roles/lookup`), tombol `"Tambah user"` (`org.user.manage`), `DataTable` kolom Nama, Username, Email, Role, Status (`Badge`), Login terakhir; empat state (`interaction-states`); dialog tambah user dan `TemporaryPasswordDialog` sekali lihat |
 
 ### 9.5 Halaman error dan akses ditolak (#212)
 

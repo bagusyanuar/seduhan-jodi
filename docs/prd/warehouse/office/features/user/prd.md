@@ -11,7 +11,7 @@
 | **Pemilik dokumen** | Developer sistem warehouse |
 | **Approver (client)** | Owner |
 | **Approver (internal)** | Tech lead project |
-| **Terakhir diperbarui** | 2027-01-01 |
+| **Terakhir diperbarui** | 2027-01-02 |
 | **Fase rilis** | Fase 0–1 |
 | **Dokumen terkait** | [User stories](./user-stories.md), [spek modul `org`](../../../../../architecture/modules/org.md), [Login dan sesi](../auth/prd.md), [Role dan permission](../role/prd.md) |
 
@@ -139,7 +139,7 @@ Tidak ada.
 
 | Situasi | Perilaku yang diharapkan |
 |---|---|
-| Username atau email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Username sudah terdaftar" atau "Email sudah terdaftar" |
+| Username atau email sudah dipakai user lain (aktif atau nonaktif) | Ditolak dengan pesan "Username sudah digunakan user lain" atau "Email sudah digunakan user lain" |
 | Admin menutup dialog password sementara sebelum mencatatnya | Admin melakukan reset password lagi; password lama tidak bisa ditampilkan ulang |
 | Menonaktifkan owner terakhir | Ditolak (BR-CORE-ORG-016) |
 | User dinonaktifkan saat sedang mengisi form | Simpan berikutnya langsung ditolak; data yang belum tersimpan hilang |
