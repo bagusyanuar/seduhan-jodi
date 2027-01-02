@@ -261,6 +261,33 @@ describe('UserListPage', () => {
 		expect(listUrl.read().searchParams.get('role')).toBeNull();
 	});
 
+	it('shows "Gagal memuat role" instead of "Role tidak tersedia" when role lookup fails', async () => {
+		const failingRoleUseCases: RoleLookupUseCases = {
+			listActiveRoles: () =>
+				Promise.resolve(
+					err(
+						new ServerError({
+							code: 'INTERNAL_ERROR',
+							message: 'Gagal memuat role.',
+							status: 500
+						})
+					)
+				)
+		};
+
+		const listUrl = createFakeListUrl(`http://localhost/settings/users?role=${ROLE_STAFF.id}`);
+		const screen = await render(UserListPageDemo, {
+			useCases: createFakeUserUseCases(),
+			roleUseCases: failingRoleUseCases,
+			listUrl,
+			canManage: false
+		});
+
+		await expect
+			.element(screen.getByRole('combobox', { name: 'Filter role' }))
+			.toHaveTextContent('Gagal memuat role');
+	});
+
 	it('clamps an out-of-range page (page=99) to the last page', async () => {
 		const requestedPages: number[] = [];
 		const clampedUseCases = createFakeUserUseCases({
@@ -428,14 +455,16 @@ describe('UserListPage', () => {
 		await browserPage.getByRole('checkbox', { name: 'Staf gudang' }).click();
 		await browserPage.getByRole('button', { name: 'Simpan' }).click();
 
-		expect(createdInputs).toEqual([
-			{
-				name: 'Andi Gudang',
-				username: 'andi.gudang',
-				email: '',
-				roleIds: [ROLE_ADMIN.id, ROLE_STAFF.id]
-			}
-		]);
+		await expect
+			.poll(() => createdInputs)
+			.toEqual([
+				{
+					name: 'Andi Gudang',
+					username: 'andi.gudang',
+					email: '',
+					roleIds: [ROLE_ADMIN.id, ROLE_STAFF.id]
+				}
+			]);
 
 		const passwordDialog = browserPage.getByRole('dialog', { name: 'Password sementara' });
 		await expect.element(passwordDialog).toBeVisible();
@@ -496,12 +525,16 @@ describe('UserListPage', () => {
 		await browserPage.getByRole('checkbox', { name: 'Owner' }).click();
 
 		await browserPage.getByRole('button', { name: 'Simpan' }).click();
-		await expect.element(browserPage.getByText('Username sudah digunakan user lain')).toBeVisible();
+		const usernameInput = browserPage.getByLabelText(/^Username/);
+		await expect.element(usernameInput).toHaveAttribute('aria-invalid', 'true');
+		await expect
+			.element(usernameInput)
+			.toHaveAccessibleDescription('Username sudah digunakan user lain');
 
 		await browserPage.getByRole('button', { name: 'Simpan' }).click();
 		await expect
-			.element(browserPage.getByText('Hanya Owner yang dapat mengelola akun atau role Owner'))
-			.toBeVisible();
+			.element(browserPage.getByRole('alert'))
+			.toHaveTextContent('Hanya Owner yang dapat mengelola akun atau role Owner');
 		await expect.element(browserPage.getByLabelText(/^Nama/)).toHaveValue('Andi Gudang');
 
 		await browserPage.getByRole('button', { name: 'Batal' }).click();

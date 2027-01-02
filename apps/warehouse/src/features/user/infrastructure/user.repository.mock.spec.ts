@@ -130,6 +130,7 @@ describe('UserRepositoryMock', () => {
 		expect(dupUsername.success).toBe(false);
 		if (!dupUsername.success) {
 			expect(isErrorCode(dupUsername.error, 'USERNAME_TAKEN')).toBe(true);
+			expect(dupUsername.error.message).toBe('Username sudah digunakan user lain');
 		}
 
 		const dupEmail = await repo.create({
@@ -141,23 +142,26 @@ describe('UserRepositoryMock', () => {
 		expect(dupEmail.success).toBe(false);
 		if (!dupEmail.success) {
 			expect(isErrorCode(dupEmail.error, 'EMAIL_TAKEN')).toBe(true);
+			expect(dupEmail.error.message).toBe('Email sudah digunakan user lain');
 		}
 	});
 
-	it('rejects assigning Owner role when caller is not Owner', async () => {
+	it('rejects assigning Owner role when caller is not Owner, before checking duplicate username', async () => {
 		const nonOwnerRepo = new UserRepositoryMock(() => false);
 		const ownerRole = ROLE_SEEDS.find((r) => r.code === 'owner')!;
+		const existingSeed = MOCK_USER_SEEDS[0]!;
 
 		const result = await nonOwnerRepo.create({
 			name: 'Calon Owner',
-			username: 'calon.owner',
-			email: '',
+			username: existingSeed.username,
+			email: existingSeed.email ?? '',
 			roleIds: [ownerRole.id]
 		});
 
 		expect(result.success).toBe(false);
 		if (!result.success) {
 			expect(isErrorCode(result.error, 'OWNER_ONLY')).toBe(true);
+			expect(result.error.message).toBe('Hanya Owner yang dapat mengelola akun atau role Owner');
 		}
 	});
 
@@ -174,6 +178,7 @@ describe('UserRepositoryMock', () => {
 		expect(result.success).toBe(false);
 		if (!result.success) {
 			expect(result.error).toBeInstanceOf(ValidationError);
+			expect(result.error.message).toBe('Data yang dikirim belum valid');
 			if (result.error instanceof ValidationError) {
 				expect(result.error.fieldErrors).toHaveProperty('role_ids');
 			}

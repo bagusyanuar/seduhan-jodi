@@ -58,12 +58,12 @@
 			{ value: '', label: 'Semua role' },
 			...roles.map((role) => ({ value: role.id, label: role.name }))
 		];
-		if (
-			!roleLookup.isPending &&
-			page.roleFilter !== '' &&
-			!roles.some((role) => role.id === page.roleFilter)
-		) {
-			items.push({ value: page.roleFilter, label: 'Role tidak tersedia' });
+		if (page.roleFilter !== '' && !roles.some((role) => role.id === page.roleFilter)) {
+			if (roleLookup.isSuccess) {
+				items.push({ value: page.roleFilter, label: 'Role tidak tersedia' });
+			} else if (roleLookup.isError) {
+				items.push({ value: page.roleFilter, label: 'Gagal memuat role' });
+			}
 		}
 		return items;
 	});
